@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { balanceHistory, filterOperations, flowHistory, flowTotals, lastMonths } from '../src/domain/history'
+import { balanceHistory, filterOperations, flowHistory, flowTotals, lastMonths, periodMonths } from '../src/domain/history'
 import type { Account, Operation } from '../src/domain/types'
 
 const account = (id: string, opening: number): Account =>
@@ -57,6 +57,15 @@ describe('по месяцам', () => {
   })
   it('доходы и расходы без переводов', () => {
     expect(flowHistory(operations, months)).toEqual({ income: [null, 500, null, 50], expense: [null, null, null, 200] })
+  })
+})
+
+describe('периоды', () => {
+  it('этот год и всё время', () => {
+    expect(periodMonths('year', '2027-02', operations)).toEqual(['2027-01', '2027-02'])
+    expect(periodMonths('all', '2026-12', operations)).toEqual(['2026-10', '2026-11', '2026-12'])
+    expect(periodMonths('all', '2026-12', [])).toEqual(['2026-12'])
+    expect(periodMonths('3', '2027-01', [])).toEqual(['2026-11', '2026-12', '2027-01'])
   })
 })
 

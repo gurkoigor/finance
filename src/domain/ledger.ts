@@ -87,10 +87,11 @@ export function monthTotals(month: Month, operations: Operation[]) {
 }
 
 /** Самые крупные категории расходов (или доходов) месяца; всё, что не вошло в limit, — в rest. */
-export function topCategories(month: Month, operations: Operation[], limit = 4, kind: 'expense' | 'income' = 'expense') {
+export function topCategories(period: string, operations: Operation[], limit = 4, kind: 'expense' | 'income' = 'expense') {
   const sums = new Map<string, number>()
   for (const op of operations) {
-    if (op.kind !== kind || op.date.slice(0, 7) !== month) continue
+    // period — начало даты: месяц «2026-12», год «2026» или пусто для всего времени.
+    if (op.kind !== kind || !op.date.startsWith(period)) continue
     for (const part of op.parts) sums.set(part.categoryId, (sums.get(part.categoryId) ?? 0) + part.baseAmount)
   }
   const sorted = [...sums].map(([categoryId, amount]) => ({ categoryId, amount })).sort((a, b) => b.amount - a.amount)

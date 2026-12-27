@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import type { Month } from '../domain/types'
 import { formatMonth } from './dates'
 import { shortMoney } from './shortMoney'
@@ -26,9 +27,14 @@ export function MonthChart({ months, series, base, selected, onSelect }: Props) 
   const bottom = Math.min(0, ...all)
   const span = top - bottom || 1
   const zero = (-bottom / span) * 100
+  // Длинный период прокручивается и открывается на последних месяцах.
+  const scroller = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth
+  }, [months.length])
 
   return (
-    <div className={`chart${months.length > 6 ? ' dense' : ''}`}>
+    <div ref={scroller} className={`chart${months.length > 6 ? ' dense' : ''}${months.length > 12 ? ' long' : ''}`}>
       {months.map((month, i) => (
         <button key={month} type="button" aria-pressed={i === selected} onClick={() => onSelect(i)}
           aria-label={`${formatMonth(month)}: ${series.map((s) =>
@@ -50,7 +56,7 @@ export function MonthChart({ months, series, base, selected, onSelect }: Props) 
               )
             })}
           </span>
-          <span className="tick" aria-hidden="true">{shortMonth(month)}</span>
+          <span className="tick" aria-hidden="true">{months.length > 12 && month.endsWith('-01') ? month.slice(0, 4) : shortMonth(month)}</span>
         </button>
       ))}
     </div>

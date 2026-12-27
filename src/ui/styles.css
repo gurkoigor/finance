@@ -555,3 +555,7 @@ h1.sr + * { margin-top: -12px; }
 
 /* Шапка осталась только внутри отчётов: даты в списке прилипают под самый верх. */
 :where(main, .screen) > section > h2.day { top: env(safe-area-inset-top); }
+
+.segmented.periods { display: grid; grid-template-columns: repeat(5, auto); }
+main .segmented.periods button { min-width: 0; padding: 0 2px; font-size: 0.8125rem; white-space: nowrap; }
+.chart.long { grid-auto-columns: 34px; overflow-x: auto; scrollbar-width: none; }

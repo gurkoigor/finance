@@ -13,6 +13,7 @@ import { COMMON_CURRENCIES } from './currencies'
 import { today } from './dates'
 import { Keypad } from './Keypad'
 import { useDateRates } from './useDateRates'
+import { useBackClose } from './useBackClose'
 
 const KINDS = { expense: 'Расход', income: 'Доход', transfer: 'Перевод' } as const
 
@@ -47,6 +48,7 @@ function Pick({ icon, label, children }: { icon: ReactNode; label: string; child
 
 export function OperationForm({ operation, onDone, ...data }: FormData & { operation?: Operation; onDone: () => void }) {
   const { accounts, categories, base } = data
+  useBackClose(onDone)
   const isTransfer = operation?.kind === 'transfer'
   const first = operation?.legs[0]
   const second = operation?.legs[1]

@@ -5,6 +5,7 @@ import { db } from '../db/db'
 import { amountToInput, parseAmount } from '../domain/money'
 import type { Account } from '../domain/types'
 import { COMMON_CURRENCIES } from './currencies'
+import { useBackClose } from './useBackClose'
 
 const toInput = (amount: number, currency: string) => (amount ? amountToInput(amount, currency) : '')
 
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export function AccountForm({ account, order, defaultCurrency, onDone }: Props) {
+  useBackClose(onDone)
   const [name, setName] = useState(account?.name ?? '')
   const [rows, setRows] = useState(
     (account?.currencies ?? [defaultCurrency]).map((c) => ({ currency: c, opening: toInput(account?.opening[c] ?? 0, c) })),

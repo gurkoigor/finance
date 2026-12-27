@@ -10,6 +10,7 @@ import type { Account, Goal, Operation, RateTable } from '../domain/types'
 import { COMMON_CURRENCIES } from './currencies'
 import { formatMonth, today } from './dates'
 import { shortMoney } from './shortMoney'
+import { useBackClose } from './useBackClose'
 
 interface Data {
   accounts: Account[]
@@ -71,6 +72,7 @@ export function GoalForm({ goal, goals, accounts, base, onDone }: {
   base: string
   onDone: () => void
 }) {
+  useBackClose(onDone)
   const [name, setName] = useState(goal?.name ?? '')
   const [currency, setCurrency] = useState(goal?.currency ?? base)
   const [target, setTarget] = useState(goal ? amountToInput(goal.target, goal.currency) : '')

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { Category } from '../domain/types'
 import { CategoryEditor } from './CategoryEditor'
 import { CategoryIcon, iconOf } from './CategoryIcon'
+import { useBackClose } from './useBackClose'
 
 interface Props {
   categories: Category[]
@@ -16,6 +17,7 @@ interface Props {
 
 /** Полный экран выбора категории. Живёт внутри формы операции, поэтому все кнопки — type="button". */
 export function CategoryPicker({ categories, kind, value, onPick, onClose, withNone = true }: Props) {
+  useBackClose(onClose)
   const [query, setQuery] = useState('')
   const [creating, setCreating] = useState(false)
   const needle = query.trim().toLowerCase()

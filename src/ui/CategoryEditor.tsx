@@ -4,6 +4,7 @@ import { deleteCategory, newId, saveCategory } from '../db/actions'
 import { db } from '../db/db'
 import type { Category } from '../domain/types'
 import { CategoryIcon, ICONS, iconOf } from './CategoryIcon'
+import { useBackClose } from './useBackClose'
 
 interface Props {
   /** Без категории — создание новой. */
@@ -16,6 +17,7 @@ interface Props {
 
 /** Создание и правка категории. Может жить внутри формы, поэтому все кнопки — type="button". */
 export function CategoryEditor({ category, kind, categories, initialName, onDone }: Props) {
+  useBackClose(() => onDone())
   const [name, setName] = useState(category?.name ?? initialName ?? '')
   const [icon, setIcon] = useState(category ? iconOf(category) : 'box')
   const [error, setError] = useState('')

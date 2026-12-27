@@ -124,3 +124,15 @@ export function flowTotals(operations: Operation[]) {
     if (op.kind !== 'transfer') for (const part of op.parts) totals[op.kind] += part.baseAmount
   return totals
 }
+
+export const PERIODS = { '3': '3 мес', '6': '6 мес', '12': '12 мес', year: 'Этот год', all: 'Всё' } as const
+export type Period = keyof typeof PERIODS
+
+/** Месяцы периода по порядку, последний — нынешний. «Всё» — с первой операции. */
+export function periodMonths(period: Period, current: Month, operations: Operation[]): Month[] {
+  if (period === 'year') return lastMonths(current, Number(current.slice(5)))
+  if (period !== 'all') return lastMonths(current, Number(period))
+  const first = operations.reduce((min, o) => (o.date.slice(0, 7) < min ? o.date.slice(0, 7) : min), current)
+  const span = (Number(current.slice(0, 4)) - Number(first.slice(0, 4))) * 12 + Number(current.slice(5)) - Number(first.slice(5))
+  return lastMonths(current, span + 1)
+}

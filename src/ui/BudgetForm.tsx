@@ -9,6 +9,7 @@ import { CategoryIcon, iconOf } from './CategoryIcon'
 import { CategoryPicker } from './CategoryPicker'
 import { InfoButton } from './InfoButton'
 import { formatMonth, today } from './dates'
+import { useBackClose } from './useBackClose'
 
 interface Props {
   month: Month
@@ -66,6 +67,7 @@ export function BudgetForm({ month, plans, months, operations, categories, base,
   const close = () => {
     if (!changed || confirm('Выйти без сохранения? Изменения пропадут.')) onDone()
   }
+  useBackClose(close)
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()

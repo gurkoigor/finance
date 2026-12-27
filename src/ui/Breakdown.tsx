@@ -1,13 +1,16 @@
+import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { topCategories } from '../domain/ledger'
 import type { Category, Operation } from '../domain/types'
 import { CategoryIcon, iconOf } from './CategoryIcon'
-import { today } from './dates'
+import { addMonths, today } from './dates'
 import { MonthSwitch } from './MonthSwitch'
 import { shortMoney } from './shortMoney'
 
 /** Столько долей получают свой цвет; остальные сливаются в серую. */
 const COLORED = 4
+
+const SCOPES = { month: 'Месяц', year: 'Год', all: 'Всё время' } as const
 
 /** Из чего сложились расходы или доходы месяца: кольцо долей и список категорий. */
 export function Breakdown({ operations, categories, base }: {
@@ -16,8 +19,11 @@ export function Breakdown({ operations, categories, base }: {
   base: string
 }) {
   const [month, setMonth] = useState(today().slice(0, 7))
+  const [scope, setScope] = useState<keyof typeof SCOPES>('month')
+  const year = month.slice(0, 4)
+  const prefix = { month, year, all: '' }[scope]
   const [kind, setKind] = useState<'expense' | 'income'>('expense')
-  const { top } = topCategories(month, operations, Infinity, kind)
+  const { top } = topCategories(prefix, operations, Infinity, kind)
   const total = top.reduce((sum, c) => sum + c.amount, 0)
   const color = (i: number) => (i < COLORED ? `var(--series-${i + 1})` : 'var(--control)')
   const percent = (amount: number) =>
@@ -30,10 +36,26 @@ export function Breakdown({ operations, categories, base }: {
         <button type="button" aria-pressed={kind === 'expense'} onClick={() => setKind('expense')}>Расходы</button>
         <button type="button" aria-pressed={kind === 'income'} onClick={() => setKind('income')}>Доходы</button>
       </div>
-      <MonthSwitch month={month} onChange={setMonth} />
+      <div className="segmented" role="group" aria-label="Период">
+        {(Object.keys(SCOPES) as (keyof typeof SCOPES)[]).map((key) => (
+          <button key={key} type="button" aria-pressed={key === scope} onClick={() => setScope(key)}>{SCOPES[key]}</button>
+        ))}
+      </div>
+      {scope === 'month' && <MonthSwitch month={month} onChange={setMonth} />}
+      {scope === 'year' && (
+        <div className="month-switch">
+          <button aria-label="Предыдущий год" onClick={() => setMonth(addMonths(month, -12))}>
+            <CaretLeftIcon className="glyph" weight="bold" />
+          </button>
+          <strong>{year}</strong>
+          <button aria-label="Следующий год" onClick={() => setMonth(addMonths(month, 12))}>
+            <CaretRightIcon className="glyph" weight="bold" />
+          </button>
+        </div>
+      )}
 
       {!total ? (
-        <p className="muted">За этот месяц {kind === 'expense' ? 'расходов' : 'доходов'} нет.</p>
+        <p className="muted">За этот период {kind === 'expense' ? 'расходов' : 'доходов'} нет.</p>
       ) : (
         <>
           <section className="card widget">

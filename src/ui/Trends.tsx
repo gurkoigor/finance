@@ -1,6 +1,6 @@
 import { TrendDownIcon, TrendUpIcon } from '@phosphor-icons/react'
 import { Fragment, useState } from 'react'
-import { balanceHistory, flowHistory, lastMonths } from '../domain/history'
+import { balanceHistory, flowHistory, lastMonths, periodMonths, PERIODS, type Period } from '../domain/history'
 import type { ManualRates } from '../domain/rates'
 import type { Account, Month, Operation, RateTable } from '../domain/types'
 import { formatMonth, today } from './dates'
@@ -20,14 +20,16 @@ interface Props {
 const percent = (share: number) =>
   share.toLocaleString('ru-RU', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' })
 
+const sum = (values: (number | null)[]) => values.reduce<number>((total, v) => total + (v ?? 0), 0)
+
 const signed = (amount: number, base: string) => `${amount > 0 ? '+' : ''}${shortMoney(amount, base)}`
 
 /** Отчёт по месяцам: капитал (как растёт баланс) или динамика (сколько приходит и уходит). */
 export function Trends({ view, accounts, operations, base, rates, manual }: Props & { view: 'balance' | 'flow' }) {
-  const [count, setCount] = useState(6)
+  const [period, setPeriod] = useState<Period>('6')
   const [accountId, setAccountId] = useState('')
   const [picked, setPicked] = useState<Month | null>(null)
-  const months = lastMonths(today().slice(0, 7), count)
+  const months = periodMonths(period, today().slice(0, 7), operations)
   const selected = picked && months.includes(picked) ? months.indexOf(picked) : months.length - 1
   const month = months[selected]
 
@@ -66,14 +68,15 @@ export function Trends({ view, accounts, operations, base, rates, manual }: Prop
           </InfoButton>
         </div>
       )}
+      <div className="segmented periods" role="group" aria-label="Период">
+        {(Object.keys(PERIODS) as Period[]).map((key) => (
+          <button key={key} type="button" aria-pressed={key === period} onClick={() => setPeriod(key)}>{PERIODS[key]}</button>
+        ))}
+      </div>
       <div className="filters">
         <select aria-label="Счёт" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
           <option value="">Все счета</option>
           {active.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-        </select>
-        <select aria-label="Период" value={count} onChange={(e) => setCount(Number(e.target.value))}>
-          <option value={6}>6 месяцев</option>
-          <option value={12}>12 месяцев</option>
         </select>
       </div>
       {view === 'balance' ? (
@@ -120,6 +123,17 @@ export function Trends({ view, accounts, operations, base, rates, manual }: Prop
       )}
     </section>
     <ul className="card history">
+      {view === 'flow' && months.length > 1 && (
+        <li>
+          <span>
+            Всего за период
+            <small className="muted">{shortMoney(sum(flow.income), base)} − {shortMoney(sum(flow.expense), base)}</small>
+          </span>
+          <strong className={sum(flow.income) < sum(flow.expense) ? 'error' : 'plus'}>
+            {signed(sum(flow.income) - sum(flow.expense), base)}
+          </strong>
+        </li>
+      )}
       {months.map((m, i) => {
         const net = (flow.income[i] ?? 0) - (flow.expense[i] ?? 0)
         return (
