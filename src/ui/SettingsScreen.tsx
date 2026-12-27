@@ -6,6 +6,7 @@ import type { Category, RateTable } from '../domain/types'
 import { BackupSettings } from './BackupSettings'
 import { CategorySettings } from './CategorySettings'
 import { COMMON_CURRENCIES } from './currencies'
+import { SyncSettings } from './SyncSettings'
 
 declare const __BUILD__: string
 
@@ -64,6 +65,7 @@ export function SettingsScreen({ categories, base, currencies, rates, manual }: 
       <p className="muted">Чтобы вернуть курс из сети, сотрите значение.</p>
       <button onClick={() => void run(() => refreshRates(db, true), 'Курсы обновлены')}>Обновить курсы</button>
       {message && <p role="status">{message}</p>}
+      <SyncSettings />
       <BackupSettings />
       <CategorySettings categories={categories} />
       <p className="muted">Версия от {__BUILD__}</p>

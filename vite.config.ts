@@ -5,7 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 // Только в сборке: dev-сервер Vite использует инлайн-скрипты.
 const csp = [
   "default-src 'self'",
-  "connect-src 'self' https://api.frankfurter.dev https://cdn.jsdelivr.net",
+  "connect-src 'self' https://api.frankfurter.dev https://cdn.jsdelivr.net https://api.dropboxapi.com https://content.dropboxapi.com",
   "img-src 'self' data:",
   "object-src 'none'",
   "base-uri 'self'",

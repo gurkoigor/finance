@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { latestRates, refreshRates } from '../db/actions'
 import { db } from '../db/db'
 import { effectiveRates, type ManualRates } from '../domain/rates'
+import { useSync } from './useSync'
 import { AccountsScreen } from './AccountsScreen'
 import { BudgetsScreen } from './BudgetsScreen'
 import { DashboardScreen } from './DashboardScreen'
@@ -56,6 +57,8 @@ export function App() {
     if (currencyKey) refreshRates(db).catch(() => {})
   }, [currencyKey])
 
+  const attention = useSync(data)
+
   if (!data) return null
   const { accounts, operations, categories, plans, months, base, manual, latest } = data
   const rates = effectiveRates(latest, manual)
@@ -63,6 +66,9 @@ export function App() {
     <>
       <main>
         <h1>{tab}</h1>
+        {attention && tab !== 'Настройки' && (
+          <button className="sync-banner" onClick={() => setTab('Настройки')}>{attention}</button>
+        )}
         {tab === 'Главная' && (
           <DashboardScreen accounts={accounts} operations={operations} categories={categories}
             plans={plans} months={months} base={base} rates={rates} manual={manual} onAddAccount={() => setTab('Счета')}

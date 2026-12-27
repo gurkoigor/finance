@@ -54,6 +54,8 @@ export class FinanceDb extends Dexie {
   categoryPlans!: Table<CategoryPlan, [string, Month]>
   months!: EntityTable<MonthPlan, 'month'>
   settings!: EntityTable<Setting, 'key'>
+  /** Только для этого устройства: вход в Dropbox и ключ шифрования. В копии не попадает. */
+  sync!: Table<{ key: string; value: unknown }, string>
 
   constructor(name = 'finance') {
     super(name)
@@ -87,6 +89,8 @@ export class FinanceDb extends Dexie {
     })
     // v6: расходов вне бюджетов больше нет.
     this.version(6).upgrade((tx) => ensureRestBudget((n) => tx.table(n)))
+    // v7: синхронизация через Dropbox.
+    this.version(7).stores({ sync: 'key' })
     this.on('populate', (tx) => {
       tx.table('budgets').add({ ...REST_BUDGET })
       tx.table('settings').add({ key: 'baseCurrency', value: 'USD' })

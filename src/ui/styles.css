@@ -304,3 +304,6 @@ main button.edit-link { justify-self: end; align-self: flex-end; min-height: 32p
   .meter small { padding: 0 6px; font-size: 0.75rem; }
   .budget-fields .total-line { gap: 6px; font-size: 0.875rem; }
 }
+
+main button.sync-banner { width: 100%; border: 0; background: color-mix(in srgb, #d95926 30%, var(--surface)); color: var(--text); font-weight: 600; }
+.group form { display: grid; gap: 10px; }
