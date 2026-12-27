@@ -6,7 +6,7 @@ import { db } from '../db/db'
 import { effectiveRates, type ManualRates } from '../domain/rates'
 import { useSync } from './useSync'
 import { AccountsScreen } from './AccountsScreen'
-import { BudgetsScreen } from './BudgetsScreen'
+import { PlanScreen } from './PlanScreen'
 import { DashboardScreen } from './DashboardScreen'
 import { OperationsScreen } from './OperationsScreen'
 import { SettingsScreen } from './SettingsScreen'
@@ -72,7 +72,8 @@ export function App() {
         {tab === 'Главная' && (
           <DashboardScreen accounts={accounts} operations={operations} categories={categories}
             plans={plans} months={months} base={base} rates={rates} manual={manual} onAddAccount={() => setTab('Счета')}
-            onOpenBudgets={() => setTab('Бюджет')} />
+            onOpenBudgets={() => { sessionStorage.setItem('plan-view', 'budget'); setTab('Бюджет') }}
+            onOpenGoals={() => { sessionStorage.setItem('plan-view', 'goals'); setTab('Бюджет') }} />
         )}
         {tab === 'Счета' && <AccountsScreen accounts={accounts} operations={operations} base={base} rates={rates} manual={manual} />}
         {tab === 'Операции' && (
@@ -80,7 +81,8 @@ export function App() {
             base={base} rates={rates} />
         )}
         {tab === 'Бюджет' && (
-          <BudgetsScreen plans={plans} months={months} operations={operations} categories={categories} base={base} />
+          <PlanScreen plans={plans} months={months} operations={operations} categories={categories} base={base}
+            accounts={accounts} rates={rates} />
         )}
         {tab === 'Настройки' && (
           <SettingsScreen categories={categories} base={base} currencies={accounts.flatMap((a) => a.currencies)} rates={rates} manual={manual} />

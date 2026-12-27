@@ -12,6 +12,8 @@ export interface Account {
   opening: Record<Currency, number>
   order: number
   archived: boolean
+  /** С какого дня счёт участвует в истории баланса; у старых счетов не задан. */
+  openingDate?: IsoDate
 }
 
 export interface Category {
@@ -94,4 +96,17 @@ export interface RateTable {
   /** Сколько единиц валюты в одной единице base. */
   rates: Record<Currency, number>
   source: 'frankfurter' | 'currency-api' | 'manual'
+}
+
+export interface Goal {
+  id: string
+  name: string
+  target: number
+  currency: Currency
+  /** Месяц, к которому нужно накопить. */
+  deadline?: Month
+  /** Прогресс — остаток этого счёта; без него берётся saved. */
+  accountId?: string
+  saved: number
+  order: number
 }

@@ -1,5 +1,5 @@
 import { fetchRates, RATES_BASE, type ManualRates } from '../domain/rates'
-import type { Account, Category, Currency, IsoDate, Month, RateTable } from '../domain/types'
+import type { Account, Category, Goal, Currency, IsoDate, Month, RateTable } from '../domain/types'
 import { removeCategory, type FinanceDb } from './db'
 
 /** randomUUID есть только по HTTPS, а по домашней сети приложение открывается по HTTP. */
@@ -21,14 +21,18 @@ export async function saveAccount(db: FinanceDb, account: Account): Promise<void
   await db.transaction('rw', db.accounts, db.operations, async () => {
     for (const c of await usedCurrencies(db, account.id))
       if (!account.currencies.includes(c)) throw new Error(`Нельзя убрать ${c}: по ней есть операции`)
-    await db.accounts.put({ ...account, name: account.name.trim() })
+    const existing = await db.accounts.get(account.id)
+    // Новый счёт не должен появляться задним числом в прошлых месяцах.
+    const openingDate = existing ? existing.openingDate : new Date().toLocaleDateString('sv-SE')
+    await db.accounts.put({ ...account, name: account.name.trim(), openingDate })
   })
 }
 
 export async function deleteAccount(db: FinanceDb, id: string): Promise<void> {
-  await db.transaction('rw', db.accounts, db.operations, async () => {
+  await db.transaction('rw', db.accounts, db.operations, db.goals, async () => {
     if ((await usedCurrencies(db, id)).size)
       throw new Error('По счёту есть операции — его можно только убрать в архив')
+    await db.goals.filter((g) => g.accountId === id).modify((g: Goal) => { delete g.accountId })
     await db.accounts.delete(id)
   })
 }
@@ -164,4 +168,20 @@ export async function refreshRates(db: FinanceDb, force = false): Promise<void> 
     await db.settings.put({ key: 'latestRates', value: JSON.stringify(table) })
     await db.settings.put({ key: 'ratesFetchedAt', value: String(Date.now()) })
   })
+}
+
+export async function saveGoal(db: FinanceDb, goal: Goal): Promise<void> {
+  if (!goal.name.trim()) throw new Error('Введите название цели')
+  if (!Number.isSafeInteger(goal.target) || goal.target <= 0) throw new Error('Сумма цели должна быть больше нуля')
+  if (!Number.isSafeInteger(goal.saved) || goal.saved < 0) throw new Error('Неверная сумма')
+  await db.transaction('rw', db.goals, async () => {
+    // Иначе одни и те же деньги посчитались бы в двух целях.
+    if (goal.accountId && (await db.goals.filter((g) => g.id !== goal.id && g.accountId === goal.accountId).count()))
+      throw new Error('Этот счёт уже привязан к другой цели')
+    await db.goals.put({ ...goal, name: goal.name.trim() })
+  })
+}
+
+export async function deleteGoal(db: FinanceDb, id: string): Promise<void> {
+  await db.goals.delete(id)
 }

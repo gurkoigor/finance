@@ -2,7 +2,7 @@ import { BACKUP_VERSION, type Backup, type BackupData } from '../domain/backup'
 import { ensureRestBudget, type FinanceDb } from './db'
 
 const TABLES: (keyof BackupData)[] = [
-  'accounts', 'operations', 'categories', 'budgets', 'allocations', 'categoryPlans', 'months', 'rates', 'settings',
+  'accounts', 'operations', 'categories', 'budgets', 'allocations', 'categoryPlans', 'months', 'rates', 'settings', 'goals',
 ]
 
 export async function exportBackup(db: FinanceDb, now = new Date()): Promise<string> {

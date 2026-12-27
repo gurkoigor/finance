@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import { budgetOfPart, REST_BUDGET_ID, validateOperation } from '../domain/ledger'
 import type {
-  Account, Allocation, Budget, Category, CategoryPlan, IsoDate, Month, MonthPlan, Operation, RateTable,
+  Account, Allocation, Budget, Category, CategoryPlan, Goal, IsoDate, Month, MonthPlan, Operation, RateTable,
 } from '../domain/types'
 
 export interface Setting {
@@ -53,6 +53,7 @@ export class FinanceDb extends Dexie {
   rates!: Table<RateTable, [IsoDate, string]>
   categoryPlans!: Table<CategoryPlan, [string, Month]>
   months!: EntityTable<MonthPlan, 'month'>
+  goals!: EntityTable<Goal, 'id'>
   settings!: EntityTable<Setting, 'key'>
   /** Только для этого устройства: вход в Dropbox и ключ шифрования. В копии не попадает. */
   sync!: Table<{ key: string; value: unknown }, string>
@@ -91,6 +92,8 @@ export class FinanceDb extends Dexie {
     this.version(6).upgrade((tx) => ensureRestBudget((n) => tx.table(n)))
     // v7: синхронизация через Dropbox.
     this.version(7).stores({ sync: 'key' })
+    // v8: накопительные цели.
+    this.version(8).stores({ goals: 'id, order' })
     this.on('populate', (tx) => {
       tx.table('budgets').add({ ...REST_BUDGET })
       tx.table('settings').add({ key: 'baseCurrency', value: 'USD' })

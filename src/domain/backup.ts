@@ -1,9 +1,9 @@
 import { validateOperation } from './ledger'
 import type {
-  Account, Allocation, Budget, Category, CategoryPlan, MonthPlan, Operation, RateTable,
+  Account, Allocation, Budget, Category, CategoryPlan, MonthPlan, Operation, RateTable, Goal,
 } from './types'
 
-export const BACKUP_VERSION = 1
+export const BACKUP_VERSION = 2
 
 export interface BackupData {
   accounts: Account[]
@@ -15,6 +15,7 @@ export interface BackupData {
   months: MonthPlan[]
   rates: RateTable[]
   settings: { key: string; value: string }[]
+  goals: Goal[]
 }
 
 export interface Backup {
@@ -61,7 +62,7 @@ const SETTINGS: Record<string, Check> = {
 
 const TABLES: Record<keyof BackupData, [title: string, check: Check]> = {
   accounts: ['счета', shape({
-    id: filled, name: filled, currencies: list(filled), opening: record(int), order: int, archived: flag,
+    id: filled, name: filled, currencies: list(filled), opening: record(int), order: int, archived: flag, openingDate: optional(text),
   })],
   operations: ['операции', shape({
     id: filled, date: day, note: text, createdAt: int, rateApprox: flag,
@@ -80,6 +81,10 @@ const TABLES: Record<keyof BackupData, [title: string, check: Check]> = {
   allocations: ['суммы бюджетов', shape({ budgetId: filled, month, amount: count })],
   categoryPlans: ['планы категорий', shape({ categoryId: filled, month, amount: count })],
   months: ['ожидаемый доход', shape({ month, expectedIncome: count, expenseLimit: optional(count) })],
+  goals: ['цели', shape({
+    id: filled, name: filled, currency: filled, target: count, saved: count, order: int,
+    deadline: optional(month), accountId: optional(text),
+  })],
   rates: ['курсы', rateTable],
   settings: ['настройки', (v) => isObj(v) && typeof v.key === 'string' && !!SETTINGS[v.key]?.(v.value)],
 }
@@ -94,7 +99,9 @@ export function parseBackup(source: string): Backup {
   }
   if (!isObj(file) || file.app !== 'finance' || !isObj(file.data) || typeof file.exportedAt !== 'string')
     throw new Error('Это не файл резервной копии')
-  if (file.version !== BACKUP_VERSION)
+  // В копиях версии 1 целей ещё не было.
+  if (file.version === 1) file.data.goals ??= []
+  else if (file.version !== BACKUP_VERSION)
     throw new Error('Копия сделана другой версией приложения. Обновите приложение.')
 
   for (const [name, [title, check]] of Object.entries(TABLES))

@@ -1,5 +1,5 @@
 import { categoryRows, monthForecast, overspent, plannedSum } from '../domain/budget'
-import { CaretRightIcon, ClockCounterClockwiseIcon } from '@phosphor-icons/react'
+import { CaretRightIcon, ClockCounterClockwiseIcon, FlagIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { monthTotals, topCategories } from '../domain/ledger'
 import type { ManualRates } from '../domain/rates'
@@ -7,11 +7,13 @@ import type { CategoryPlan, MonthPlan, Operation } from '../domain/types'
 import { AddButton } from './AddButton'
 import { BalanceCard } from './BalanceCard'
 import { ExpenseBars } from './ExpenseBars'
+import { GoalList, useGoals } from './Goals'
 import { formatMonth, today } from './dates'
 import { MonthBudget } from './MonthBudget'
 import { OperationForm, type FormData } from './OperationForm'
 import { newestFirst, OperationList } from './OperationList'
 import { TopCategories } from './TopCategories'
+import { Trends } from './Trends'
 
 interface Props extends FormData {
   operations: Operation[]
@@ -20,10 +22,12 @@ interface Props extends FormData {
   manual: ManualRates
   onAddAccount: () => void
   onOpenBudgets: () => void
+  onOpenGoals: () => void
 }
 
-export function DashboardScreen({ operations, plans, months, manual, onAddAccount, onOpenBudgets, ...data }: Props) {
+export function DashboardScreen({ operations, plans, months, manual, onAddAccount, onOpenBudgets, onOpenGoals, ...data }: Props) {
   const [editing, setEditing] = useState<Operation | 'new' | null>(null)
+  const goals = useGoals()
   const { accounts, categories, base, rates } = data
 
   if (editing)
@@ -59,6 +63,16 @@ export function DashboardScreen({ operations, plans, months, manual, onAddAccoun
     <>
       <BalanceCard accounts={accounts} operations={operations} base={base} rates={rates} manual={manual} />
       <MonthBudget profit={{ actual: forecast.actualIncome - forecast.actualExpense, planned: forecast.totalIncome - forecast.limit }} planned={forecast.limit} spent={expense} base={base} overspentNames={over} onOpen={onOpenBudgets} />
+      {!!goals?.length && (
+        <section className="card widget">
+          <div className="head">
+            <h2 className="title"><FlagIcon className="glyph" weight="bold" />Цели</h2>
+            <button className="quiet" onClick={onOpenGoals}>Открыть</button>
+          </div>
+          <GoalList goals={goals.slice(0, 3)} accounts={accounts} operations={operations} rates={rates} onOpen={onOpenGoals} />
+        </section>
+      )}
+      <Trends accounts={accounts} operations={operations} base={base} rates={rates} manual={manual} />
       <section className="card widget">
         <h2>По категориям, {formatMonth(month).split(' ')[0].toLowerCase()}</h2>
         {!forecast.limit && !forecast.rest.spent && <p className="muted">Задайте план в бюджете.</p>}

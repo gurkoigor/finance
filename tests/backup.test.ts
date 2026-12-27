@@ -40,7 +40,7 @@ describe('резервная копия', () => {
     }
     expect(() => parseBackup('не json')).toThrow('не файл')
     expect(() => parseBackup('{"a":1}')).toThrow('не файл')
-    expect(() => parseBackup(broken((c) => { c.version = 2 }))).toThrow('другой версией')
+    expect(() => parseBackup(broken((c) => { c.version = 3 }))).toThrow('другой версией')
     expect(() => parseBackup(broken((c) => { delete c.data.months }))).toThrow('ожидаемый доход')
     expect(() => parseBackup(broken((c) => { c.data.operations[0].parts[0].amount = '3' }))).toThrow('операции')
     expect(() => parseBackup(broken((c) => { c.data.operations[0].legs[0].accountId = 'x' }))).toThrow('счёт не найден')

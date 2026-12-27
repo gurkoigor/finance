@@ -26,6 +26,8 @@ async function fingerprint(json: string): Promise<string> {
   const own = {
     ...data,
     rates: [],
+    // Пустой список не меняет отпечаток: иначе после обновления оба устройства «изменились» бы разом.
+    goals: data.goals.length ? data.goals : undefined,
     settings: data.settings.filter((s) => (s as { key: string }).key === 'baseCurrency'
       || (s as { key: string }).key === 'manualRates'),
   }
@@ -35,7 +37,7 @@ async function fingerprint(json: string): Promise<string> {
 
 const untouched = async (db: FinanceDb) =>
   !(await db.accounts.count()) && !(await db.operations.count()) &&
-  !(await db.months.count()) && !(await db.categoryPlans.count())
+  !(await db.months.count()) && !(await db.categoryPlans.count()) && !(await db.goals.count())
 
 /** Запоминает ключ. Если файл уже есть, пароль должен к нему подходить. */
 export async function connect(db: FinanceDb, drive: Drive, password: string, iterations = ITERATIONS): Promise<void> {
