@@ -1,4 +1,4 @@
-import { ArrowsLeftRightIcon, ChartPieSliceIcon, GearIcon, HouseIcon, WalletIcon, type Icon } from '@phosphor-icons/react'
+import { ArrowLeftIcon, ArrowsLeftRightIcon, ChartPieSliceIcon, GearIcon, HouseIcon, WalletIcon, type Icon } from '@phosphor-icons/react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { latestRates, refreshRates } from '../db/actions'
@@ -6,23 +6,28 @@ import { db } from '../db/db'
 import { effectiveRates, type ManualRates } from '../domain/rates'
 import { useSync } from './useSync'
 import { AccountsScreen } from './AccountsScreen'
-import { PlanScreen } from './PlanScreen'
+import { REPORTS, ReportsScreen, type Report } from './Reports'
 import { DashboardScreen } from './DashboardScreen'
 import { OperationsScreen } from './OperationsScreen'
 import { SettingsScreen } from './SettingsScreen'
 
-const TABS = ['Главная', 'Операции', 'Бюджет', 'Счета', 'Настройки'] as const
+const TABS = ['Главная', 'Операции', 'Счета', 'Отчёты', 'Настройки'] as const
 type Tab = (typeof TABS)[number]
 
 const ICONS: Record<Tab, Icon> = {
-  Главная: HouseIcon, Операции: ArrowsLeftRightIcon, Бюджет: ChartPieSliceIcon, Счета: WalletIcon, Настройки: GearIcon,
+  Главная: HouseIcon, Операции: ArrowsLeftRightIcon, Счета: WalletIcon, Отчёты: ChartPieSliceIcon, Настройки: GearIcon,
 }
 
 /** Раздел хранится в адресе, чтобы обновление страницы оставляло на нём. */
 const SLUGS: Record<Tab, string> = {
-  Главная: 'home', Операции: 'operations', Бюджет: 'budgets', Счета: 'accounts', Настройки: 'settings',
+  Главная: 'home', Операции: 'operations', Счета: 'accounts', Отчёты: 'reports', Настройки: 'settings',
 }
-const tabFromHash = (): Tab => TABS.find((t) => `#${SLUGS[t]}` === location.hash) ?? 'Главная'
+/** Адрес вида #reports/budget: раздел и, для отчётов, сам отчёт. */
+function fromHash(): { tab: Tab; report?: Report } {
+  const [slug, sub] = location.hash.slice(1).split('/')
+  const tab = TABS.find((t) => SLUGS[t] === slug) ?? 'Главная'
+  return { tab, report: tab === 'Отчёты' && sub in REPORTS ? (sub as Report) : undefined }
+}
 
 function TabIcon({ tab, active }: { tab: Tab; active: boolean }) {
   const Glyph = ICONS[tab]
@@ -30,15 +35,28 @@ function TabIcon({ tab, active }: { tab: Tab; active: boolean }) {
 }
 
 export function App() {
-  const [tab, setCurrentTab] = useState<Tab>(tabFromHash)
+  const [{ tab, report }, setRoute] = useState(fromHash)
   const setTab = (next: Tab) => {
+    // Повторное нажатие на раздел поднимает наверх, как в обычных приложениях.
+    scrollTo({ top: 0, behavior: next === tab && !report ? 'smooth' : 'instant' })
     history.replaceState(null, '', `#${SLUGS[next]}`)
-    setCurrentTab(next)
+    setRoute({ tab: next })
   }
+  // Отчёт открывается новой записью в истории: системная кнопка «Назад» возвращает, откуда пришли.
+  const openReport = (next: Report) => {
+    history.pushState({ inside: true }, '', `#${SLUGS['Отчёты']}/${next}`)
+    scrollTo(0, 0)
+    setRoute({ tab: 'Отчёты', report: next })
+  }
+  const back = () => (history.state?.inside ? history.back() : setTab('Отчёты'))
   useEffect(() => {
-    const sync = () => setCurrentTab(tabFromHash())
+    const sync = () => setRoute(fromHash())
     addEventListener('hashchange', sync)
-    return () => removeEventListener('hashchange', sync)
+    addEventListener('popstate', sync)
+    return () => {
+      removeEventListener('hashchange', sync)
+      removeEventListener('popstate', sync)
+    }
   }, [])
   const data = useLiveQuery(async () => ({
     accounts: await db.accounts.orderBy('order').toArray(),
@@ -64,29 +82,39 @@ export function App() {
   const rates = effectiveRates(latest, manual)
   return (
     <>
-      <main>
-        <h1>{tab}</h1>
+      {report ? (
+        <header className="topbar on">
+          <button type="button" aria-label="Назад" onClick={back}><ArrowLeftIcon className="glyph" weight="bold" /></button>
+          <h1>{REPORTS[report]}</h1>
+        </header>
+      ) : (
+        // Названия у разделов не видно: раздел подсвечен в меню. Полоса прикрывает часы и батарею.
+        <div className="topbar on bare" aria-hidden="true" />
+      )}
+      <main className={report ? 'inner' : undefined}>
+        {!report && <h1 className="sr">{tab}</h1>}
         {attention && tab !== 'Настройки' && (
           <button className="sync-banner" onClick={() => setTab('Настройки')}>{attention}</button>
         )}
-        {tab === 'Главная' && (
-          <DashboardScreen accounts={accounts} operations={operations} categories={categories}
-            plans={plans} months={months} base={base} rates={rates} manual={manual} onAddAccount={() => setTab('Счета')}
-            onOpenBudgets={() => { sessionStorage.setItem('plan-view', 'budget'); setTab('Бюджет') }}
-            onOpenGoals={() => { sessionStorage.setItem('plan-view', 'goals'); setTab('Бюджет') }} />
-        )}
-        {tab === 'Счета' && <AccountsScreen accounts={accounts} operations={operations} base={base} rates={rates} manual={manual} />}
-        {tab === 'Операции' && (
-          <OperationsScreen operations={operations} accounts={accounts} categories={categories}
-            base={base} rates={rates} />
-        )}
-        {tab === 'Бюджет' && (
-          <PlanScreen plans={plans} months={months} operations={operations} categories={categories} base={base}
-            accounts={accounts} rates={rates} />
-        )}
-        {tab === 'Настройки' && (
-          <SettingsScreen categories={categories} base={base} currencies={accounts.flatMap((a) => a.currencies)} rates={rates} manual={manual} />
-        )}
+        <div className="screen" key={`${tab}/${report}`}>
+          {tab === 'Главная' && (
+            <DashboardScreen accounts={accounts} operations={operations} categories={categories}
+              plans={plans} months={months} base={base} rates={rates} manual={manual} onAddAccount={() => setTab('Счета')}
+              onOpenBudgets={() => openReport('budget')} onOpenGoals={() => openReport('goals')} />
+          )}
+          {tab === 'Счета' && <AccountsScreen accounts={accounts} operations={operations} base={base} rates={rates} manual={manual} />}
+          {tab === 'Операции' && (
+            <OperationsScreen operations={operations} accounts={accounts} categories={categories}
+              base={base} rates={rates} />
+          )}
+          {tab === 'Отчёты' && (
+            <ReportsScreen report={report} onOpen={openReport} plans={plans} months={months} operations={operations}
+              categories={categories} accounts={accounts} base={base} rates={rates} manual={manual} />
+          )}
+          {tab === 'Настройки' && (
+            <SettingsScreen categories={categories} base={base} currencies={accounts.flatMap((a) => a.currencies)} rates={rates} manual={manual} />
+          )}
+        </div>
       </main>
       <nav>
         {TABS.map((t) => (

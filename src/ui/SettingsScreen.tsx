@@ -41,30 +41,32 @@ export function SettingsScreen({ categories, base, currencies, rates, manual }: 
 
   return (
     <>
-      <label>
-        Основная валюта
-        <select value={base} onChange={(e) => void run(async () => {
-          await setBaseCurrency(db, e.target.value)
-          await refreshRates(db)
-        })}>
-          {[...new Set([base, ...COMMON_CURRENCIES])].map((c) => <option key={c}>{c}</option>)}
-        </select>
-      </label>
-
-      <h2>Курсы за 1 USD</h2>
-      {shown.length === 0 && <p className="muted">Появятся, когда будут счета не в долларах.</p>}
-      {shown.map((c) => (
-        <label key={c}>
-          {c} {manual[c] ? '— задан вручную' : ''}
-          <input inputMode="decimal" placeholder="нет курса"
-            value={drafts[c] ?? String(rates?.rates[c] ?? '').replace('.', ',')}
-            onChange={(e) => setDrafts({ ...drafts, [c]: e.target.value })}
-            onBlur={() => saveRate(c)} />
+      <section className="card group">
+        <label>
+          Основная валюта
+          <select value={base} onChange={(e) => void run(async () => {
+            await setBaseCurrency(db, e.target.value)
+            await refreshRates(db)
+          })}>
+            {[...new Set([base, ...COMMON_CURRENCIES])].map((c) => <option key={c}>{c}</option>)}
+          </select>
         </label>
-      ))}
-      <p className="muted">Чтобы вернуть курс из сети, сотрите значение.</p>
-      <button onClick={() => void run(() => refreshRates(db, true), 'Курсы обновлены')}>Обновить курсы</button>
-      {message && <p role="status">{message}</p>}
+
+        <h2>Курсы за 1 USD</h2>
+        {shown.length === 0 && <p className="muted">Появятся, когда будут счета не в долларах.</p>}
+        {shown.map((c) => (
+          <label key={c}>
+            {c} {manual[c] ? '— задан вручную' : ''}
+            <input inputMode="decimal" placeholder="нет курса"
+              value={drafts[c] ?? String(rates?.rates[c] ?? '').replace('.', ',')}
+              onChange={(e) => setDrafts({ ...drafts, [c]: e.target.value })}
+              onBlur={() => saveRate(c)} />
+          </label>
+        ))}
+        <p className="muted">Чтобы вернуть курс из сети, сотрите значение.</p>
+        <button onClick={() => void run(() => refreshRates(db, true), 'Курсы обновлены')}>Обновить курсы</button>
+        {message && <p role="status">{message}</p>}
+      </section>
       <SyncSettings />
       <BackupSettings />
       <CategorySettings categories={categories} />

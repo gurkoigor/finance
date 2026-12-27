@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowsSplitIcon, ArrowUpIcon, CoinsIcon, CreditCardIcon, XIcon } from '@phosphor-icons/react'
+import { ArrowsDownUpIcon, ArrowsSplitIcon, CoinsIcon, CreditCardIcon, XIcon } from '@phosphor-icons/react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { deleteOperation, newId } from '../db/actions'
 import { db } from '../db/db'
@@ -153,7 +153,7 @@ export function OperationForm({ operation, onDone, ...data }: FormData & { opera
   }
 
   const pocketSelect = (label: string, value: string, onChange: (v: string) => void) => (
-    <Pick icon={label === 'Откуда' ? <ArrowUpIcon className="glyph" /> : <ArrowDownIcon className="glyph" />} label={label}>
+    <Pick icon={<i className={label === 'Откуда' ? 'dot' : 'dot full'} />} label={label}>
       <select value={value} onChange={(e) => { onChange(e.target.value); setOtherText(null) }}>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
@@ -203,10 +203,14 @@ export function OperationForm({ operation, onDone, ...data }: FormData & { opera
         </div>
 
         {kind === 'transfer' ? (
-          <>
+          <div className="route-pick">
             {pocketSelect('Откуда', source, setSource)}
             {pocketSelect('Куда', target, setTarget)}
-          </>
+            <button type="button" className="swap" aria-label="Поменять счета местами"
+              onClick={() => { setSource(target); setTarget(source); setOtherText(null) }}>
+              <ArrowsDownUpIcon className="glyph" weight="bold" />
+            </button>
+          </div>
         ) : (
           <>
             <Pick icon={<CreditCardIcon className="glyph" weight="fill" />} label={kind === 'expense' ? 'Со счёта' : 'На счёт'}>

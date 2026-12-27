@@ -1,9 +1,9 @@
 import { WalletIcon } from '@phosphor-icons/react'
 import { accountBalances, totalBalance } from '../domain/ledger'
-import { formatAmount } from '../domain/money'
 import type { ManualRates } from '../domain/rates'
 import type { Account, Operation, RateTable } from '../domain/types'
 import { formatDate } from './dates'
+import { shortMoney } from './shortMoney'
 
 interface Props {
   accounts: Account[]
@@ -24,7 +24,7 @@ export function BalanceCard({ accounts, operations, base, rates, manual }: Props
   return (
     <section className="hero">
       <p className="title"><WalletIcon className="glyph" weight="fill" />Общий баланс</p>
-      <p className="total">{formatAmount(total, base)}</p>
+      <p className="total">{shortMoney(total, base)}</p>
       {missing.length > 0 && <p><strong>Без учёта {missing.join(', ')}: нет курса</strong></p>}
       {foreign.length > 0 && rates?.date && <p>По курсу на {formatDate(rates.date)}</p>}
       {foreign.length > 0 && byHand.length > 0 && <p>Вручную: {byHand.join(', ')}</p>}

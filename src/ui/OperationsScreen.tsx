@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { filterOperations, flowTotals, type OperationFilter } from '../domain/history'
 import type { Operation } from '../domain/types'
 import { AddButton } from './AddButton'
-import { formatDate, formatMonth } from './dates'
+import { dayTitle, formatMonth } from './dates'
 import { OperationForm, type FormData } from './OperationForm'
 import { newestFirst, OperationList } from './OperationList'
 import { shortMoney } from './shortMoney'
@@ -67,13 +67,20 @@ export function OperationsScreen({ operations, ...data }: FormData & { operation
 
       {!sorted.length && <p className="muted">{filtered ? 'По этому фильтру операций нет.' : 'Операций пока нет.'}</p>}
       {filtered && <button type="button" className="edit-link" onClick={() => setFilter(ALL)}>Сбросить фильтр</button>}
-      {days.map((day) => (
-        <section key={day}>
-          <h2 className="day">{formatDate(day)}</h2>
-          <OperationList operations={sorted.filter((o) => o.date === day)} accounts={accounts}
-            categories={categories} onOpen={setEditing} />
-        </section>
-      ))}
+      {days.map((day) => {
+        const list = sorted.filter((o) => o.date === day)
+        const { income, expense } = flowTotals(list)
+        const net = income - expense
+        return (
+          <section key={day}>
+            <h2 className="day">
+              <span>{dayTitle(day)}</span>
+              {net !== 0 && <span>{net > 0 && '+'}{shortMoney(net, base)}</span>}
+            </h2>
+            <OperationList operations={list} accounts={accounts} categories={categories} onOpen={setEditing} />
+          </section>
+        )
+      })}
     </>
   )
 }

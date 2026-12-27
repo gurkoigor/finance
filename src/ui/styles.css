@@ -1,23 +1,33 @@
-/* Высокий контраст: чёрный фон, карточки с чёткой границей, один синий. Всё по сетке 16 / 12 / 8. */
+/*
+ * Системная палитра телефона (Apple HIG). У каждого цвета одно значение:
+ * синий — действия и баланс, зелёный — доходы и накопления, оранжевый — расходы,
+ * красный — перерасход и удаление. Оттенки подобраны под контраст текста не ниже 4,5:1.
+ */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#eef0f5, #000000);
-  --surface: light-dark(#ffffff, #1c1d23);
-  --field: light-dark(#ffffff, #2c2e37);
-  --control: light-dark(#8a8a94, #6c6c77);
-  --line: light-dark(#d9dbe3, #32343e);
-  --text: light-dark(#0b0b0f, #ffffff);
-  --muted: light-dark(#3d3f4a, #c9ccd8);
-  --accent: light-dark(#0a47d1, #7fa8ff);
-  --fill: light-dark(#0b4fe0, #2563ff);
-  --track: light-dark(#dde0e9, #3d404c);
+  --bg: light-dark(#f2f2f7, #000000);
+  --surface: light-dark(#ffffff, #1c1c1e);
+  --field: light-dark(#ececf1, #2c2c2e);
+  --control: light-dark(#8e8e93, #636366);
+  --line: light-dark(#d8d8dc, #38383a);
+  --text: light-dark(#000000, #ffffff);
+  --muted: light-dark(#5b5b60, #a5a5ac);
+  --accent: light-dark(#0062cc, #409cff);
+  --fill: #0071e3;
+  --track: light-dark(#e3e3e8, #3a3a3c);
   --on-accent: #ffffff;
-  --banner: light-dark(#dfe8ff, #16296b);
-  --positive: light-dark(#146c39, #6fe09c);
-  --danger: light-dark(#a8140c, #ff9a92);
-  --radius: 12px;
-  --gap: 12px;
-  font: 16px/1.35 system-ui, sans-serif;
+  --banner: light-dark(#e3efff, #0b2a4f);
+  --positive: light-dark(#1d7a36, #30d158);
+  --danger: light-dark(#c4281c, #ff6961);
+  --warning: light-dark(#9a5600, #ff9f0a);
+  --meter-main: light-dark(#a9d0ff, #0a4f99);
+  --meter-good: light-dark(#a8e6b8, #1c6b33);
+  --meter-bad: light-dark(#ffc2a8, #9c3f12);
+  --thumb: light-dark(#ffffff, #636366);
+  --radius: 14px;
+  --gap: 16px;
+  --bar: 44px;
+  font: 16px/1.35 -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
 }
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; }
@@ -25,10 +35,10 @@ body { margin: 0; background: var(--bg); color: var(--text); font-variant-numeri
 :where(ul) { list-style: none; }
 
 main { max-width: 32rem; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 92px); display: flex; flex-direction: column; gap: var(--gap); }
-main > section:not(.card), main form { display: flex; flex-direction: column; gap: var(--gap); }
+:where(main, .screen) > section:not(.card), main form { display: flex; flex-direction: column; gap: var(--gap); }
 h1 { font-size: 1.75rem; letter-spacing: -0.02em; margin-bottom: 4px; }
 h2 { font-size: 1.0625rem; }
-main > h2, main > section:not(.card) > h2, form > h2 { margin-top: 12px; }
+:where(main, .screen) > h2, :where(main, .screen) > section:not(.card) > h2, form > h2 { margin-top: 12px; }
 small { display: block; font-size: 0.8125rem; }
 .muted { color: var(--muted); }
 .error { color: var(--danger); }
@@ -109,7 +119,7 @@ nav button { display: grid; justify-items: center; gap: 3px; min-height: 52px; p
 nav button[aria-current] { color: var(--text); font-weight: 600; }
 nav svg { width: 24px; height: 24px; }
 /* Кнопки прямо на фоне: иначе в светлой теме они сливаются с ним. */
-main > button:not(.primary), main form > button:not(.primary, .danger), main .month button { background: var(--surface); border: 1px solid var(--control); }
+:where(main, .screen) > button:not(.primary), main form > button:not(.primary, .danger), main .month button { background: var(--surface); border: 1px solid var(--control); }
 
 /* Виджеты главной */
 :root {
@@ -125,7 +135,7 @@ main > button:not(.primary), main form > button:not(.primary, .danger), main .mo
 .meter i { display: block; height: 100%; background: var(--fill); }
 .meter b { position: absolute; inset-block: 0; width: 2px; background: var(--text); }
 .warning { display: flex; gap: 8px; }
-.warning > span { color: light-dark(#a35c00, #ffb454); }
+.warning > span { color: var(--warning); }
 
 .donut { display: flex; align-items: center; gap: 16px; }
 .donut figure { position: relative; flex: none; width: 132px; margin: 0; }
@@ -159,7 +169,7 @@ main:has(.fab) { padding-bottom: calc(env(safe-area-inset-bottom) + 160px); }
 .what { overflow-wrap: anywhere; }
 .amounts { flex: none; font-weight: 600; }
 .amounts small { font-weight: 400; }
-main > h2.day { font-size: 0.9375rem; color: var(--muted); }
+:where(main, .screen) > h2.day { font-size: 0.9375rem; color: var(--muted); }
 
 /* Ввод операции — отдельный полный экран поверх приложения */
 body:has(.entry) nav, body:has(.entry) h1 { display: none; }
@@ -205,13 +215,13 @@ main .grid button { display: flex; flex-direction: column; align-items: center; 
 .grid button[aria-pressed='true'] .circle { background: var(--fill); border-color: var(--fill); color: var(--on-accent); }
 .caption { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .section-head { margin-top: 12px; }
-main > section > .card { flex: none; }
+:where(main, .screen) > section > .card { flex: none; }
 
 /* Чёткость: поверхности различаются цветом, а не серыми рамками. */
 body { -webkit-font-smoothing: antialiased; }
 .card, .hero, .stats > div, .circle, .segmented { border-color: transparent; }
 :where(input, select), main input, main select { border-color: transparent; }
-main > button:not(.primary), main form > button:not(.primary, .danger), main .month button { border-color: transparent; }
+:where(main, .screen) > button:not(.primary), main form > button:not(.primary, .danger), main .month button { border-color: transparent; }
 ::placeholder { color: var(--muted); opacity: 0.7; }
 h1, h2 { font-weight: 700; }
 .title { display: flex; align-items: center; gap: 8px; }
@@ -219,7 +229,7 @@ h1, h2 { font-weight: 700; }
 .hero p.title { color: var(--text); font-size: 1rem; font-weight: 700; }
 .with-icon { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .fab svg { fill: currentColor; stroke: none; }
-.warning .glyph { color: light-dark(#a35c00, #ffb454); }
+.warning .glyph { color: var(--warning); }
 
 /* Выбор файла выглядит как обычная кнопка; само поле скрыто, но доступно с клавиатуры. */
 label.file { position: relative; flex-direction: row; min-height: 46px; border-radius: 12px; background: var(--field); color: var(--text); font-size: 1rem; font-weight: 600; cursor: pointer; }
@@ -342,3 +352,206 @@ main .goals button { display: grid; gap: 6px; width: 100%; min-height: 0; paddin
 .goals .plan-head { margin: 0; }
 .goal-fields { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; padding: 16px; }
 .goal-fields .filters { grid-template-columns: minmax(0, 1fr) 6.5rem; }
+
+/* ---- Поведение как у приложения ---- */
+html { -webkit-text-size-adjust: 100%; }
+body { overscroll-behavior-y: contain; }
+button, nav, h1, h2, label.file, .chart { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button { touch-action: manipulation; }
+button:active:not(:disabled) { opacity: 0.55; }
+main button { transition: opacity 0.15s, transform 0.15s; }
+
+/* Шапка: крупный заголовок уезжает, вместо него остаётся маленький на размытой полосе. */
+h1 { font-size: 2.125rem; letter-spacing: -0.022em; margin: 0; }
+.topbar { position: fixed; z-index: 1; inset: 0 0 auto; display: grid; place-items: center; height: calc(env(safe-area-inset-top) + var(--bar)); padding-top: env(safe-area-inset-top); font-weight: 600; font-size: 1.0625rem; border-bottom: 0.5px solid var(--line); background: color-mix(in srgb, var(--bg) 78%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+.topbar.on { opacity: 1; }
+body:has(.entry) .topbar { display: none; }
+main { padding-top: calc(env(safe-area-inset-top) + 28px); }
+
+/* Нижняя панель */
+nav { z-index: 1; border-top-width: 0.5px; background: color-mix(in srgb, var(--surface) 80%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); padding-top: 4px; }
+nav button { font-weight: 500; font-size: 0.625rem; min-height: 49px; }
+nav button[aria-current] { color: var(--accent); font-weight: 600; }
+nav svg { width: 26px; height: 26px; }
+main button.fab { background: var(--fill); color: var(--on-accent); width: 56px; height: 56px; }
+main button.fab:active { transform: scale(0.92); opacity: 1; }
+
+/* Группы и списки */
+.card, .hero { border: 0; }
+main button.primary { border-radius: var(--radius); }
+.card li + li { border-top-width: 0.5px; }
+.card li:has(> button.operation) { position: relative; }
+.card li + li:has(> button.operation) { border-top: 0; }
+.card li + li:has(> button.operation)::before { content: ""; position: absolute; top: 0; right: -16px; left: 52px; border-top: 0.5px solid var(--line); }
+.tile { border-radius: 9px; width: 38px; height: 38px; background: var(--field); }
+.title .glyph { color: var(--accent); }
+.widget h2 { font-size: 1.0625rem; font-weight: 600; }
+:where(main, .screen) > h2.day { position: sticky; z-index: 1; top: calc(env(safe-area-inset-top) + var(--bar)); margin: 0; }
+:where(main, .screen) > section:not(.card) > h2.day { position: sticky; top: calc(env(safe-area-inset-top) + var(--bar)); margin: 0 -16px; padding: 6px 32px; font-size: 0.8125rem; font-weight: 600; color: var(--muted); background: var(--bg); }
+
+/* Общий баланс — крупно прямо на фоне, как на первом экране банка. */
+.hero { background: none; padding: 0 4px 4px; }
+.hero p.title { color: var(--muted); font-size: 0.9375rem; font-weight: 500; }
+.hero p.title .glyph { display: none; }
+.hero .total { font-size: 2.75rem; letter-spacing: -0.03em; }
+
+/* Переключатели и выбор */
+.segmented { background: var(--field); border: 0; border-radius: 10px; padding: 2px; gap: 0; }
+main .segmented button { min-height: 34px; border-radius: 8px; color: var(--text); font-weight: 500; font-size: 0.875rem; }
+main .segmented button[aria-pressed='true'] { background: var(--thumb); color: var(--text); font-weight: 600; box-shadow: 0 2px 6px rgb(0 0 0 / 0.18); }
+.card .filters select { background-color: var(--field); }
+:where(main, .screen) > .filters select { background-color: var(--surface); }
+
+/* Полосы: приглушённые заливки, подпись читается и на заполненной части, и на пустой. */
+.meter { background: var(--track); }
+.meter i { background: var(--meter-main); }
+.meter.income i { background: var(--meter-good); }
+.meter i.over, .meter.spent-out i { background: var(--meter-bad); }
+
+/* Листы и переходы */
+main form.entry, .picker { animation: sheet 0.32s cubic-bezier(0.32, 0.72, 0, 1); }
+dialog[open] { animation: pop 0.2s ease-out; }
+.screen { display: contents; }
+.screen > * { animation: appear 0.2s ease-out; }
+.screen > .entry { animation: sheet 0.32s cubic-bezier(0.32, 0.72, 0, 1); }
+.screen > .fab { animation: none; }
+@keyframes sheet { from { transform: translateY(100%); } }
+@keyframes pop { from { opacity: 0; transform: scale(1.08); } }
+@keyframes appear { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---- Главный экран ---- */
+.widget { padding: 18px 16px; }
+
+.rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 18px 6px; margin: 0; padding: 0; }
+.card .rings li { display: block; min-height: 0; padding: 0; border: 0; }
+main .rings button { display: grid; justify-items: center; gap: 2px; width: 100%; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; font-weight: 400; --tone: var(--positive); }
+main .rings button.warn { --tone: var(--warning); }
+main .rings button.bad { --tone: var(--danger); }
+.ring { position: relative; display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 4px; }
+.ring > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-width: 3.5; transform: rotate(-90deg); }
+.ring circle { stroke: var(--track); }
+.ring circle + circle { stroke: var(--tone); stroke-linecap: round; }
+.ring .glyph { width: 26px; height: 26px; }
+.rings .caption { font-size: 0.8125rem; color: var(--muted); }
+.rings strong { font-size: 0.9375rem; white-space: nowrap; }
+main .rings button.bad strong { color: var(--danger); }
+.rings small { font-size: 0.75rem; }
+main section.hero { gap: 2px; }
+main section:has(> h2.day) { gap: 6px; }
+/* Линии и кольца — не текст: в светлой теме оранжевый ярче, чтобы не выглядеть коричневым. */
+main .rings button.warn { --tone: light-dark(#d98200, #ff9f0a); }
+
+/* ---- Бюджет ---- */
+.month-switch { display: flex; align-items: center; justify-content: space-between; }
+.month-switch strong { font-size: 1.0625rem; }
+main .month-switch button { display: grid; place-items: center; width: 40px; min-width: 0; height: 40px; min-height: 0; padding: 0; border-radius: 50%; border: 0; background: var(--surface); color: var(--accent); }
+.summary, .budget-row { --tone: var(--positive); }
+.summary.warn, .budget-row.warn { --tone: light-dark(#d98200, #ff9f0a); }
+.summary.bad, .budget-row.bad { --tone: var(--danger); }
+.summary .chart-value { font-size: 2.5rem; letter-spacing: -0.03em; line-height: 1; margin-top: -8px; }
+.summary .pair-line { font-size: 0.875rem; }
+.track { position: relative; display: block; height: 6px; border-radius: 3px; background: var(--track); }
+.track i { display: block; height: 100%; border-radius: inherit; background: var(--tone); }
+.track.big { height: 12px; border-radius: 6px; }
+/* Отметка сегодняшнего дня: сколько было бы потрачено при равномерных тратах. */
+.track b { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text); }
+.summary .legend .of { font-size: 0.8125rem; font-weight: 400; }
+h2.group-title, .head.group-title h2 { font-size: 1.25rem; }
+.group-title { margin: 8px 4px -6px; }
+.budget-list { padding: 0 16px; }
+.card .budget-list li, .card.budget-list li { display: block; min-height: 0; padding: 0; }
+main button.budget-row { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; width: 100%; min-height: 0; padding: 14px 0; border: 0; border-radius: 0; background: none; text-align: left; font-weight: 400; }
+.budget-row .what { display: grid; font-weight: 500; }
+.budget-row .left { display: grid; justify-items: end; white-space: nowrap; }
+.budget-row .left strong { font-size: 1.0625rem; }
+.budget-row.bad .left strong { color: var(--danger); }
+.budget-row .track { grid-column: 1 / -1; }
+.history li strong { white-space: nowrap; }
+
+/* ---- Операции и переводы ---- */
+:where(main, .screen) > section > h2.day { display: flex; justify-content: space-between; gap: 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.route { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.stop { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; min-height: 24px; }
+.stop i, .dot { position: relative; width: 9px; height: 9px; border: 2px solid var(--muted); border-radius: 50%; }
+.stop + .stop i, .dot.full { border-color: var(--accent); background: var(--accent); }
+/* Черта между точками: путь денег сверху вниз. */
+.stop + .stop i::before { content: ""; position: absolute; left: 1.5px; bottom: calc(100% + 4px); width: 2px; height: 11px; border-radius: 1px; background: var(--line); }
+.stop .name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.stop .sum { font-weight: 600; white-space: nowrap; }
+.stop:first-of-type .sum { color: var(--muted); }
+
+.route-pick { position: relative; margin: 12px 16px; border-radius: var(--radius); background: var(--surface); }
+main .entry .route-pick label.pick { padding: 12px 64px 12px 16px; border-bottom: 0; }
+.route-pick label.pick + label.pick { position: relative; }
+.route-pick label.pick + label.pick::before { content: ""; position: absolute; top: 0; left: 66px; right: 64px; border-top: 0.5px solid var(--line); }
+.route-pick .tile { background: none; }
+.route-pick .dot { width: 14px; height: 14px; border-width: 3px; }
+main .entry .route-pick button.swap { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); display: grid; place-items: center; width: 40px; min-width: 0; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--field); color: var(--accent); }
+
+/* ---- Формы, цели, настройки ---- */
+.entry header > strong { flex: 1; text-align: center; margin-right: 46px; font-size: 1.0625rem; }
+main .goals button.budget-row { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; text-align: left; }
+.goals { gap: 0; }
+main .goals li + li { border-top: 0.5px solid var(--line); }
+.card .goals li { display: block; min-height: 0; padding: 0; }
+main .goals button.budget-row { padding: 12px 0; }
+.budget-row .note { grid-column: 1 / -1; }
+.card.group h2 { margin-top: 8px; }
+.picker header { padding-top: calc(env(safe-area-inset-top) + 8px); }
+.caption { white-space: normal; text-align: center; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.rings .caption { -webkit-line-clamp: 1; word-break: break-all; }
+.picker header { align-items: center; }
+
+.segmented.two { grid-template-columns: repeat(2, 1fr); }
+
+/* Компактный ввод: клавиатура ниже, чтобы поля операции помещались без прокрутки. */
+main .keypad button { min-height: 42px; font-size: 1.3125rem; }
+main .entry button.save { min-height: 44px; margin: 6px 16px; }
+.hero-entry { padding: 8px 16px; }
+main .entry input.amount-input { min-height: 48px; font-size: 2.25rem; }
+main .segmented.two button { min-width: 0; padding: 0 4px; white-space: nowrap; }
+
+/* ---- Отчёты ---- */
+.card.menu { padding: 16px 16px 4px; }
+.menu h2 { margin: 0 0 4px; font-size: 1.125rem; }
+.card .menu li, .card.menu li { display: block; min-height: 0; padding: 0; }
+.menu li + li { border: 0; position: relative; }
+.menu li + li::before { content: ""; position: absolute; top: 0; left: 40px; right: 0; border-top: 0.5px solid var(--line); }
+main .menu button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; padding: 0; border: 0; border-radius: 0; background: none; font-weight: 400; font-size: 1.0625rem; text-align: left; }
+.menu button > span { flex: 1; }
+.menu .lead { width: 24px; height: 24px; color: var(--accent); }
+.menu .caret { width: 18px; height: 18px; color: var(--muted); }
+
+/* Шапка внутри отчёта: назад и название. */
+header.topbar { place-items: center stretch; grid-template-columns: var(--bar) 1fr var(--bar); pointer-events: auto; }
+header.topbar h1 { font-size: 1.0625rem; font-weight: 600; text-align: center; letter-spacing: 0; }
+header.topbar button { display: grid; place-items: center; height: var(--bar); border: 0; background: none; color: var(--accent); cursor: pointer; }
+main.inner { padding-top: calc(env(safe-area-inset-top) + var(--bar) + 16px); }
+
+.pie { position: relative; width: 210px; margin: 0 auto; }
+.pie svg { display: block; width: 100%; fill: none; stroke-width: 5; transform: rotate(-90deg); }
+.pie figcaption { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; }
+.pie figcaption strong { font-size: 1.5rem; letter-spacing: -0.02em; }
+.shares li .what { flex: 1; }
+.history li span small { font-weight: 400; }
+
+/* Компактная сводка месяца на главной: вся карточка — кнопка. */
+main button.month-card { display: grid; gap: 8px; width: 100%; min-height: 0; padding: 14px 16px 16px; background: var(--surface); border: 0; border-radius: var(--radius); text-align: left; font-weight: 400; }
+.month-card .row-head { display: flex; justify-content: space-between; align-items: center; }
+.month-card .row-head .glyph { width: 18px; height: 18px; }
+.month-card .figure { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.month-card .figure strong { font-size: 1.75rem; letter-spacing: -0.02em; line-height: 1.1; }
+.month-card.warn { --tone: light-dark(#d98200, #ff9f0a); }
+.month-card.bad { --tone: var(--danger); }
+.month-card.bad .figure strong { color: var(--danger); }
+
+/* Без названия остаётся только полоса под часами и батареей. */
+.topbar.bare { height: env(safe-area-inset-top); border: 0; }
+h1.sr + * { margin-top: -12px; }
+
+/* Шапка осталась только внутри отчётов: даты в списке прилипают под самый верх. */
+:where(main, .screen) > section > h2.day { top: env(safe-area-inset-top); }

@@ -1,4 +1,4 @@
-import { ChartBarIcon, TrendDownIcon, TrendUpIcon } from '@phosphor-icons/react'
+import { TrendDownIcon, TrendUpIcon } from '@phosphor-icons/react'
 import { Fragment, useState } from 'react'
 import { balanceHistory, flowHistory, lastMonths } from '../domain/history'
 import type { ManualRates } from '../domain/rates'
@@ -22,8 +22,8 @@ const percent = (share: number) =>
 
 const signed = (amount: number, base: string) => `${amount > 0 ? '+' : ''}${shortMoney(amount, base)}`
 
-/** Два графика по месяцам: как растёт баланс и сколько приходит и уходит. */
-export function Trends({ accounts, operations, base, rates, manual }: Props) {
+/** Отчёт по месяцам: капитал (как растёт баланс) или динамика (сколько приходит и уходит). */
+export function Trends({ view, accounts, operations, base, rates, manual }: Props & { view: 'balance' | 'flow' }) {
   const [count, setCount] = useState(6)
   const [accountId, setAccountId] = useState('')
   const [picked, setPicked] = useState<Month | null>(null)
@@ -56,72 +56,89 @@ export function Trends({ accounts, operations, base, rates, manual }: Props) {
 
   return (
     <>
-      <section className="card widget">
+    <section className="card widget">
+      {view === 'balance' && (
         <div className="head">
-          <h2 className="title"><TrendUpIcon className="glyph" weight="bold" />Баланс по месяцам</h2>
+          <p className="muted">Сколько было на счетах</p>
           <InfoButton title="Баланс по месяцам">
             <p>Остатки на конец месяца по курсу на этот день, текущий месяц — по сегодняшнему.</p>
             <p>Доходы и расходы — по курсу на дату операции. Курсовая разница — то, что изменилось из-за курса, включая разницу при обмене валют.</p>
-            <dl>
-              {months.map((m, i) => (
-                <Fragment key={m}>
-                  <dt>{formatMonth(m)}</dt>
-                  <dd>{balance[i] === null ? '—' : shortMoney(balance[i]!, base)}</dd>
+          </InfoButton>
+        </div>
+      )}
+      <div className="filters">
+        <select aria-label="Счёт" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+          <option value="">Все счета</option>
+          {active.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+        </select>
+        <select aria-label="Период" value={count} onChange={(e) => setCount(Number(e.target.value))}>
+          <option value={6}>6 месяцев</option>
+          <option value={12}>12 месяцев</option>
+        </select>
+      </div>
+      {view === 'balance' ? (
+        <>
+          <div>
+            <p className="muted">{formatMonth(month)}</p>
+            <p className="chart-value">{now === null ? (loading ? '…' : '—') : shortMoney(now, base)}</p>
+            {!loading && noRate && <p className="muted">Нет курса на конец месяца. Он загрузится при подключении к сети.</p>}
+            {change && (
+              <p className={`delta ${change.total < 0 ? 'error' : 'plus'}`}>
+                {change.total < 0 ? <TrendDownIcon className="glyph" weight="bold" /> : <TrendUpIcon className="glyph" weight="bold" />}
+                {signed(change.total, base)}
+                {before! > 0 && ` (${percent(change.total / before!)})`}
+                <span className="muted"> за месяц</span>
+              </p>
+            )}
+          </div>
+          {change && (
+            <dl className="breakdown">
+              {parts.filter(([, value], i) => value !== 0 || i === 0).map(([name, value]) => (
+                <Fragment key={name}>
+                  <dt>{name}</dt>
+                  <dd>{signed(value, base)}</dd>
                 </Fragment>
               ))}
             </dl>
-          </InfoButton>
-        </div>
-        <div className="filters">
-          <select aria-label="Счёт" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-            <option value="">Все счета</option>
-            {active.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </select>
-          <select aria-label="Период" value={count} onChange={(e) => setCount(Number(e.target.value))}>
-            <option value={6}>6 месяцев</option>
-            <option value={12}>12 месяцев</option>
-          </select>
-        </div>
-        <div>
-          <p className="muted">{formatMonth(month)}</p>
-          <p className="chart-value">{now === null ? (loading ? '…' : '—') : shortMoney(now, base)}</p>
-          {!loading && noRate && <p className="muted">Нет курса на конец месяца. Он загрузится при подключении к сети.</p>}
-          {change && (
-            <p className={`delta ${change.total < 0 ? 'error' : 'plus'}`}>
-              {change.total < 0 ? <TrendDownIcon className="glyph" weight="bold" /> : <TrendUpIcon className="glyph" weight="bold" />}
-              {signed(change.total, base)}
-              {before! > 0 && ` (${percent(change.total / before!)})`}
-              <span className="muted"> за месяц</span>
-            </p>
           )}
-        </div>
-        {change && (
-          <dl className="breakdown">
-            {parts.filter(([, value], i) => value !== 0 || i === 0).map(([name, value]) => (
-              <Fragment key={name}>
-                <dt>{name}</dt>
-                <dd>{signed(value, base)}</dd>
-              </Fragment>
-            ))}
+          <MonthChart months={months} base={base} selected={selected} onSelect={(i) => setPicked(months[i])}
+            series={[{ name: 'Баланс', color: 'var(--series-1)', values: balance }]} />
+        </>
+      ) : (
+        <>
+          <dl className="legend">
+            <div><dt><i style={{ background: 'var(--series-3)' }} />Доходы</dt><dd>{shortMoney(income, base)}</dd></div>
+            <div><dt><i style={{ background: 'var(--series-2)' }} />Расходы</dt><dd>{shortMoney(expense, base)}</dd></div>
+            <div><dt>Итог</dt><dd className={income - expense < 0 ? 'error' : 'plus'}>{signed(income - expense, base)}</dd></div>
           </dl>
-        )}
-        <MonthChart months={months} base={base} selected={selected} onSelect={(i) => setPicked(months[i])}
-          series={[{ name: 'Баланс', color: 'var(--series-1)', values: balance }]} />
-      </section>
-
-      <section className="card widget">
-        <h2 className="title"><ChartBarIcon className="glyph" weight="bold" />Доходы и расходы</h2>
-        <dl className="legend">
-          <div><dt><i style={{ background: 'var(--series-3)' }} />Доходы</dt><dd>{shortMoney(income, base)}</dd></div>
-          <div><dt><i style={{ background: 'var(--series-2)' }} />Расходы</dt><dd>{shortMoney(expense, base)}</dd></div>
-          <div><dt>Итог</dt><dd className={income - expense < 0 ? 'error' : 'plus'}>{signed(income - expense, base)}</dd></div>
-        </dl>
-        <MonthChart months={months} base={base} selected={selected} onSelect={(i) => setPicked(months[i])}
-          series={[
-            { name: 'Доходы', color: 'var(--series-3)', values: flow.income },
-            { name: 'Расходы', color: 'var(--series-2)', values: flow.expense },
-          ]} />
-      </section>
+          <MonthChart months={months} base={base} selected={selected} onSelect={(i) => setPicked(months[i])}
+            series={[
+              { name: 'Доходы', color: 'var(--series-3)', values: flow.income },
+              { name: 'Расходы', color: 'var(--series-2)', values: flow.expense },
+            ]} />
+        </>
+      )}
+    </section>
+    <ul className="card history">
+      {months.map((m, i) => {
+        const net = (flow.income[i] ?? 0) - (flow.expense[i] ?? 0)
+        return (
+          <li key={m}>
+            <span>
+              {formatMonth(m)}
+              {view === 'flow' && (
+                <small className="muted">
+                  {shortMoney(flow.income[i] ?? 0, base)} − {shortMoney(flow.expense[i] ?? 0, base)}
+                </small>
+              )}
+            </span>
+            {view === 'flow'
+              ? <strong className={net < 0 ? 'error' : undefined}>{signed(net, base)}</strong>
+              : <strong>{balance[i] === null ? '—' : shortMoney(balance[i]!, base)}</strong>}
+          </li>
+        )
+      }).reverse()}
+    </ul>
     </>
   )
 }

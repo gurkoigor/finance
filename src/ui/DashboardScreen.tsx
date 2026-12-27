@@ -1,19 +1,17 @@
-import { categoryRows, monthForecast, overspent, plannedSum } from '../domain/budget'
+import { categoryRows, monthForecast, plannedSum } from '../domain/budget'
 import { CaretRightIcon, ClockCounterClockwiseIcon, FlagIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { monthTotals, topCategories } from '../domain/ledger'
+import { monthTotals } from '../domain/ledger'
 import type { ManualRates } from '../domain/rates'
 import type { CategoryPlan, MonthPlan, Operation } from '../domain/types'
 import { AddButton } from './AddButton'
 import { BalanceCard } from './BalanceCard'
-import { ExpenseBars } from './ExpenseBars'
+import { CategoryRings } from './CategoryRings'
 import { GoalList, useGoals } from './Goals'
-import { formatMonth, today } from './dates'
-import { MonthBudget } from './MonthBudget'
+import { today } from './dates'
+import { MonthCard } from './MonthCard'
 import { OperationForm, type FormData } from './OperationForm'
 import { newestFirst, OperationList } from './OperationList'
-import { TopCategories } from './TopCategories'
-import { Trends } from './Trends'
 
 interface Props extends FormData {
   operations: Operation[]
@@ -52,9 +50,6 @@ export function DashboardScreen({ operations, plans, months, manual, onAddAccoun
     plan: months.find((m) => m.month === month),
     incomePlanned: plannedSum(month, categories, plans, 'income'),
   })
-  const over = rows.filter((r) => r.planned && overspent(r) > 0)
-    .map((r) => categories.find((c) => c.id === r.categoryId)?.name ?? 'Без категории')
-  if (forecast.rest.spent > forecast.rest.planned) over.push('всё остальное')
   const sorted = [...operations].sort(newestFirst)
   const recent = sorted.slice(0, 5)
   const uncategorised = sorted.filter((o) => o.kind !== 'transfer' && o.parts.some((p) => !p.categoryId))
@@ -62,7 +57,13 @@ export function DashboardScreen({ operations, plans, months, manual, onAddAccoun
   return (
     <>
       <BalanceCard accounts={accounts} operations={operations} base={base} rates={rates} manual={manual} />
-      <MonthBudget profit={{ actual: forecast.actualIncome - forecast.actualExpense, planned: forecast.totalIncome - forecast.limit }} planned={forecast.limit} spent={expense} base={base} overspentNames={over} onOpen={onOpenBudgets} />
+      <MonthCard planned={forecast.limit} spent={expense} base={base} onOpen={onOpenBudgets} />
+      {(forecast.limit > 0 || forecast.rest.spent > 0) && (
+        <section className="card widget">
+          <h2>Категории</h2>
+          <CategoryRings rows={rows} rest={forecast.rest} categories={categories} base={base} onOpen={onOpenBudgets} />
+        </section>
+      )}
       {!!goals?.length && (
         <section className="card widget">
           <div className="head">
@@ -72,15 +73,6 @@ export function DashboardScreen({ operations, plans, months, manual, onAddAccoun
           <GoalList goals={goals.slice(0, 3)} accounts={accounts} operations={operations} rates={rates} onOpen={onOpenGoals} />
         </section>
       )}
-      <Trends accounts={accounts} operations={operations} base={base} rates={rates} manual={manual} />
-      <section className="card widget">
-        <h2>По категориям, {formatMonth(month).split(' ')[0].toLowerCase()}</h2>
-        {!forecast.limit && !forecast.rest.spent && <p className="muted">Задайте план в бюджете.</p>}
-        <ExpenseBars rows={rows} rest={forecast.rest} categories={categories} base={base} month={month} />
-      </section>
-      <TopCategories title={`Топ расходов, ${formatMonth(month).split(' ')[0].toLowerCase()}`}
-        {...topCategories(month, operations)} categories={categories} base={base} />
-
       <section className="card widget recent">
         <h2 className="title"><ClockCounterClockwiseIcon className="glyph" weight="bold" />Последние операции</h2>
         {uncategorised.length > 0 && (

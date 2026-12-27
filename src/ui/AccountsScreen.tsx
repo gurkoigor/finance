@@ -1,6 +1,7 @@
+import { CreditCardIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { accountBalances } from '../domain/ledger'
-import { formatAmount } from '../domain/money'
+import { accountBalances, totalBalance } from '../domain/ledger'
+import { shortMoney } from './shortMoney'
 import type { ManualRates } from '../domain/rates'
 import type { Account, Operation, RateTable } from '../domain/types'
 import { AccountForm } from './AccountForm'
@@ -30,16 +31,27 @@ export function AccountsScreen({ accounts, operations, base, rates, manual }: Pr
   const balances = accountBalances(accounts, operations)
   const active = accounts.filter((a) => !a.archived)
   const archived = accounts.filter((a) => a.archived)
-  const card = (a: Account) => (
-    <li key={a.id}>
-      <button className="account" onClick={() => setEditing(a)}>
-        <span>{a.name}</span>
-        <span className="amounts">
-          {a.currencies.map((c) => <span key={c}>{formatAmount(balances.get(a.id)!.get(c)!, c)}</span>)}
-        </span>
-      </button>
-    </li>
-  )
+  const card = (a: Account) => {
+    const own = balances.get(a.id)!
+    const { total, missing } = totalBalance(new Map([[a.id, own]]), base, rates)
+    // Пересчёт в основную валюту нужен только счёту с другой или несколькими валютами.
+    const converted = (a.currencies.length > 1 || a.currencies[0] !== base) && !missing.length
+    return (
+      <li key={a.id}>
+        <button className="account operation" onClick={() => setEditing(a)}>
+          <span className="tile" aria-hidden="true"><CreditCardIcon className="glyph" weight="fill" /></span>
+          <span className="what">
+            {a.name}
+            <small className="muted">{a.currencies.join(' · ')}</small>
+          </span>
+          <span className="amounts">
+            {a.currencies.map((c) => <span key={c}>{shortMoney(own.get(c)!, c)}</span>)}
+            {converted && <small className="muted">≈ {shortMoney(total, base)}</small>}
+          </span>
+        </button>
+      </li>
+    )
+  }
 
   return (
     <>

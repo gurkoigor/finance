@@ -16,3 +16,14 @@ const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', '�
   'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь']
 
 export const formatMonth = (month: string) => `${MONTHS[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`
+
+/** «Сегодня», «Вчера», «12 декабря»; год — только если не нынешний. */
+export function dayTitle(iso: string): string {
+  const now = today()
+  const [year, month, day] = iso.split('-').map(Number)
+  const days = (Date.parse(now) - Date.parse(iso)) / 86_400_000
+  if (days === 0) return 'Сегодня'
+  if (days === 1) return 'Вчера'
+  return new Date(year, month - 1, day).toLocaleDateString('ru-RU',
+    { day: 'numeric', month: 'long', year: iso.slice(0, 4) === now.slice(0, 4) ? undefined : 'numeric' }).replace(' г.', '')
+}

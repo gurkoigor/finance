@@ -34,29 +34,28 @@ export function GoalList({ goals, accounts, operations, rates, onOpen }: Omit<Da
         const p = goalProgress(goal, balances, rates, month)
         const money = (amount: number) => shortMoney(amount, goal.currency)
         const account = accounts.find((a) => a.id === goal.accountId)
+        const note = [
+          p.overdue && 'срок прошёл',
+          p.perMonth !== null && `по ${money(p.perMonth)} в месяц`,
+          goal.deadline && `к сроку: ${formatMonth(goal.deadline).toLowerCase()}`,
+          account && `счёт «${account.name}»`,
+        ].filter(Boolean).join(' · ')
         return (
           <li key={goal.id}>
-            <button type="button" onClick={() => onOpen(goal)}>
-              <span className="plan-head">
+            <button type="button" className="budget-row good" onClick={() => onOpen(goal)}>
+              <span className="tile" aria-hidden="true">
                 {p.done ? <CheckCircleIcon className="glyph plus" weight="fill" /> : <FlagIcon className="glyph" weight="fill" />}
-                <span>{goal.name}</span>
-                <strong>{p.saved === null ? 'нет курса' : money(p.saved)}<span className="muted"> / {money(goal.target)}</span></strong>
               </span>
-              <span className="meter income">
-                <i style={{ width: `${p.share * 100}%` }} />
-                <small>
-                  <span>{Math.floor(p.share * 100)}%</span>
-                  <span>{p.done ? 'цель достигнута' : `осталось ${money(p.left)}`}</span>
-                </small>
+              <span className="what">
+                {goal.name}
+                <small className="muted">{p.saved === null ? 'нет курса' : money(p.saved)} из {money(goal.target)}</small>
               </span>
-              <small className={p.overdue ? 'error' : 'muted'}>
-                {[
-                  p.overdue && 'срок прошёл',
-                  p.perMonth !== null && `по ${money(p.perMonth)} в месяц`,
-                  goal.deadline && `к сроку: ${formatMonth(goal.deadline).toLowerCase()}`,
-                  account && `счёт «${account.name}»`,
-                ].filter(Boolean).join(' · ')}
-              </small>
+              <span className="left">
+                <strong>{p.done ? '100%' : money(p.left)}</strong>
+                <small className="muted">{p.done ? 'достигнута' : 'осталось'}</small>
+              </span>
+              <span className="track" aria-hidden="true"><i style={{ width: `${p.share * 100}%` }} /></span>
+              {note && <small className={`note ${p.overdue ? 'error' : 'muted'}`}>{note}</small>}
             </button>
           </li>
         )
