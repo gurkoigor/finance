@@ -1,0 +1,97 @@
+export type Currency = string
+/** 'YYYY-MM-DD' */
+export type IsoDate = string
+/** 'YYYY-MM' */
+export type Month = string
+
+export interface Account {
+  id: string
+  name: string
+  currencies: Currency[]
+  /** Начальные остатки по валютам, в минимальных единицах. */
+  opening: Record<Currency, number>
+  order: number
+  archived: boolean
+}
+
+export interface Category {
+  id: string
+  name: string
+  kind: 'expense' | 'income'
+  order: number
+  /** Бюджет, в который траты этой категории попадают сами. */
+  budgetId?: string
+  /** Ключ значка; без него берётся значок по названию. */
+  icon?: string
+}
+
+export interface Budget {
+  id: string
+  name: string
+  order: number
+}
+
+export interface Allocation {
+  budgetId: string
+  month: Month
+  /** В основной валюте. */
+  amount: number
+}
+
+/** Запланированная трата по категории на месяц, в основной валюте. */
+export interface CategoryPlan {
+  categoryId: string
+  month: Month
+  amount: number
+}
+
+export interface MonthPlan {
+  month: Month
+  /** Приблизительный доход, от которого составляется бюджет. */
+  expectedIncome: number
+  /** Общий бюджет расходов; не задан — равен сумме планов по категориям. */
+  expenseLimit?: number
+}
+
+/** Движение по одной валюте счёта: минус — списание, плюс — зачисление. */
+export interface Leg {
+  accountId: string
+  currency: Currency
+  amount: number
+}
+
+export interface Part {
+  /** Пустая строка — без категории. */
+  categoryId: string
+  /** Не задан — бюджет берётся из категории; пустая строка — без бюджета. */
+  budgetId?: string
+  /** Положительная сумма в валюте движения. */
+  amount: number
+  /** Та же часть в валюте чека, если она отличается от валюты счёта. */
+  originalAmount?: number
+  /** Та же часть в основной валюте на дату операции. */
+  baseAmount: number
+}
+
+export interface Operation {
+  id: string
+  kind: 'expense' | 'income' | 'transfer'
+  date: IsoDate
+  note: string
+  legs: Leg[]
+  /** Разбивка по категориям и бюджетам; у перевода пустая. */
+  parts: Part[]
+  /** Сумма из чека, если покупка была в другой валюте. */
+  original?: { currency: Currency; amount: number }
+  /** Курс был не на дату операции (например, не было сети). */
+  rateApprox: boolean
+  createdAt: number
+}
+
+export interface RateTable {
+  date: IsoDate
+  base: Currency
+  /** Сколько единиц валюты в одной единице base. */
+  rates: Record<Currency, number>
+  source: 'frankfurter' | 'currency-api' | 'manual'
+}

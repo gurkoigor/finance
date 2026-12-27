@@ -1,0 +1,98 @@
+import { convertAmount } from './money'
+import type { Account, Currency, Month, Operation, RateTable } from './types'
+
+/** Возвращает список проблем; пустой список — операцию можно сохранять. */
+export function validateOperation(op: Operation, accounts: Account[]): string[] {
+  const errors: string[] = []
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(op.date)) errors.push('Неверная дата')
+
+  for (const leg of op.legs) {
+    const account = accounts.find((a) => a.id === leg.accountId)
+    if (!account) errors.push('Счёт не найден')
+    else if (!account.currencies.includes(leg.currency))
+      errors.push(`На счёте «${account.name}» нет валюты ${leg.currency}`)
+    if (!Number.isSafeInteger(leg.amount) || leg.amount === 0) errors.push('Неверная сумма')
+  }
+
+  if (op.kind === 'transfer') {
+    const [a, b] = op.legs
+    if (op.legs.length !== 2 || !(a.amount < 0 && b.amount > 0))
+      errors.push('В переводе нужны списание и зачисление')
+    else if (a.accountId === b.accountId && a.currency === b.currency)
+      errors.push('Нельзя перевести в тот же остаток')
+    if (op.parts.length) errors.push('Перевод не делится на категории')
+    return errors
+  }
+
+  const [leg] = op.legs
+  if (op.legs.length !== 1) return [...errors, 'Нужно одно движение по счёту']
+  if (op.kind === 'expense' ? leg.amount > 0 : leg.amount < 0) errors.push('Неверный знак суммы')
+  if (!op.parts.length) errors.push('Нет ни одной части операции')
+  if (op.parts.some((p) => !Number.isSafeInteger(p.amount) || p.amount <= 0))
+    errors.push('Суммы частей должны быть больше нуля')
+  if (op.parts.some((p) => !Number.isSafeInteger(p.baseAmount) || p.baseAmount < 0))
+    errors.push('Неверная сумма в основной валюте')
+  if (op.parts.reduce((sum, p) => sum + p.amount, 0) !== Math.abs(leg.amount))
+    errors.push('Сумма частей не равна итогу')
+  return errors
+}
+
+export type Balances = Map<string, Map<Currency, number>>
+
+export function accountBalances(accounts: Account[], operations: Operation[]): Balances {
+  const result: Balances = new Map(
+    accounts.map((a) => [a.id, new Map(a.currencies.map((c) => [c, a.opening[c] ?? 0]))]),
+  )
+  for (const op of operations)
+    for (const leg of op.legs) {
+      const byCurrency = result.get(leg.accountId)
+      byCurrency?.set(leg.currency, (byCurrency.get(leg.currency) ?? 0) + leg.amount)
+    }
+  return result
+}
+
+/** Общий баланс в основной валюте. Валюты без курса перечисляются в missing. */
+export function totalBalance(balances: Balances, baseCurrency: Currency, table?: RateTable) {
+  let total = 0
+  const missing = new Set<Currency>()
+  const rate = (c: Currency) => (c === table?.base ? 1 : table?.rates[c])
+  for (const byCurrency of balances.values())
+    for (const [currency, amount] of byCurrency) {
+      if (currency === baseCurrency) total += amount
+      else if (amount !== 0) {
+        const from = rate(currency)
+        const to = rate(baseCurrency)
+        if (from && to) total += convertAmount(amount, currency, baseCurrency, from, to)
+        else missing.add(currency)
+      }
+    }
+  return { total, missing: [...missing] }
+}
+
+/** Бюджет, куда попадает всё, что не привязано к другому: расходов вне бюджетов не бывает. */
+export const REST_BUDGET_ID = 'budget-rest'
+
+/** Выбранный вручную бюджет траты, иначе бюджет категории, иначе «Остальное». */
+export const budgetOfPart = (partBudgetId: string | undefined, categoryBudgetId: string | undefined): string =>
+  partBudgetId || categoryBudgetId || REST_BUDGET_ID
+
+/** Доходы и расходы месяца в основной валюте; переводы не считаются. */
+export function monthTotals(month: Month, operations: Operation[]) {
+  const totals = { income: 0, expense: 0 }
+  for (const op of operations) {
+    if (op.kind === 'transfer' || op.date.slice(0, 7) !== month) continue
+    for (const part of op.parts) totals[op.kind] += part.baseAmount
+  }
+  return totals
+}
+
+/** Самые крупные категории расходов месяца; всё, что не вошло в limit, — в rest. */
+export function topCategories(month: Month, operations: Operation[], limit = 4) {
+  const sums = new Map<string, number>()
+  for (const op of operations) {
+    if (op.kind !== 'expense' || op.date.slice(0, 7) !== month) continue
+    for (const part of op.parts) sums.set(part.categoryId, (sums.get(part.categoryId) ?? 0) + part.baseAmount)
+  }
+  const sorted = [...sums].map(([categoryId, amount]) => ({ categoryId, amount })).sort((a, b) => b.amount - a.amount)
+  return { top: sorted.slice(0, limit), rest: sorted.slice(limit).reduce((sum, c) => sum + c.amount, 0) }
+}

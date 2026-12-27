@@ -1,0 +1,122 @@
+import { XIcon } from '@phosphor-icons/react'
+import { useState, type FormEvent } from 'react'
+import { deleteAccount, newId, saveAccount } from '../db/actions'
+import { db } from '../db/db'
+import { amountToInput, parseAmount } from '../domain/money'
+import type { Account } from '../domain/types'
+import { COMMON_CURRENCIES } from './currencies'
+
+const toInput = (amount: number, currency: string) => (amount ? amountToInput(amount, currency) : '')
+
+interface Props {
+  account?: Account
+  order: number
+  defaultCurrency: string
+  onDone: () => void
+}
+
+export function AccountForm({ account, order, defaultCurrency, onDone }: Props) {
+  const [name, setName] = useState(account?.name ?? '')
+  const [rows, setRows] = useState(
+    (account?.currencies ?? [defaultCurrency]).map((c) => ({ currency: c, opening: toInput(account?.opening[c] ?? 0, c) })),
+  )
+  const [custom, setCustom] = useState('')
+  const [error, setError] = useState('')
+
+  const update = (currency: string, opening: string) =>
+    setRows(rows.map((r) => (r.currency === currency ? { ...r, opening } : r)))
+
+  const add = (code: string) => {
+    const currency = code.trim().toUpperCase()
+    if (!/^[A-Z0-9]{3,6}$/.test(currency)) return setError('Код валюты — 3–6 латинских букв')
+    if (!rows.some((r) => r.currency === currency)) setRows([...rows, { currency, opening: '' }])
+    setCustom('')
+    setError('')
+  }
+
+  const run = async (action: () => Promise<void>) => {
+    try {
+      await action()
+      onDone()
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    const opening: Record<string, number> = {}
+    for (const row of rows) {
+      const amount = row.opening.trim() ? parseAmount(row.opening, row.currency) : 0
+      if (amount === null) return setError(`Неверный остаток ${row.currency}`)
+      opening[row.currency] = amount
+    }
+    void run(() =>
+      saveAccount(db, {
+        id: account?.id ?? newId(),
+        name,
+        currencies: rows.map((r) => r.currency),
+        opening,
+        order: account?.order ?? order,
+        archived: account?.archived ?? false,
+      }),
+    )
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <label>
+        Название
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Например, Monobank" />
+      </label>
+
+      <h2>Валюты и начальный остаток</h2>
+      {rows.map((r) => (
+        <div className="row" key={r.currency}>
+          <strong>{r.currency}</strong>
+          <input
+            aria-label={`Начальный остаток ${r.currency}`}
+            inputMode="decimal"
+            placeholder="0"
+            value={r.opening}
+            onChange={(e) => update(r.currency, e.target.value)}
+          />
+          {/* На цифровой клавиатуре телефона нет минуса. */}
+          <button type="button" aria-label={`Сменить знак ${r.currency}`}
+            onClick={() => update(r.currency, r.opening.startsWith('-') ? r.opening.slice(1) : `-${r.opening}`)}>±</button>
+          <button type="button" aria-label={`Убрать ${r.currency}`}
+            onClick={() => setRows(rows.filter((x) => x !== r))}><XIcon className="glyph" weight="bold" /></button>
+        </div>
+      ))}
+
+      <label>
+        Добавить валюту
+        <select value="" onChange={(e) => add(e.target.value)}>
+          <option value="" disabled>Выбрать…</option>
+          {COMMON_CURRENCIES.filter((c) => !rows.some((r) => r.currency === c)).map((c) => <option key={c}>{c}</option>)}
+        </select>
+      </label>
+      <div className="row">
+        <input aria-label="Другой код валюты" placeholder="Другой код" value={custom}
+          autoCapitalize="characters" onChange={(e) => setCustom(e.target.value)} />
+        <button type="button" onClick={() => add(custom)}>Добавить</button>
+      </div>
+
+      {error && <p className="error" role="alert">{error}</p>}
+      <button className="primary" type="submit">Сохранить</button>
+      <button type="button" onClick={onDone}>Отмена</button>
+      {account && (
+        <>
+          <button type="button"
+            onClick={() => void run(() => saveAccount(db, { ...account, archived: !account.archived }))}>
+            {account.archived ? 'Вернуть из архива' : 'В архив'}
+          </button>
+          <button type="button" className="danger"
+            onClick={() => confirm(`Удалить счёт «${account.name}»?`) && void run(() => deleteAccount(db, account.id))}>
+            Удалить
+          </button>
+        </>
+      )}
+    </form>
+  )
+}
