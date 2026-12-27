@@ -41,8 +41,8 @@ export function SyncSettings() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (password.length < 8) return setError('Пароль — не короче 8 знаков')
-    if (!existing && password !== repeat) return setError('Пароли не совпадают')
+    if (!/^\d{4}$/.test(password)) return setError('PIN — 4 цифры')
+    if (!existing && password !== repeat) return setError('PIN не совпадает')
     void act(async () => {
       await connect(db, (await currentDrive())!, password)
       setPassword('')
@@ -77,16 +77,16 @@ export function SyncSettings() {
         ) : !state ? (
           <form onSubmit={submit}>
             <p className="muted">
-              {existing ? 'В Dropbox уже есть ваш файл. Введите его пароль.'
-                : 'Придумайте пароль для файла. Восстановить его нельзя.'}
+              {existing ? 'В Dropbox уже есть ваш файл. Введите его PIN.'
+                : 'Придумайте PIN из 4 цифр. Восстановить его нельзя.'}
             </p>
-            <label>Пароль
-              <input type="password" autoComplete={existing ? 'current-password' : 'new-password'} value={password}
+            <label>PIN
+              <input type="password" inputMode="numeric" maxLength={4} autoComplete="off" value={password}
                 onChange={(e) => setPassword(e.target.value)} />
             </label>
             {existing === false && (
-              <label>Пароль ещё раз
-                <input type="password" autoComplete="new-password" value={repeat}
+              <label>PIN ещё раз
+                <input type="password" inputMode="numeric" maxLength={4} autoComplete="off" value={repeat}
                   onChange={(e) => setRepeat(e.target.value)} />
               </label>
             )}

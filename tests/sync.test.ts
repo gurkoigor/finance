@@ -38,7 +38,7 @@ describe('синхронизация двух устройств', () => {
     expect(content()).not.toContain('Карта')
     expect(await syncNow(phone, drive)).toBe('same')
 
-    await expect(connect(laptop, drive, 'не тот пароль')).rejects.toThrow('Пароль не подходит')
+    await expect(connect(laptop, drive, 'не тот пароль')).rejects.toThrow('PIN не подходит')
     await connect(laptop, drive, 'длинный пароль')
     expect(await syncNow(laptop, drive)).toBe('downloaded')
     expect(await names(laptop)).toEqual(['Карта'])

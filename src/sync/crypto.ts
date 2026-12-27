@@ -1,4 +1,4 @@
-/** Файл в Dropbox: AES-GCM, ключ выводится из пароля через PBKDF2. Без пароля его не прочитать. */
+/** Файл в Dropbox: AES-GCM, ключ выводится из пароля через PBKDF2. Короткий PIN можно подобрать перебором, имея сам файл. */
 export interface Envelope {
   app: 'finance-sync'
   version: 1
@@ -53,6 +53,6 @@ export async function decrypt(envelope: Envelope, key: CryptoKey): Promise<strin
       { name: 'AES-GCM', iv: fromBase64(envelope.iv) }, key, fromBase64(envelope.data))
     return new TextDecoder().decode(data)
   } catch {
-    throw new Error('Пароль не подходит к файлу в Dropbox')
+    throw new Error('PIN не подходит к файлу в Dropbox')
   }
 }
