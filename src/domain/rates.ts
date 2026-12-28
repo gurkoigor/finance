@@ -71,6 +71,22 @@ export async function fetchRates(
   return main
 }
 
+/** Курсы за весь промежуток одним запросом. В дни без курса берётся последний прежний. */
+export async function fetchRateHistory(
+  from: IsoDate, to: IsoDate, quotes: Currency[], fetchFn: typeof fetch = (...args) => fetch(...args),
+): Promise<(date: IsoDate) => RateTable | undefined> {
+  const rows = (await getJson(
+    `https://api.frankfurter.dev/v2/rates?base=${RATES_BASE}&from=${from}&to=${to}&quotes=${quotes.join()}`, fetchFn,
+  )) as { date: string; quote: string; rate: number }[]
+  const days = new Map<IsoDate, Record<Currency, number>>()
+  for (const r of rows) if (valid(r.rate)) days.set(r.date, { ...days.get(r.date), [r.quote]: r.rate })
+  const known = [...days.keys()].sort()
+  return (date) => {
+    const day = known.filter((d) => d <= date).at(-1)
+    return day ? { date, base: RATES_BASE, source: 'frankfurter', rates: days.get(day)! } : undefined
+  }
+}
+
 export const rateOf = (table: RateTable | undefined, currency: Currency): number | undefined =>
   currency === table?.base ? 1 : table?.rates[currency]
 

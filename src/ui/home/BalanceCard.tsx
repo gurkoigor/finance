@@ -15,7 +15,7 @@ interface Props {
   featured?: boolean
 }
 
-/** Общий баланс по счетам вне архива: только деньги, без кредитов и долгов. */
+/** Общий баланс по счетам вне архива: только деньги, без инвестиций, кредитов и долгов. */
 export function BalanceCard({ accounts, operations, base, rates, manual, featured = false }: Props) {
   const active = accounts.filter((a) => !a.archived && isMoney(a))
   const balances = accountBalances(active, operations)

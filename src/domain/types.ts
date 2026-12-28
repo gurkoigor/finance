@@ -5,7 +5,7 @@ export type IsoDate = string
 export type Month = string
 
 /** Вид счёта: по нему счета собраны в группы. */
-export type AccountGroup = 'bank' | 'cash' | 'loan' | 'debt'
+export type AccountGroup = 'bank' | 'cash' | 'invest' | 'loan' | 'debt'
 
 export interface Account {
   id: string

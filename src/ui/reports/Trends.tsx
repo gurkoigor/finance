@@ -35,7 +35,7 @@ export function Trends({ view, accounts, operations, base, rates, manual }: Prop
   const month = months[selected]
 
   const active = accounts.filter((a) => !a.archived)
-  // Общий баланс — только деньги; кредит или долг можно посмотреть, выбрав счёт.
+  // Общий баланс — только деньги; инвестиции или долг можно посмотреть, выбрав счёт.
   const chosen = active.filter((a) => (accountId ? a.id === accountId : isMoney(a)))
   // Месяц перед окном нужен, чтобы посчитать изменение за первый из них.
   const history = [lastMonths(months[0], 2)[0], ...months]

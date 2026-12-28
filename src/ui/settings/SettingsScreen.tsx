@@ -6,6 +6,7 @@ import type { Category, RateTable } from '../../domain/types'
 import { BackupSettings } from './BackupSettings'
 import { CategorySettings } from './CategorySettings'
 import { COMMON_CURRENCIES } from '../shared/currencies'
+import { SaldoImport } from './SaldoImport'
 import { SyncSettings } from './SyncSettings'
 
 declare const __BUILD__: string
@@ -76,6 +77,7 @@ export function SettingsScreen({ categories, base, currencies, rates, manual }: 
         {message && <p role="status">{message}</p>}
       </section>
       <SyncSettings />
+      <SaldoImport />
       <BackupSettings />
       <CategorySettings categories={categories} />
       <p className="muted settings-version">Версия от {__BUILD__}</p>

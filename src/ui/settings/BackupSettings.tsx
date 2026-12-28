@@ -6,6 +6,20 @@ import { db } from '../../db/db'
 import { parseBackup, type Backup } from '../../domain/backup'
 import { formatDate, today } from '../shared/dates'
 
+/** Сохраняет копию в загрузки, возвращает имя файла. */
+export async function downloadBackup(): Promise<string> {
+  const file = await exportBackup(db)
+  // Копия, которую нельзя восстановить, хуже, чем никакой: проверяем сразу.
+  parseBackup(file)
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([file], { type: 'application/json' }))
+  link.download = `finance-${today()}.json`
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
+  await db.settings.put({ key: 'lastBackupAt', value: today() })
+  return link.download
+}
+
 export function BackupSettings() {
   const [pending, setPending] = useState<Backup | null>(null)
   const [message, setMessage] = useState('')
@@ -19,17 +33,9 @@ export function BackupSettings() {
 
   const save = async () => {
     try {
-      const file = await exportBackup(db)
-      // Копия, которую нельзя восстановить, хуже, чем никакой: проверяем сразу.
-      parseBackup(file)
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(new Blob([file], { type: 'application/json' }))
-      link.download = `finance-${today()}.json`
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
-      await db.settings.put({ key: 'lastBackupAt', value: today() })
+      const name = await downloadBackup()
       setError('')
-      setMessage(`Файл ${link.download} отправлен в загрузки`)
+      setMessage(`Файл ${name} отправлен в загрузки`)
     } catch (e) {
       report(e)
     }

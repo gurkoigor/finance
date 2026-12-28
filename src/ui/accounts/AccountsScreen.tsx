@@ -56,6 +56,7 @@ export function AccountsScreen({ accounts, operations, base, rates, manual, onOp
   const groups = [
     { group: 'bank', title: GROUPS.bank.title, list: active.filter((a) => groupOf(a) === 'bank') },
     { group: 'cash', title: GROUPS.cash.title, list: active.filter((a) => groupOf(a) === 'cash') },
+    { group: 'invest', title: GROUPS.invest.title, list: active.filter((a) => groupOf(a) === 'invest') },
     { group: 'debts', title: 'Кредиты и долги', list: active.filter(isDebt) },
   ].filter((g) => g.list.length > 0)
   const sumOf = (list: Account[]) => totalBalance(new Map(list.map((a) => [a.id, balances.get(a.id)!])), base, rates)
@@ -96,7 +97,7 @@ export function AccountsScreen({ accounts, operations, base, rates, manual, onOp
           {groups.length > 1 || !active.every(isMoney) ? groups.map(section) : <ul className="card accounts-list">{active.map(card)}</ul>}
           {!active.every(isMoney) && (
             <p className="everything">
-              <span>С учётом кредитов и долгов</span>
+              <span>{active.some(isDebt) ? 'Всего с учётом долгов' : 'Вместе с инвестициями'}</span>
               <span className="amounts">
                 {shortMoney(everything.total, base)}
                 {everything.missing.length > 0 && <small className="muted">без {everything.missing.join(', ')}</small>}
