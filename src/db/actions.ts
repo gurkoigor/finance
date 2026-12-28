@@ -62,6 +62,7 @@ export async function deleteAccount(db: FinanceDb, id: string): Promise<void> {
     if ((await usedCurrencies(db, id)).size)
       throw new Error('По счёту есть операции — его можно только убрать в архив')
     await db.goals.toCollection().modify((g: Goal, ref) => { ref.value = keepSources(g, (a) => a !== id) })
+    await db.operations.filter((o) => o.property === id).modify((o: Operation) => { delete o.property })
     await db.accounts.delete(id)
   })
 }

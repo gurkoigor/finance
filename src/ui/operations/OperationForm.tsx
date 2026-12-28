@@ -1,8 +1,9 @@
-import { ArrowsDownUpIcon, ArrowsLeftRightIcon, ArrowUUpLeftIcon, CalendarBlankIcon, ClockIcon, CoinsIcon, CreditCardIcon, FlagIcon, NotePencilIcon, ReceiptIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
+import { ArrowsDownUpIcon, ArrowsLeftRightIcon, ArrowUUpLeftIcon, CalendarBlankIcon, ClockIcon, CoinsIcon, CreditCardIcon, FlagIcon, HouseLineIcon, NotePencilIcon, ReceiptIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { deleteOperation, newId, saveWithFee } from '../../db/actions'
 import { db } from '../../db/db'
+import { groupOf } from '../../domain/accountGroups'
 import { accountBalances, isRefund, shortage, totalBalance } from '../../domain/ledger'
 import { evaluateAmount } from '../../domain/calc'
 import { buildOperation, type Draft } from '../../domain/entry'
@@ -116,6 +117,8 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
   const oldFee = [...data.operations, ...(data.planned ?? [])].find((o) => o.feeOf && o.feeOf === operation?.id)
   const [feeText, setFeeText] = useState(oldFee ? amountToInput(-oldFee.legs[0].amount, oldFee.legs[0].currency) : '')
   const [feeCategory, setFeeCategory] = useState(oldFee?.parts[0].categoryId ?? '')
+  const [property, setProperty] = useState(operation?.property ?? '')
+  const properties = accounts.filter((a) => a.id === property || (groupOf(a) === 'property' && !a.archived))
   const [step, setStep] = useState<OpenStep | null>(null)
   const [error, setError] = useState('')
 
@@ -249,6 +252,8 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
       if (!goals) throw new Error('Загружаю цели, повторите через секунду')
       const operation = buildOperation(draft, { base, rates, approx, previous: existing })
       delete operation.goals
+      // У расхода с самого счёта «Квартира» пометка лишняя: он и так её.
+      if (kind !== 'transfer' && property && property !== from.accountId) operation.property = property
       const touched = goalsOf(operation.legs)
       const outgoing = operation.legs.find((l) => l.amount < 0)
       const auto = outgoing && lackOfFree(outgoing, touched.filter((t) => t.leg === outgoing))
@@ -472,6 +477,14 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
           <Pick icon={<NotePencilIcon className="glyph" weight="fill" />} label="Описание">
             <input className="plain" placeholder="Необязательно" value={note} onChange={(e) => setNote(e.target.value)} />
           </Pick>
+          {kind !== 'transfer' && properties.some((a) => a.id !== from.accountId) && (
+            <Pick icon={<HouseLineIcon className="glyph" weight="fill" />} label="Относится к">
+              <select value={property} onChange={(e) => setProperty(e.target.value)}>
+                <option value="">Не указано</option>
+                {properties.filter((a) => a.id !== from.accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+              </select>
+            </Pick>
+          )}
           {kind === 'expense' && (
             <label className="switch refund">
               <span className="tile" aria-hidden="true"><ArrowUUpLeftIcon className="glyph" weight="bold" /></span>

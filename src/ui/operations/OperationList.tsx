@@ -65,7 +65,8 @@ export const OperationList = memo(function OperationList({ operations, accounts,
                 <span className="what">
                   {op.kind === 'fix' ? 'Новая сумма' : title(op)}
                   <small className="muted">
-                    {[isRefund(op) ? 'Возврат' : '', withDate ? dayTitle(op.date) : '', within ? '' : account(op.legs[0].accountId), op.note].filter(Boolean).join(' · ')}
+                    {[isRefund(op) ? 'Возврат' : '', withDate ? dayTitle(op.date) : '', within === op.legs[0].accountId ? '' : account(op.legs[0].accountId),
+                      op.property && op.property !== within ? account(op.property) : '', op.note].filter(Boolean).join(' · ')}
                   </small>
                 </span>
                 <span className="amounts">

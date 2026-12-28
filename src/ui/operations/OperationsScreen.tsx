@@ -34,7 +34,7 @@ export function OperationsScreen({ operations, planned = [], onAddAccount, onAdd
     if (!needle) return found
     const names = new Map([...accounts, ...categories].map((x) => [x.id, x.name]))
     return found.map((list) => list.filter((o) => [
-      o.note, ...o.legs.map((l) => names.get(l.accountId) ?? ''), ...o.parts.map((p) => names.get(p.categoryId) ?? REST),
+      o.note, names.get(o.property ?? '') ?? '', ...o.legs.map((l) => names.get(l.accountId) ?? ''), ...o.parts.map((p) => names.get(p.categoryId) ?? REST),
     ].join(' ').toLowerCase().includes(needle)))
   }, [ordered, planned, filter, needle, accounts, categories])
   const totals = useMemo(() => flowTotals(sorted), [sorted])

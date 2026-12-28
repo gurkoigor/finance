@@ -82,6 +82,41 @@ export function paidBalances(accounts: Account[], operations: Operation[]): Bala
   return accountBalances(accounts, operations.filter((o) => o.kind !== 'fix' || !property.has(o.legs[0].accountId)))
 }
 
+/** Операции имущества: движения по его счёту, расходы и доходы с пометкой и комиссии за его переводы. */
+export function propertyOperations(accountId: string, operations: Operation[]): Operation[] {
+  const own = new Set(operations.filter((o) => o.legs.some((l) => l.accountId === accountId)).map((o) => o.id))
+  return operations.filter((o) => own.has(o.id) || o.property === accountId || (!!o.feeOf && own.has(o.feeOf)))
+}
+
+/** Во сколько обошлось имущество и что принесло, в основной валюте; null — нет курса. */
+export function propertyTotals(account: Account, operations: Operation[], base: Currency, rates?: RateTable) {
+  const put = new Map<Currency, number>(Object.entries(account.opening))
+  const back = new Map<Currency, number>()
+  let expenses = 0
+  let income = 0
+  for (const op of propertyOperations(account.id, operations)) {
+    const legs = op.legs.filter((l) => l.accountId === account.id)
+    if (op.kind === 'transfer' && legs.length === 1) {
+      const [{ currency, amount }] = legs
+      const side = amount > 0 ? put : back
+      side.set(currency, (side.get(currency) ?? 0) + Math.abs(amount))
+    }
+    // Расход с самого счёта — убыток при продаже: он уже виден в том, что вернулось меньше.
+    if (legs.length) continue
+    const sum = op.parts.reduce((all, p) => all + p.baseAmount, 0)
+    if (op.kind === 'expense') expenses += sum
+    if (op.kind === 'income') income += sum
+  }
+  const paid = totalBalance(new Map([['', put]]), base, rates)
+  const returned = totalBalance(new Map([['', back]]), base, rates)
+  if (paid.missing.length || returned.missing.length) return null
+  const left = accountBalances([account], operations).get(account.id)!
+  const sold = back.size > 0 && [...left.values()].every((amount) => amount === 0)
+  const spent = paid.total + expenses
+  const received = returned.total + income
+  return { put: paid.total, expenses, spent, received, sold, result: received - spent }
+}
+
 /** Прибыль и то, что останется после налога с неё; с убытка налога нет. */
 export function profitOf(value: number, invested: number, tax = 0) {
   const profit = value - invested

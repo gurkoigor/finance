@@ -75,7 +75,7 @@ const TABLES: Record<keyof BackupData, [title: string, check: Check]> = {
     })),
     original: optional(shape({ currency: filled, amount: int })),
     goals: optional(list(shape({ goalId: filled, accountId: filled, currency: filled, amount: int }))),
-    feeOf: optional(filled),
+    feeOf: optional(filled), property: optional(filled),
   })],
   categories: ['категории', shape({
     id: filled, name: filled, order: int, budgetId: optional(text), icon: optional(text),
