@@ -16,6 +16,7 @@ import { OperationForm } from './operations/OperationForm'
 import { CategoryOperations } from './operations/CategoryOperations'
 import { OperationsScreen } from './operations/OperationsScreen'
 import { SettingsScreen } from './settings/SettingsScreen'
+import { REST } from './shared/CategoryIcon'
 
 const TABS = ['Главная', 'Операции', 'Счета', 'Отчёты', 'Настройки'] as const
 type Tab = (typeof TABS)[number]
@@ -38,7 +39,7 @@ function fromHash(): { tab: Tab; report?: Report; accountId?: string; slice?: Ca
     tab,
     report: tab === 'Отчёты' && sub in REPORTS ? (sub as Report) : undefined,
     accountId: tab === 'Счета' && sub ? sub : undefined,
-    slice: tab === 'Операции' && categoryId && (sub === 'expense' || sub === 'income' || sub === 'all')
+    slice: tab === 'Операции' && categoryId && (sub === 'expense' || sub === 'income')
       ? { kind: sub, period: period === 'all' ? '' : period, categoryId: categoryId === 'none' ? '' : categoryId }
       : undefined,
   }
@@ -109,7 +110,7 @@ export function App() {
   if (!data) return null
   const { accounts, operations, categories, plans, months, base, manual } = data
   const title = report ? REPORTS[report]
-    : slice ? categories.find((c) => c.id === slice.categoryId)?.name ?? 'Без категории'
+    : slice ? categories.find((c) => c.id === slice.categoryId)?.name ?? REST
     : account?.name
   // «+» только там, где операции записывают; в остальных разделах меню во всю ширину.
   const canAdd = tab === 'Главная' || tab === 'Операции'
@@ -135,20 +136,19 @@ export function App() {
           {tab === 'Главная' && (
             <DashboardScreen accounts={accounts} operations={operations} categories={categories}
               plans={plans} months={months} base={base} rates={rates} manual={manual} onAddAccount={() => setTab('Счета')}
-              onOpenBudgets={() => openReport('budget')}
-              onSortOut={() => openCategory({ kind: 'all', period: '', categoryId: '' })} />
+              onOpenBudgets={() => openReport('budget')} />
           )}
           {tab === 'Счета' && (account ? (
             <AccountDetail account={account} accounts={accounts} operations={operations} categories={categories}
-              base={base} rates={rates} manual={manual} />
+              plans={plans} base={base} rates={rates} manual={manual} />
           ) : (
             <AccountsScreen accounts={accounts} operations={operations} base={base} rates={rates} manual={manual}
               onOpen={(id) => open('Счета', id)} />
           ))}
           {tab === 'Операции' && (slice ? (
-            <CategoryOperations slice={slice} operations={operations} accounts={accounts} categories={categories} base={base} rates={rates} />
+            <CategoryOperations slice={slice} operations={operations} plans={plans} accounts={accounts} categories={categories} base={base} rates={rates} />
           ) : (
-            <OperationsScreen operations={operations} accounts={accounts} categories={categories} onAddAccount={() => setTab('Счета')}
+            <OperationsScreen operations={operations} plans={plans} accounts={accounts} categories={categories} onAddAccount={() => setTab('Счета')}
               base={base} rates={rates} onAdd={add} />
           ))}
           {tab === 'Отчёты' && (
@@ -160,7 +160,7 @@ export function App() {
           )}
         </div>
         {adding && (
-          <OperationForm accounts={accounts} operations={operations} categories={categories} base={base} rates={rates}
+          <OperationForm accounts={accounts} operations={operations} plans={plans} categories={categories} base={base} rates={rates}
             lastAccountId={lastAccountId} onDone={() => setAdding(false)} />
         )}
       </main>

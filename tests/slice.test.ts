@@ -20,8 +20,8 @@ it('у разбитой операции считается только час�
   expect(categoryOperations(operations, { kind: 'expense', period: '2026', categoryId: 'food' }).total).toBe(130)
 })
 
-it('без категории — и расходы, и доходы за всё время', () => {
-  expect(categoryOperations(operations, { kind: 'all', period: '', categoryId: '' }).operations.map((o) => o.id)).toEqual(['3', '4'])
+it('без категории — только операции своего вида', () => {
+  expect(categoryOperations(operations, { kind: 'expense', period: '', categoryId: '' }).operations.map((o) => o.id)).toEqual(['3'])
 })
 
 it('подставляет счёт последней траты, но не архивный', () => {

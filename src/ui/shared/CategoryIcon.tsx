@@ -1,14 +1,17 @@
 // Значки Phosphor (MIT) из npm: попадают в сборку, из сети во время работы ничего не грузится.
 import {
   AirplaneTiltIcon, BarbellIcon, BookOpenIcon, BriefcaseIcon, CarIcon, CoinsIcon, CpuIcon, DeviceMobileIcon,
-  FileTextIcon, FirstAidKitIcon, ForkKnifeIcon, GiftIcon, HeartIcon, HouseIcon, MusicNotesIcon, PackageIcon,
-  PawPrintIcon, PercentIcon, QuestionMarkIcon, ScalesIcon, ShoppingCartIcon, TicketIcon, TShirtIcon,
+  FileTextIcon, FirstAidKitIcon, ForkKnifeIcon, GiftIcon, HeartIcon, HouseIcon, InfinityIcon, MusicNotesIcon, PackageIcon,
+  PawPrintIcon, PercentIcon, ScalesIcon, ShoppingCartIcon, TicketIcon, TShirtIcon,
   UserIcon, UsersIcon, WalletIcon, WrenchIcon, type Icon,
 } from '@phosphor-icons/react'
 import type { Category } from '../../domain/types'
 
+/** Траты без категории — обычная статья: всё, что не выделено в крупные. */
+export const REST = 'Прочее'
+
 export const ICONS: Record<string, Icon> = {
-  none: QuestionMarkIcon, cart: ShoppingCartIcon, home: HouseIcon, car: CarIcon, health: FirstAidKitIcon,
+  none: InfinityIcon, cart: ShoppingCartIcon, home: HouseIcon, car: CarIcon, health: FirstAidKitIcon,
   tax: ScalesIcon, box: PackageIcon, wallet: WalletIcon, coins: CoinsIcon, book: BookOpenIcon,
   plane: AirplaneTiltIcon, doc: FileTextIcon, shirt: TShirtIcon, food: ForkKnifeIcon, chip: CpuIcon,
   gift: GiftIcon, pet: PawPrintIcon, heart: HeartIcon, ticket: TicketIcon, person: UserIcon,

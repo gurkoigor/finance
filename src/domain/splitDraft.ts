@@ -52,7 +52,7 @@ export function readSplit(rows: SplitRow[], input: { total: number; currency: Cu
 
 export type Split = ReturnType<typeof readSplit>
 
-/** Части для записи. Нераспределённое уходит в «Без категории», об этом форма предупреждает заранее. */
+/** Части для записи. Нераспределённое уходит в «Прочее», об этом форма предупреждает заранее. */
 export function splitParts({ parts, rest, noRate }: Split, currency: Currency, nameOf: (categoryId: string) => string): DraftPart[] {
   if (noRate) throw new Error(`Нет курса ${noRate}: задайте его в «Настройках»`)
   const result = parts.map((p): DraftPart => {

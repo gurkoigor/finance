@@ -1,9 +1,9 @@
 import { categoryRows, monthForecast, plannedSum } from '../../domain/budget'
-import { CaretRightIcon, ClockCounterClockwiseIcon } from '@phosphor-icons/react'
+import { ClockCounterClockwiseIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { monthTotals } from '../../domain/ledger'
 import type { ManualRates } from '../../domain/rates'
-import type { CategoryPlan, MonthPlan, Operation } from '../../domain/types'
+import type { MonthPlan, Operation } from '../../domain/types'
 import { BalanceCard } from './BalanceCard'
 import { CategoryRings } from './CategoryRings'
 import { EmptyState } from '../shared/EmptyState'
@@ -14,17 +14,15 @@ import { newestFirst, OperationList } from '../operations/OperationList'
 
 interface Props extends FormData {
   operations: Operation[]
-  plans: CategoryPlan[]
   months: MonthPlan[]
   manual: ManualRates
   onAddAccount: () => void
   onOpenBudgets: () => void
-  onSortOut: () => void
 }
 
-export function DashboardScreen({ operations, plans, months, manual, onAddAccount, onOpenBudgets, onSortOut, ...data }: Props) {
+export function DashboardScreen({ operations, months, manual, onAddAccount, onOpenBudgets, ...data }: Props) {
   const [editing, setEditing] = useState<Operation | null>(null)
-  const { accounts, categories, base, rates } = data
+  const { accounts, categories, plans, base, rates } = data
 
   const active = accounts.filter((a) => !a.archived)
   if (!active.length)
@@ -44,7 +42,6 @@ export function DashboardScreen({ operations, plans, months, manual, onAddAccoun
   })
   const sorted = [...operations].sort(newestFirst)
   const recent = sorted.slice(0, 5)
-  const uncategorised = sorted.filter((o) => o.parts.some((p) => !p.categoryId))
 
   return (
     <>
@@ -58,12 +55,6 @@ export function DashboardScreen({ operations, plans, months, manual, onAddAccoun
       )}
       <section className="card widget recent">
         <h2 className="title"><ClockCounterClockwiseIcon className="glyph" weight="bold" />Последние операции</h2>
-        {uncategorised.length > 0 && (
-          <button className="banner" onClick={onSortOut}>
-            <span>Разобрать без категории: {uncategorised.length}</span>
-            <CaretRightIcon className="glyph" weight="bold" />
-          </button>
-        )}
         {recent.length === 0 ? (
           <p className="muted">Нажмите «+», чтобы добавить первую операцию.</p>
         ) : (

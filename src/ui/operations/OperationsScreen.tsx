@@ -7,6 +7,7 @@ import { newestFirst, OperationDays } from './OperationList'
 import { shortMoney } from '../shared/shortMoney'
 import { EmptyState } from '../shared/EmptyState'
 import { ArrowsLeftRightIcon } from '@phosphor-icons/react'
+import { REST } from '../shared/CategoryIcon'
 
 const KINDS: [OperationFilter['kind'], string][] = [
   ['all', 'Все'], ['expense', 'Расходы'], ['income', 'Доходы'], ['transfer', 'Переводы'],
@@ -31,7 +32,7 @@ export function OperationsScreen({ operations, onAddAccount, onAdd, ...data }: F
     if (!needle) return list
     const names = new Map([...accounts, ...categories].map((x) => [x.id, x.name]))
     return list.filter((o) => [
-      o.note, ...o.legs.map((l) => names.get(l.accountId) ?? ''), ...o.parts.map((p) => names.get(p.categoryId) ?? 'Без категории'),
+      o.note, ...o.legs.map((l) => names.get(l.accountId) ?? ''), ...o.parts.map((p) => names.get(p.categoryId) ?? REST),
     ].join(' ').toLowerCase().includes(needle))
   }, [ordered, filter, needle, accounts, categories])
   const totals = useMemo(() => flowTotals(sorted), [sorted])

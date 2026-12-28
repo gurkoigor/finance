@@ -2,7 +2,7 @@ import { InfinityIcon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import { activeRows, type CategoryRow } from '../../domain/budget'
 import type { Category } from '../../domain/types'
-import { CategoryIcon, iconOf } from '../shared/CategoryIcon'
+import { CategoryIcon, iconOf, REST } from '../shared/CategoryIcon'
 import { shortMoney } from '../shared/shortMoney'
 
 interface Props {
@@ -40,13 +40,14 @@ export function CategoryRings({ rows, rest, categories, base, onOpen }: Props) {
 
   return (
     <ul className="rings">
+      {/* Крупные статьи каждый месяц похожи, следят за прочим — поэтому оно первое. */}
+      {(rest.planned > 0 || rest.spent > 0) && ring('rest', REST,
+        <InfinityIcon className="glyph" weight="bold" />, rest.spent, rest.planned)}
       {activeRows(rows).filter((r) => r.planned).map((r) => {
         const category = categories.find((c) => c.id === r.categoryId)
-        return ring(r.categoryId, category?.name ?? 'Без категории',
+        return ring(r.categoryId, category?.name ?? REST,
           <CategoryIcon name={iconOf(category)} />, r.spent, r.planned)
       })}
-      {(rest.planned > 0 || rest.spent > 0) && ring('rest', 'Остальное',
-        <InfinityIcon className="glyph" weight="bold" />, rest.spent, rest.planned)}
     </ul>
   )
 }

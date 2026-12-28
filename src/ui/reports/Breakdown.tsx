@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { CategorySlice } from '../../domain/history'
 import { topCategories } from '../../domain/ledger'
 import type { Category, Operation } from '../../domain/types'
-import { CategoryIcon, iconOf } from '../shared/CategoryIcon'
+import { CategoryIcon, iconOf, REST } from '../shared/CategoryIcon'
 import { addMonths, thisMonth } from '../shared/dates'
 import { MonthSwitch } from './MonthSwitch'
 import { shortMoney } from '../shared/shortMoney'
@@ -96,7 +96,7 @@ export function Breakdown({ operations, categories, base, onOpenCategory }: {
                       <CategoryIcon name={iconOf(category)} />
                     </span>
                     <span className="what">
-                      {category?.name ?? 'Без категории'}
+                      {category?.name ?? REST}
                       <small className="muted">{c.amount > 0 ? percent(c.amount) : 'возврат'}</small>
                     </span>
                     <strong>{shortMoney(c.amount, base)}</strong>

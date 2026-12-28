@@ -74,7 +74,7 @@ export function monthForecast(input: {
     planned,
     /** Сколько бюджета расходов ещё не расписано по категориям. */
     unallocated: limit - planned,
-    /** «Всё остальное»: траты категорий без плана против нераспределённой суммы. */
+    /** «Прочее»: траты категорий без плана против нераспределённой суммы. */
     rest: { planned: Math.max(0, limit - planned), spent: unplanned },
     actualIncome: actual.income,
     actualExpense: actual.expense,

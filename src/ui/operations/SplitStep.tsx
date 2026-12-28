@@ -3,6 +3,7 @@ import type { Category, RateTable } from '../../domain/types'
 import { AmountStep } from './AmountStep'
 import { CategoryPicker } from '../shared/CategoryPicker'
 import type { OpenStep } from './SplitRows'
+import { REST } from '../shared/CategoryIcon'
 
 interface Props {
   open: OpenStep
@@ -41,7 +42,7 @@ export function SplitStep({ open: { index, step }, rows, split, categories, kind
     )
 
   return (
-    <AmountStep title={categories.find((c) => c.id === row.categoryId && c.kind === kind)?.name ?? 'Без категории'}
+    <AmountStep title={categories.find((c) => c.id === row.categoryId && c.kind === kind)?.name ?? REST}
       text={row.text} currency={part.currency} currencies={[...new Set([currency, part.currency, ...currencies])]}
       total={{ currency, left: split.rest + (part.amount ?? 0) }} date={date} rates={rates}
       onAccept={(text, own) => {

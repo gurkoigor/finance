@@ -2,7 +2,7 @@ import { ArrowLeftIcon, PlusIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import type { Category } from '../../domain/types'
 import { CategoryEditor } from './CategoryEditor'
-import { CategoryIcon, iconOf } from './CategoryIcon'
+import { CategoryIcon, iconOf, REST } from './CategoryIcon'
 import { useBackClose } from './useBackClose'
 
 interface Props {
@@ -11,7 +11,7 @@ interface Props {
   value: string
   onPick: (categoryId: string) => void
   onClose: () => void
-  /** Плитка «Без категории»; в бюджете она не нужна. */
+  /** Плитка «Прочее»; в бюджете она не нужна. */
   withNone?: boolean
   title?: string
 }
@@ -53,7 +53,7 @@ export function CategoryPicker({ categories, kind, value, onPick, onClose, withN
             onChange={(e) => setQuery(e.target.value)} />
         </div>
         <div className="grid">
-          {withNone && !needle && tile('', 'Без категории', 'none')}
+          {withNone && !needle && tile('', REST, 'none')}
           {shown.map((c) => tile(c.id, c.name, iconOf(c)))}
           <button type="button" onClick={() => setCreating(true)}>
             <span className="circle add"><PlusIcon className="glyph" weight="bold" /></span>

@@ -63,7 +63,7 @@ export function CategoryEditor({ category, kind, categories, initialName, onDone
           </button>
           {category && (
             <button type="button" className="danger" onClick={() =>
-              confirm(`Удалить категорию «${category.name}»? Операции останутся без категории, её план в бюджете удалится.`)
+              confirm(`Удалить категорию «${category.name}»? Операции перейдут в «Прочее», её план в бюджете удалится.`)
               && void run(async () => { await deleteCategory(db, category.id); return undefined })}>
               Удалить категорию
             </button>

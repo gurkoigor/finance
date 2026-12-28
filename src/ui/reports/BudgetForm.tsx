@@ -103,7 +103,7 @@ export function BudgetForm({ month, plans, months, operations, categories, base,
         <div className="line total-line">
           <span>{forecast.unallocated < 0 ? 'Распределено сверх расходов' : 'Осталось распределить'}</span>
           <InfoButton title="Осталось распределить">
-            <p>Часть всех расходов, не разложенная по категориям. Из неё идут траты без плана — всё остальное вне бюджета.</p>
+            <p>Часть всех расходов, не разложенная по категориям. Это план на «Прочее»: из него идут траты без категории и по категориям без плана.</p>
           </InfoButton>
           <strong className={forecast.unallocated < 0 ? 'error' : undefined}>{money(Math.abs(forecast.unallocated))}</strong>
         </div>

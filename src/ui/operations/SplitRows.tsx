@@ -2,7 +2,7 @@ import { ArrowsSplitIcon, CaretRightIcon, MinusCircleIcon, WarningCircleIcon } f
 import { amountToInput, formatAmount } from '../../domain/money'
 import { emptyRow, type Split, type SplitRow } from '../../domain/splitDraft'
 import type { Category } from '../../domain/types'
-import { CategoryIcon, iconOf } from '../shared/CategoryIcon'
+import { CategoryIcon, iconOf, REST } from '../shared/CategoryIcon'
 
 /** Что открыто поверх формы: выбор категории или ввод суммы одной части. */
 export interface OpenStep { index: number; step: 'category' | 'amount' }
@@ -11,6 +11,8 @@ interface Props {
   rows: SplitRow[]
   split: Split
   categories: Category[]
+  /** Частые категории: одно нажатие вместо экрана выбора. Видны, пока категория не выбрана. */
+  frequent: Category[]
   kind: Category['kind']
   /** Сумма операции: null — ещё не введена. */
   total: number | null
@@ -21,11 +23,11 @@ interface Props {
 }
 
 /** Категория операции, а при разбивке — строка с суммой на каждую категорию. */
-export function SplitRows({ rows, split, categories, kind, total, currency, loading, onChange, onOpen }: Props) {
+export function SplitRows({ rows, split, categories, frequent, kind, total, currency, loading, onChange, onOpen }: Props) {
   const { parts, rest, noRate } = split
   const isSplit = rows.length > 1
   const categoryOf = (row: SplitRow) => categories.find((c) => c.id === row.categoryId && c.kind === kind)
-  const nameOf = (row: SplitRow) => categoryOf(row)?.name ?? 'Без категории'
+  const nameOf = (row: SplitRow) => categoryOf(row)?.name ?? REST
 
   const add = () => {
     // Первой части один раз подставляем всю сумму, дальше суммы меняет только человек.
@@ -66,6 +68,17 @@ export function SplitRows({ rows, split, categories, kind, total, currency, load
         )
       })}
 
+      {!isSplit && !categoryOf(rows[0]) && frequent.length > 0 && (
+        <div className="frequent" role="group" aria-label="Частые категории">
+          {frequent.map((c) => (
+            <button type="button" key={c.id} onClick={() => onChange([{ ...rows[0], categoryId: c.id }])}>
+              <span className="tile" aria-hidden="true"><CategoryIcon name={iconOf(c)} /></span>
+              <span>{c.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       {isSplit && !!total && !loading && (noRate || rest !== 0) && (
         <p className={`balance${noRate || rest < 0 ? ' error' : ''}`} role="status">
           <WarningCircleIcon className="glyph" weight="fill" aria-hidden="true" />
@@ -75,7 +88,7 @@ export function SplitRows({ rows, split, categories, kind, total, currency, load
               : `Сверх суммы на ${formatAmount(-rest, currency)}`}
             <small>
               {noRate ? 'Задайте его в «Настройках»'
-                : rest > 0 ? 'Запишется в «Без категории»' : 'Уменьшите одну из частей'}
+                : rest > 0 ? 'Запишется в «Прочее»' : 'Уменьшите одну из частей'}
             </small>
           </span>
         </p>

@@ -7,7 +7,7 @@ import { activeRows, categoryRows, monthForecast, monthIncome, plannedSum, savin
 import type { Category, CategoryPlan, MonthPlan, Operation } from '../../domain/types'
 import { BudgetForm } from './BudgetForm'
 import { BudgetRow } from './BudgetRow'
-import { CategoryIcon, iconOf } from '../shared/CategoryIcon'
+import { CategoryIcon, iconOf, REST } from '../shared/CategoryIcon'
 import { shortMoney } from '../shared/shortMoney'
 import { formatMonth, monthPassed, thisMonth } from '../shared/dates'
 import { MonthSwitch } from './MonthSwitch'
@@ -104,11 +104,11 @@ export function BudgetsScreen({ plans, months, operations, categories, base }: P
           <h2 className="group-title">Расходы</h2>
           <ul className="card budget-list">
             {planned.map((r) => (
-              <BudgetRow key={r.categoryId} name={find(r.categoryId)?.name ?? 'Без категории'} base={base}
+              <BudgetRow key={r.categoryId} name={find(r.categoryId)?.name ?? REST} base={base}
                 icon={<CategoryIcon name={iconOf(find(r.categoryId))} />} actual={r.spent} planned={r.planned} onClick={open} />
             ))}
             {(forecast.rest.planned > 0 || forecast.rest.spent > 0) && (
-              <BudgetRow name="Остальное" icon={<InfinityIcon className="glyph" weight="bold" />} base={base}
+              <BudgetRow name={REST} icon={<InfinityIcon className="glyph" weight="bold" />} base={base}
                 actual={forecast.rest.spent} planned={forecast.rest.planned} onClick={open} />
             )}
           </ul>
@@ -120,7 +120,7 @@ export function BudgetsScreen({ plans, months, operations, categories, base }: P
           <h2 className="group-title">Доходы</h2>
           <ul className="card budget-list">
             {shownIncome.map((id) => (
-              <BudgetRow key={id} name={find(id)?.name ?? 'Без категории'} base={base} income
+              <BudgetRow key={id} name={find(id)?.name ?? REST} base={base} income
                 icon={<CategoryIcon name={iconOf(find(id))} />} actual={received.get(id) ?? 0} planned={plannedFor(id)} onClick={open} />
             ))}
           </ul>

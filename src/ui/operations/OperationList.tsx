@@ -3,7 +3,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { isRefund } from '../../domain/ledger'
 import { flowTotals } from '../../domain/history'
 import type { Account, Category, Operation } from '../../domain/types'
-import { CategoryIcon, iconOf } from '../shared/CategoryIcon'
+import { CategoryIcon, iconOf, REST } from '../shared/CategoryIcon'
 import { dayTitle } from '../shared/dates'
 import { shortMoney } from '../shared/shortMoney'
 
@@ -24,7 +24,7 @@ export const OperationList = memo(function OperationList({ operations, accounts,
   const accountNames = useMemo(() => new Map(accounts.map((a) => [a.id, a.name])), [accounts])
   const byId = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
   const account = (id: string) => accountNames.get(id) ?? '—'
-  const category = (id: string) => byId.get(id)?.name ?? 'Без категории'
+  const category = (id: string) => byId.get(id)?.name ?? REST
 
   const title = (op: Operation) => [...new Set(op.parts.map((p) => category(p.categoryId)))].join(', ')
 
