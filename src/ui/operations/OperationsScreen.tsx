@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { filterOperations, flowTotals, type OperationFilter } from '../../domain/history'
 import type { Operation } from '../../domain/types'
 import { AddButton } from '../shared/AddButton'
-import { formatMonth } from '../shared/dates'
+import { formatMonth, thisMonth } from '../shared/dates'
 import { OperationForm, type FormData } from './OperationForm'
 import { newestFirst, OperationDays } from './OperationList'
 import { shortMoney } from '../shared/shortMoney'
@@ -16,13 +16,13 @@ const ALL: OperationFilter = { kind: 'all', accountId: '', month: '' }
 
 export function OperationsScreen({ operations, onAddAccount, ...data }: FormData & { operations: Operation[]; onAddAccount: () => void }) {
   const [editing, setEditing] = useState<Operation | 'new' | null>(null)
-  const [filter, setFilter] = useState<OperationFilter>(ALL)
+  const [filter, setFilter] = useState<OperationFilter>(() => ({ ...ALL, month: thisMonth() }))
   const [query, setQuery] = useState('')
   const { accounts, categories, base } = data
 
   const needle = query.trim().toLowerCase()
   const ordered = useMemo(() => [...operations].sort(newestFirst), [operations])
-  const months = useMemo(() => [...new Set(ordered.map((o) => o.date.slice(0, 7)))], [ordered])
+  const months = useMemo(() => [...new Set([thisMonth(), ...ordered.map((o) => o.date.slice(0, 7))])].sort().reverse(), [ordered])
   const sorted = useMemo(() => {
     const list = filterOperations(ordered, filter)
     if (!needle) return list
@@ -32,7 +32,6 @@ export function OperationsScreen({ operations, onAddAccount, ...data }: FormData
     ].join(' ').toLowerCase().includes(needle))
   }, [ordered, filter, needle, accounts, categories])
   const totals = useMemo(() => flowTotals(sorted), [sorted])
-  const filtered = filter.kind !== 'all' || !!filter.accountId || !!filter.month || !!needle
 
   if (!accounts.some((a) => !a.archived))
     return <EmptyState title="Сначала добавьте счёт" text="Для каждой операции нужно выбрать, откуда пришли или куда ушли деньги."
@@ -40,7 +39,7 @@ export function OperationsScreen({ operations, onAddAccount, ...data }: FormData
 
   return (
     <div className="operations-layout">
-      {(sorted.length > 0 || filtered) && <AddButton onClick={() => setEditing('new')} />}
+      {operations.length > 0 && <AddButton onClick={() => setEditing('new')} />}
 
       <section className="operation-controls" aria-label="Поиск и фильтры">
         <input className="operation-search" type="search" aria-label="Поиск операций" placeholder="Описание, категория или счёт"
@@ -76,10 +75,12 @@ export function OperationsScreen({ operations, onAddAccount, ...data }: FormData
         </dl>
       )}
 
-      {!sorted.length && (filtered ? (
+      {!sorted.length && (operations.length ? (
         <section className="empty-results">
-          <p>По этим условиям операций нет.</p>
-          <button type="button" className="quiet" onClick={() => { setFilter(ALL); setQuery('') }}>Сбросить фильтры</button>
+          <p>{filter.month ? `${formatMonth(filter.month)}: ничего не найдено.` : 'По этим условиям операций нет.'}</p>
+          {filter.month
+            ? <button type="button" className="quiet" onClick={() => setFilter({ ...filter, month: '' })}>Искать за всё время</button>
+            : <button type="button" className="quiet" onClick={() => { setFilter(ALL); setQuery('') }}>Сбросить фильтры</button>}
         </section>
       ) : (
         <EmptyState title="Операций пока нет"

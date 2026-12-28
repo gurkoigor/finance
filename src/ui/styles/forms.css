@@ -87,3 +87,5 @@ main .entry .part button.remove { flex: none; display: grid; place-items: center
 @media (min-width: 33rem) {
   main form.entry { box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.45); }
 }
+main .entry .entry-actions { display: flex; justify-content: center; gap: 12px; }
+main .entry .entry-actions button { flex: 1; min-height: 46px; }

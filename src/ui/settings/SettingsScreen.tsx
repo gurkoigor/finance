@@ -53,8 +53,14 @@ export function SettingsScreen({ categories, base, currencies, rates, manual }: 
           </select>
         </label>
 
-        <h2>Курсы за 1 USD</h2>
-        {shown.length === 0 && <p className="muted">Появятся, когда будут счета не в долларах.</p>}
+        {shown.length > 0 && <details className="rates">
+          <summary>
+            <span>Курсы за 1 USD
+              <small className="muted">
+                {shown.map((c) => `${c} ${rates?.rates[c]?.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) ?? '—'}`).join(' · ')}
+              </small>
+            </span>
+          </summary>
         {shown.map((c) => (
           <label key={c}>
             {c} {manual[c] ? '— задан вручную' : ''}
@@ -66,6 +72,7 @@ export function SettingsScreen({ categories, base, currencies, rates, manual }: 
         ))}
         <p className="muted">Чтобы вернуть курс из сети, сотрите значение.</p>
         <button onClick={() => void run(() => refreshRates(db, true), 'Курсы обновлены')}>Обновить курсы</button>
+        </details>}
         {message && <p role="status">{message}</p>}
       </section>
       <SyncSettings />

@@ -49,8 +49,15 @@ export function AccountsScreen({ accounts, operations, base, rates, manual, onOp
         <EmptyState title="Счетов пока нет" text="Добавьте первый счёт, чтобы записывать операции и видеть общий баланс."
           action="Добавить счёт" onAction={() => setAdding(true)} />
       )}
-      {active.length > 0 && <ul className="card accounts-list">{active.map(card)}</ul>}
-      {active.length > 0 && <button className="primary" onClick={() => setAdding(true)}>Добавить счёт</button>}
+      {active.length > 0 && (
+        <section className="goals-section accounts-section">
+          <div className="head">
+            <h2>Счета</h2>
+            <button className="quiet" onClick={() => setAdding(true)}>Добавить</button>
+          </div>
+          <ul className="card accounts-list">{active.map(card)}</ul>
+        </section>
+      )}
       {accounts.length > 0 && <GoalsSection accounts={accounts} operations={operations} base={base} rates={rates} />}
       {archived.length > 0 && (
         <details>

@@ -13,10 +13,11 @@ interface Props {
   onClose: () => void
   /** Плитка «Без категории»; в бюджете она не нужна. */
   withNone?: boolean
+  title?: string
 }
 
 /** Полный экран выбора категории. Живёт внутри формы операции, поэтому все кнопки — type="button". */
-export function CategoryPicker({ categories, kind, value, onPick, onClose, withNone = true }: Props) {
+export function CategoryPicker({ categories, kind, value, onPick, onClose, withNone = true, title = 'Выберите категорию' }: Props) {
   useBackClose(onClose)
   const [query, setQuery] = useState('')
   const [creating, setCreating] = useState(false)
@@ -44,7 +45,7 @@ export function CategoryPicker({ categories, kind, value, onPick, onClose, withN
       onKeyDown={(e) => e.key === 'Enter' && e.target instanceof HTMLInputElement && e.preventDefault()}>
       <header>
         <button type="button" aria-label="Назад" onClick={onClose}><ArrowLeftIcon className="glyph" weight="bold" /></button>
-        <strong>Выберите категорию</strong>
+        <strong>{title}</strong>
       </header>
       <div className="picker-body">
         <div className="extra">

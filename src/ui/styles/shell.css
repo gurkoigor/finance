@@ -5,7 +5,7 @@ nav { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: re
 nav button { display: grid; justify-items: center; gap: 3px; padding: 4px 0; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; }
 /* Кнопки прямо на фоне: иначе в светлой теме они сливаются с ним. */
 :where(main, .screen) > button:not(.primary), main form > button:not(.primary, .danger) { background: var(--surface); border: 1px solid var(--control); }
-main button.fab { position: fixed; z-index: 2; right: max(16px, calc(50% - 16rem + 16px)); bottom: calc(env(safe-area-inset-bottom) + 78px); display: grid; place-items: center; padding: 0; border-radius: 50%; box-shadow: 0 6px 18px rgb(0 0 0 / 0.3); }
+main button.fab { position: fixed; z-index: 2; left: calc(50% - 28px); bottom: calc(env(safe-area-inset-bottom) + 78px); display: grid; place-items: center; padding: 0; border-radius: 50%; box-shadow: 0 6px 18px rgb(0 0 0 / 0.3); }
 .fab svg { width: 26px; height: 26px; stroke-width: 2.2; stroke-linecap: round; }
 main:has(.fab) { padding-bottom: calc(env(safe-area-inset-bottom) + 160px); }
 :where(main, .screen) > section > .card { flex: none; }

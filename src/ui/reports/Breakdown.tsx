@@ -1,5 +1,6 @@
 import { CaretLeftIcon, CaretRightIcon, ChartPieSliceIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
+import type { CategorySlice } from '../../domain/history'
 import { topCategories } from '../../domain/ledger'
 import type { Category, Operation } from '../../domain/types'
 import { CategoryIcon, iconOf } from '../shared/CategoryIcon'
@@ -13,10 +14,11 @@ const COLORED = 4
 const SCOPES = { month: 'Месяц', year: 'Год', all: 'Всё время' } as const
 
 /** Из чего сложились расходы или доходы месяца: кольцо долей и список категорий. */
-export function Breakdown({ operations, categories, base }: {
+export function Breakdown({ operations, categories, base, onOpenCategory }: {
   operations: Operation[]
   categories: Category[]
   base: string
+  onOpenCategory: (slice: CategorySlice) => void
 }) {
   const [month, setMonth] = useState(thisMonth())
   const [scope, setScope] = useState<keyof typeof SCOPES>('month')
@@ -86,14 +88,18 @@ export function Breakdown({ operations, categories, base }: {
               const category = categories.find((x) => x.id === c.categoryId)
               return (
                 <li key={c.categoryId}>
-                  <span className="tile" style={{ color: color(i) }} aria-hidden="true">
-                    <CategoryIcon name={iconOf(category)} />
-                  </span>
-                  <span className="what">
-                    {category?.name ?? 'Без категории'}
-                    <small className="muted">{percent(c.amount)}</small>
-                  </span>
-                  <strong>{shortMoney(c.amount, base)}</strong>
+                  <button type="button" className="account operation"
+                    onClick={() => onOpenCategory({ kind, period: prefix, categoryId: c.categoryId })}>
+                    <span className="tile" style={{ color: color(i) }} aria-hidden="true">
+                      <CategoryIcon name={iconOf(category)} />
+                    </span>
+                    <span className="what">
+                      {category?.name ?? 'Без категории'}
+                      <small className="muted">{percent(c.amount)}</small>
+                    </span>
+                    <strong>{shortMoney(c.amount, base)}</strong>
+                    <CaretRightIcon className="glyph caret" aria-hidden="true" />
+                  </button>
                 </li>
               )
             })}

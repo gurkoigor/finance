@@ -20,9 +20,10 @@ interface Props extends FormData {
   manual: ManualRates
   onAddAccount: () => void
   onOpenBudgets: () => void
+  onSortOut: () => void
 }
 
-export function DashboardScreen({ operations, plans, months, manual, onAddAccount, onOpenBudgets, ...data }: Props) {
+export function DashboardScreen({ operations, plans, months, manual, onAddAccount, onOpenBudgets, onSortOut, ...data }: Props) {
   const [editing, setEditing] = useState<Operation | 'new' | null>(null)
   const { accounts, categories, base, rates } = data
 
@@ -59,7 +60,7 @@ export function DashboardScreen({ operations, plans, months, manual, onAddAccoun
       <section className="card widget recent">
         <h2 className="title"><ClockCounterClockwiseIcon className="glyph" weight="bold" />Последние операции</h2>
         {uncategorised.length > 0 && (
-          <button className="banner" onClick={() => setEditing(uncategorised[0])}>
+          <button className="banner" onClick={onSortOut}>
             <span>Разобрать без категории: {uncategorised.length}</span>
             <CaretRightIcon className="glyph" weight="bold" />
           </button>

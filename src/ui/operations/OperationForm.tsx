@@ -25,6 +25,8 @@ export interface FormData {
   categories: Category[]
   base: string
   rates?: RateTable
+  /** Счёт, который подставляется в новую операцию. */
+  lastAccountId?: string
 }
 
 /** Значение списка «счёт и валюта». */
@@ -34,7 +36,20 @@ const fromPocket = (value: string) => {
   return { accountId, currency }
 }
 
-export function OperationForm({ operation, onDone, ...data }: FormData & { operation?: Operation; onDone: () => void }) {
+interface Props extends FormData {
+  operation?: Operation
+  onDone: () => void
+}
+
+/** Форма операции; «Повторить» открывает её заново с теми же полями и сегодняшней датой. */
+export function OperationForm(props: Props) {
+  const [copying, setCopying] = useState(false)
+  return <OperationFields key={String(copying)} {...props} copying={copying} onRepeat={() => setCopying(true)} />
+}
+
+function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Props & { copying: boolean; onRepeat: () => void }) {
+  /** Что правим; у новой операции и у копии этого нет. */
+  const existing = copying ? undefined : operation
   const { accounts, categories, base } = data
   useBackClose(onDone)
   const isTransfer = operation?.kind === 'transfer'
@@ -45,7 +60,7 @@ export function OperationForm({ operation, onDone, ...data }: FormData & { opera
     .flatMap((a) => a.currencies.map((c) => ({ value: pocket(a.id, c), label: `${a.name} · ${c}` })))
 
   const [kind, setKind] = useState<Operation['kind']>(operation?.kind ?? 'expense')
-  const [date, setDate] = useState(operation?.date ?? today())
+  const [date, setDate] = useState(existing?.date ?? today())
   const [note, setNote] = useState(operation?.note ?? '')
   const [source, setSource] = useState(first ? pocket(first.accountId, first.currency) : options[0].value)
   const [target, setTarget] = useState(
@@ -53,7 +68,7 @@ export function OperationForm({ operation, onDone, ...data }: FormData & { opera
   )
   // Для расхода и дохода счёт и валюта суммы выбираются отдельно.
   const usable = accounts.filter((a) => !a.archived || a.id === first?.accountId)
-  const [accountId, setAccountId] = useState(first?.accountId ?? usable[0].id)
+  const [accountId, setAccountId] = useState(first?.accountId ?? data.lastAccountId ?? usable[0].id)
   // Пустая строка — значение по умолчанию для выбранного счёта.
   const [spentIn, setSpentIn] = useState(operation?.original?.currency ?? first?.currency ?? '')
   const [debit, setDebit] = useState(first?.currency ?? '')
@@ -65,6 +80,8 @@ export function OperationForm({ operation, onDone, ...data }: FormData & { opera
   const [otherText, setOtherText] = useState<string | null>(null)
   /** Записанная вторая сумма: остаётся, пока не тронули сумму и валюты. */
   const [saved, setSaved] = useState(() => {
+    // Для копии вторая сумма считается по сегодняшнему курсу.
+    if (copying) return
     if (isTransfer) return { kind, amount: -first!.amount, from: first!.currency, other: second!.amount, to: second!.currency }
     const original = operation?.original
     return original && { kind, amount: original.amount, from: original.currency, other: Math.abs(first!.amount), to: first!.currency }
@@ -146,7 +163,7 @@ export function OperationForm({ operation, onDone, ...data }: FormData & { opera
       const otherAmount = showOther ? parseAmount(other, otherCurrency) : amount
       if (!otherAmount || otherAmount <= 0) throw new Error(`Введите сумму в ${otherCurrency}`)
 
-      const common = { id: operation?.id ?? newId(), date, note, createdAt: operation?.createdAt ?? Date.now() }
+      const common = { id: existing?.id ?? newId(), date, note, createdAt: existing?.createdAt ?? Date.now() }
       const draft: Draft =
         kind === 'transfer'
           ? { ...common, kind, from: { ...from, amount }, to: { ...to, amount: otherAmount } }
@@ -157,7 +174,7 @@ export function OperationForm({ operation, onDone, ...data }: FormData & { opera
               original: converting ? { currency: entryCurrency, amount } : undefined,
               parts: buildParts(amount),
             }
-      await db.saveOperation(buildOperation(draft, { base, rates, approx, previous: operation }))
+      await db.saveOperation(buildOperation(draft, { base, rates, approx, previous: existing }))
       onDone()
     } catch (e) {
       setError((e as Error).message)
@@ -270,11 +287,16 @@ export function OperationForm({ operation, onDone, ...data }: FormData & { opera
           </Pick>
         </div>
 
-        {operation && (
-          <button type="button" className="danger"
-            onClick={() => confirm('Удалить операцию?') && void deleteOperation(db, operation.id).then(onDone)}>
-            Удалить
-          </button>
+        {existing && (
+          <div className="entry-actions">
+            {existing.legs.every((l) => accounts.some((a) => a.id === l.accountId && !a.archived)) && (
+              <button type="button" className="quiet" onClick={onRepeat}>Повторить</button>
+            )}
+            <button type="button" className="danger"
+              onClick={() => confirm('Удалить операцию?') && void deleteOperation(db, existing.id).then(onDone)}>
+              Удалить
+            </button>
+          </div>
         )}
       </div>
 

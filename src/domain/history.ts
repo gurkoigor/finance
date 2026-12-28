@@ -120,6 +120,35 @@ export function flowHistory(operations: Operation[], months: Month[]) {
   }
 }
 
+export interface CategorySlice {
+  kind: 'expense' | 'income' | 'all'
+  /** Начало даты: месяц «2026-12», год «2026» или пусто для всего времени. */
+  period: string
+  /** Пустая строка — без категории. */
+  categoryId: string
+}
+
+/** Операции, где есть эта категория, и сколько на неё пришлось: у разбитых считается только её часть. */
+export function categoryOperations(operations: Operation[], { kind, period, categoryId }: CategorySlice) {
+  let total = 0
+  const own = operations.filter((o) => {
+    if (o.kind === 'transfer' || (kind !== 'all' && o.kind !== kind) || !o.date.startsWith(period)) return false
+    const parts = o.parts.filter((p) => p.categoryId === categoryId)
+    total += parts.reduce((sum, p) => sum + p.baseAmount, 0)
+    return parts.length > 0
+  })
+  return { operations: own, total }
+}
+
+/** Счёт последней записанной траты: с него, скорее всего, будет и следующая. */
+export function lastUsedAccount(operations: Operation[], accounts: Account[]): string | undefined {
+  const active = new Set(accounts.filter((a) => !a.archived).map((a) => a.id))
+  let last: Operation | undefined
+  for (const o of operations)
+    if (o.kind === 'expense' && active.has(o.legs[0].accountId) && (!last || o.createdAt > last.createdAt)) last = o
+  return last?.legs[0].accountId
+}
+
 export interface OperationFilter {
   kind: Operation['kind'] | 'all'
   /** Пустая строка — все. */

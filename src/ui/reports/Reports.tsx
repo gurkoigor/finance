@@ -20,7 +20,7 @@ const GROUPS: [string, Report[]][] = [
   ['Накопления', ['capital']],
 ]
 
-type Props = ComponentProps<typeof BudgetsScreen> & Omit<ComponentProps<typeof Trends>, 'view'> & {
+type Props = ComponentProps<typeof BudgetsScreen> & ComponentProps<typeof Breakdown> & Omit<ComponentProps<typeof Trends>, 'view'> & {
   report?: Report
   manual: ManualRates
   onOpen: (report: Report) => void

@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { latestRates, refreshRates } from '../db/actions'
 import { db } from '../db/db'
+import { lastUsedAccount, type CategorySlice } from '../domain/history'
 import { effectiveRates, type ManualRates } from '../domain/rates'
 import { useFreshDay } from './useFreshDay'
 import { useSync } from './useSync'
@@ -10,6 +11,7 @@ import { AccountDetail } from './accounts/AccountDetail'
 import { AccountsScreen } from './accounts/AccountsScreen'
 import { REPORTS, ReportsScreen, type Report } from './reports/Reports'
 import { DashboardScreen } from './home/DashboardScreen'
+import { CategoryOperations } from './operations/CategoryOperations'
 import { OperationsScreen } from './operations/OperationsScreen'
 import { SettingsScreen } from './settings/SettingsScreen'
 
@@ -24,14 +26,19 @@ const ICONS: Record<Tab, Icon> = {
 const SLUGS: Record<Tab, string> = {
   Главная: 'home', Операции: 'operations', Счета: 'accounts', Отчёты: 'reports', Настройки: 'settings',
 }
-/** Адрес вида #reports/budget или #accounts/<id>: раздел и то, что в нём открыто. */
-function fromHash(): { tab: Tab; report?: Report; accountId?: string } {
-  const [slug, sub] = location.hash.slice(1).split('/')
+const sliceToHash = ({ kind, period, categoryId }: CategorySlice) => [kind, period || 'all', categoryId || 'none'].join('/')
+
+/** Адрес вида #reports/budget, #accounts/<id> или #operations/expense/2026-12/<категория>: раздел и что в нём открыто. */
+function fromHash(): { tab: Tab; report?: Report; accountId?: string; slice?: CategorySlice } {
+  const [slug, sub, period, categoryId] = location.hash.slice(1).split('/')
   const tab = TABS.find((t) => SLUGS[t] === slug) ?? 'Главная'
   return {
     tab,
     report: tab === 'Отчёты' && sub in REPORTS ? (sub as Report) : undefined,
     accountId: tab === 'Счета' && sub ? sub : undefined,
+    slice: tab === 'Операции' && categoryId && (sub === 'expense' || sub === 'income' || sub === 'all')
+      ? { kind: sub, period: period === 'all' ? '' : period, categoryId: categoryId === 'none' ? '' : categoryId }
+      : undefined,
   }
 }
 
@@ -41,10 +48,10 @@ function TabIcon({ tab, active }: { tab: Tab; active: boolean }) {
 }
 
 export function App() {
-  const [{ tab, report, accountId }, setRoute] = useState(fromHash)
+  const [{ tab, report, accountId, slice }, setRoute] = useState(fromHash)
   const setTab = (next: Tab) => {
     // Повторное нажатие на раздел поднимает наверх, как в обычных приложениях.
-    scrollTo({ top: 0, behavior: next === tab && !report && !accountId ? 'smooth' : 'instant' })
+    scrollTo({ top: 0, behavior: next === tab && !report && !accountId && !slice ? 'smooth' : 'instant' })
     history.replaceState(null, '', `#${SLUGS[next]}`)
     setRoute({ tab: next })
   }
@@ -54,6 +61,7 @@ export function App() {
     scrollTo(0, 0)
     setRoute(fromHash())
   }
+  const openCategory = (next: CategorySlice) => open('Операции', sliceToHash(next))
   const openReport = (next: Report) => open('Отчёты', next)
   const back = () => (history.state?.inside ? history.back() : setTab(tab))
   useEffect(() => {
@@ -94,9 +102,12 @@ export function App() {
   const attention = useSync(data)
 
   const rates = useMemo(() => data && effectiveRates(data.latest, data.manual), [data])
+  const lastAccountId = useMemo(() => data && lastUsedAccount(data.operations, data.accounts), [data])
   if (!data) return null
   const { accounts, operations, categories, plans, months, base, manual } = data
-  const title = report ? REPORTS[report] : account?.name
+  const title = report ? REPORTS[report]
+    : slice ? categories.find((c) => c.id === slice.categoryId)?.name ?? 'Без категории'
+    : account?.name
   return (
     <>
       {title !== undefined ? (
@@ -113,11 +124,12 @@ export function App() {
         {attention && tab !== 'Настройки' && (
           <button className="sync-banner" onClick={() => setTab('Настройки')}>{attention}</button>
         )}
-        <div className="screen" key={`${tab}/${report ?? account?.id}`}>
+        <div className="screen" key={`${tab}/${report ?? account?.id ?? (slice && sliceToHash(slice))}`}>
           {tab === 'Главная' && (
             <DashboardScreen accounts={accounts} operations={operations} categories={categories}
               plans={plans} months={months} base={base} rates={rates} manual={manual} onAddAccount={() => setTab('Счета')}
-              onOpenBudgets={() => openReport('budget')} />
+              onOpenBudgets={() => openReport('budget')} lastAccountId={lastAccountId}
+              onSortOut={() => openCategory({ kind: 'all', period: '', categoryId: '' })} />
           )}
           {tab === 'Счета' && (account ? (
             <AccountDetail account={account} accounts={accounts} operations={operations} categories={categories}
@@ -126,12 +138,14 @@ export function App() {
             <AccountsScreen accounts={accounts} operations={operations} base={base} rates={rates} manual={manual}
               onOpen={(id) => open('Счета', id)} />
           ))}
-          {tab === 'Операции' && (
+          {tab === 'Операции' && (slice ? (
+            <CategoryOperations slice={slice} operations={operations} accounts={accounts} categories={categories} base={base} rates={rates} />
+          ) : (
             <OperationsScreen operations={operations} accounts={accounts} categories={categories} onAddAccount={() => setTab('Счета')}
-              base={base} rates={rates} />
-          )}
+              base={base} rates={rates} lastAccountId={lastAccountId} />
+          ))}
           {tab === 'Отчёты' && (
-            <ReportsScreen report={report} onOpen={openReport} plans={plans} months={months} operations={operations}
+            <ReportsScreen report={report} onOpen={openReport} onOpenCategory={openCategory} plans={plans} months={months} operations={operations}
               categories={categories} accounts={accounts} base={base} rates={rates} manual={manual} />
           )}
           {tab === 'Настройки' && (
