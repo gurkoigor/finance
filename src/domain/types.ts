@@ -4,6 +4,9 @@ export type IsoDate = string
 /** 'YYYY-MM' */
 export type Month = string
 
+/** Вид счёта: по нему счета собраны в группы. */
+export type AccountGroup = 'bank' | 'cash' | 'property' | 'vehicle' | 'other' | 'loan' | 'debt'
+
 export interface Account {
   id: string
   name: string
@@ -16,6 +19,8 @@ export interface Account {
   openingDate?: IsoDate
   /** Кредитная карта: остаток может быть меньше нуля, предупреждать не нужно. */
   credit?: boolean
+  /** У старых счетов не задан, см. groupOf. */
+  group?: AccountGroup
 }
 
 export interface Category {

@@ -1,13 +1,17 @@
-import { CaretRightIcon, CreditCardIcon } from '@phosphor-icons/react'
+import { CaretDownIcon, CaretRightIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { accountBalances, accountTotal } from '../../domain/ledger'
+import { ACCOUNT_GROUPS, groupOf } from '../../domain/accountGroups'
+import { accountBalances, accountTotal, totalBalance } from '../../domain/ledger'
 import { shortMoney } from '../shared/shortMoney'
 import type { ManualRates } from '../../domain/rates'
-import type { Account, Operation, RateTable } from '../../domain/types'
+import type { Account, AccountGroup, Operation, RateTable } from '../../domain/types'
 import { AccountForm } from './AccountForm'
 import { BalanceCard } from '../home/BalanceCard'
 import { EmptyState } from '../shared/EmptyState'
 import { GoalsSection } from './Goals'
+import { GroupIcon, GROUPS } from './groups'
+
+const CLOSED_KEY = 'closedAccountGroups'
 
 interface Props {
   accounts: Account[]
@@ -20,6 +24,13 @@ interface Props {
 
 export function AccountsScreen({ accounts, operations, base, rates, manual, onOpen }: Props) {
   const [adding, setAdding] = useState(false)
+  /** Свёрнутые группы запоминаются на этом устройстве. */
+  const [closed, setClosed] = useState<string[]>(() => (localStorage.getItem(CLOSED_KEY) ?? '').split(',').filter(Boolean))
+  const toggle = (group: AccountGroup) => {
+    const next = closed.includes(group) ? closed.filter((g) => g !== group) : [...closed, group]
+    localStorage.setItem(CLOSED_KEY, next.join(','))
+    setClosed(next)
+  }
 
   const balances = accountBalances(accounts, operations)
   const active = accounts.filter((a) => !a.archived)
@@ -29,7 +40,7 @@ export function AccountsScreen({ accounts, operations, base, rates, manual, onOp
     return (
       <li key={a.id}>
         <button className="account operation" onClick={() => onOpen(a.id)}>
-          <span className="tile" aria-hidden="true"><CreditCardIcon className="glyph" weight="fill" /></span>
+          <span className="tile" aria-hidden="true"><GroupIcon group={groupOf(a)} /></span>
           <span className="what">{a.name}</span>
           <span className="amounts">
             {shortMoney(amount, currency)}
@@ -38,6 +49,27 @@ export function AccountsScreen({ accounts, operations, base, rates, manual, onOp
           <CaretRightIcon className="glyph caret" aria-hidden="true" />
         </button>
       </li>
+    )
+  }
+
+  const groups = ACCOUNT_GROUPS
+    .map((group) => ({ group, list: active.filter((a) => groupOf(a) === group) }))
+    .filter((g) => g.list.length > 0)
+  const section = ({ group, list }: (typeof groups)[number]) => {
+    const { total, missing } = totalBalance(new Map(list.map((a) => [a.id, balances.get(a.id)!])), base, rates)
+    const open = !closed.includes(group)
+    return (
+      <div className="card account-group" key={group}>
+        <button type="button" className="group-head" aria-expanded={open} onClick={() => toggle(group)}>
+          <CaretDownIcon className="glyph" weight="bold" aria-hidden="true" />
+          <span>{GROUPS[group].title}</span>
+          <span className="amounts">
+            {shortMoney(total, base)}
+            {missing.length > 0 && <small className="muted">без {missing.join(', ')}</small>}
+          </span>
+        </button>
+        {open && <ul className="accounts-list">{list.map(card)}</ul>}
+      </div>
     )
   }
 
@@ -55,7 +87,8 @@ export function AccountsScreen({ accounts, operations, base, rates, manual, onOp
             <h2>Счета</h2>
             <button className="quiet" onClick={() => setAdding(true)}>Добавить</button>
           </div>
-          <ul className="card accounts-list">{active.map(card)}</ul>
+          {/* Одну группу подписывать незачем. */}
+          {groups.length > 1 ? groups.map(section) : <ul className="card accounts-list">{active.map(card)}</ul>}
         </section>
       )}
       {accounts.length > 0 && <GoalsSection accounts={accounts} operations={operations} base={base} rates={rates} />}

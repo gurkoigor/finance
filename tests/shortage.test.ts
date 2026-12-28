@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { shortage } from '../src/domain/ledger'
+import { groupOf, isMoney } from '../src/domain/accountGroups'
 import type { Account, Operation } from '../src/domain/types'
 
 const account = { id: 'a', name: 'Карта', currencies: ['USD', 'PLN'], opening: { USD: 10000, PLN: 500 }, order: 0, archived: false } as Account
@@ -21,4 +22,12 @@ it('при правке возвращает прежнее списание и 
 
 it('кредитная карта может уходить в минус', () => {
   expect(shortage({ ...account, credit: true }, [], usd(99999))).toBeNull()
+})
+
+it('кредиты и долги не предупреждают, старые счета получают вид сами', () => {
+  expect(shortage({ ...account, group: 'loan' }, [], usd(99999))).toBeNull()
+  expect(shortage({ ...account, group: 'cash' }, [], usd(99999))).not.toBeNull()
+  expect([groupOf(account), groupOf({ ...account, name: 'Cash' }), groupOf({ ...account, name: 'Cash', group: 'other' })])
+    .toEqual(['bank', 'cash', 'other'])
+  expect([isMoney(account), isMoney({ ...account, group: 'property' })]).toEqual([true, false])
 })

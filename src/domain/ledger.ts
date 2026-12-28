@@ -1,3 +1,4 @@
+import { mayGoNegative } from './accountGroups'
 import { convertAmount } from './money'
 import type { Account, Currency, Month, Operation, RateTable } from './types'
 
@@ -52,13 +53,13 @@ export function accountBalances(accounts: Account[], operations: Operation[]): B
 }
 
 /**
- * Хватает ли денег на списание. null — хватает, счёт кредитный или операция остаток не уменьшает;
+ * Хватает ли денег на списание. null — хватает, счёту можно в минус или операция остаток не уменьшает;
  * иначе сколько доступно сейчас и сколько станет. id — правимая операция: её прежнее списание возвращается.
  */
 export function shortage(
   account: Account, operations: Operation[], debit: { currency: Currency; amount: number }, id?: string,
 ): { available: number; after: number } | null {
-  if (account.credit) return null
+  if (mayGoNegative(account)) return null
   const balance = (list: Operation[]) => accountBalances([account], list).get(account.id)!.get(debit.currency) ?? 0
   const available = balance(operations.filter((o) => o.id !== id))
   const after = available - debit.amount

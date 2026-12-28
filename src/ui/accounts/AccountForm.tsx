@@ -1,11 +1,13 @@
-import { XIcon } from '@phosphor-icons/react'
+import { CaretRightIcon, XIcon } from '@phosphor-icons/react'
 import { useState, type FormEvent } from 'react'
 import { deleteAccount, newId, saveAccount } from '../../db/actions'
 import { db } from '../../db/db'
 import { amountToInput, parseAmount } from '../../domain/money'
-import type { Account } from '../../domain/types'
+import { groupOf } from '../../domain/accountGroups'
+import type { Account, AccountGroup } from '../../domain/types'
 import { COMMON_CURRENCIES } from '../shared/currencies'
 import { useBackClose } from '../shared/useBackClose'
+import { GroupIcon, GroupPicker, GROUPS } from './groups'
 
 const toInput = (amount: number, currency: string) => (amount ? amountToInput(amount, currency) : '')
 
@@ -16,12 +18,40 @@ interface Props {
   onDone: () => void
 }
 
-export function AccountForm({ account, order, defaultCurrency, onDone }: Props) {
+const flip = (text: string) => (text.startsWith('-') ? text.slice(1) : text && `-${text}`)
+const isDebt = (group: AccountGroup) => group === 'loan' || group === 'debt'
+
+/** Новый счёт начинается с выбора вида, у готового вид меняется в форме. */
+export function AccountForm(props: Props) {
+  const [group, setGroup] = useState(props.account && groupOf(props.account))
+  return group
+    ? <AccountFields {...props} initialGroup={group} />
+    : <GroupPicker onPick={setGroup} onClose={props.onDone} />
+}
+
+function AccountFields({ account, order, defaultCurrency, onDone, initialGroup }: Props & { initialGroup: AccountGroup }) {
   useBackClose(onDone)
   const [name, setName] = useState(account?.name ?? '')
+  const [group, setGroup] = useState(initialGroup)
+  const [picking, setPicking] = useState(false)
+  /** Долг вводится без минуса: в счёт он запишется отрицательным. */
+  const [owe, setOwe] = useState(
+    initialGroup === 'loan' || (initialGroup === 'debt' && Object.values(account?.opening ?? {}).some((v) => v < 0)))
   const [rows, setRows] = useState(
-    (account?.currencies ?? [defaultCurrency]).map((c) => ({ currency: c, opening: toInput(account?.opening[c] ?? 0, c) })),
+    (account?.currencies ?? [defaultCurrency]).map((c) => {
+      const text = toInput(account?.opening[c] ?? 0, c)
+      return { currency: c, opening: owe ? flip(text) : text }
+    }),
   )
+  const pickGroup = (next: AccountGroup) => {
+    const negative = rows.some((r) => r.opening.startsWith('-')) !== owe
+    const nextOwe = next === 'loan' || (next === 'debt' && negative)
+    // Сумма остаётся той же, меняется только то, с минусом ли её показывать.
+    if (nextOwe !== owe && (owe || negative)) setRows(rows.map((r) => ({ ...r, opening: flip(r.opening) })))
+    setOwe(nextOwe)
+    setGroup(next)
+    setPicking(false)
+  }
   const [credit, setCredit] = useState(account?.credit ?? false)
   const [custom, setCustom] = useState('')
   const [error, setError] = useState('')
@@ -51,7 +81,7 @@ export function AccountForm({ account, order, defaultCurrency, onDone }: Props) 
     for (const row of rows) {
       const amount = row.opening.trim() ? parseAmount(row.opening, row.currency) : 0
       if (amount === null) return setError(`Неверный остаток ${row.currency}`)
-      opening[row.currency] = amount
+      opening[row.currency] = owe && amount ? -amount : amount
     }
     void run(() =>
       saveAccount(db, {
@@ -61,7 +91,8 @@ export function AccountForm({ account, order, defaultCurrency, onDone }: Props) 
         opening,
         order: account?.order ?? order,
         archived,
-        ...(credit ? { credit } : {}),
+        group,
+        ...(credit && group === 'bank' ? { credit } : {}),
       }),
     )
   }
@@ -77,17 +108,28 @@ export function AccountForm({ account, order, defaultCurrency, onDone }: Props) 
         <strong>{account ? 'Счёт' : 'Новый счёт'}</strong>
       </header>
       <div className="entry-body goal-fields">
+        <button type="button" className="group-row" onClick={() => setPicking(true)}>
+          <span className="tile"><GroupIcon group={group} /></span>
+          <span>{GROUPS[group].title}</span>
+          <CaretRightIcon className="glyph caret" aria-hidden="true" />
+        </button>
         <label>
           Название
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Например, Monobank" />
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={`Например, ${GROUPS[group].example}`} />
         </label>
 
-        <label className="switch">
+        {group === 'bank' && <label className="switch">
           <span>Кредитная карта<small>Может уходить в минус без предупреждения</small></span>
           <input type="checkbox" role="switch" checked={credit} onChange={(e) => setCredit(e.target.checked)} />
-        </label>
+        </label>}
+        {group === 'debt' && (
+          <div className="segmented" role="group" aria-label="Кто должен">
+            <button type="button" aria-pressed={!owe} onClick={() => setOwe(false)}>Мне должны</button>
+            <button type="button" aria-pressed={owe} onClick={() => setOwe(true)}>Я должен</button>
+          </div>
+        )}
 
-        <h2>Валюты и начальный остаток</h2>
+        <h2>{GROUPS[group].amount}</h2>
         {rows.map((r) => (
           <div className="row" key={r.currency}>
             <strong>{r.currency}</strong>
@@ -99,8 +141,8 @@ export function AccountForm({ account, order, defaultCurrency, onDone }: Props) 
               onChange={(e) => update(r.currency, e.target.value)}
             />
             {/* На цифровой клавиатуре телефона нет минуса. */}
-            <button type="button" aria-label={`Сменить знак ${r.currency}`}
-              onClick={() => update(r.currency, r.opening.startsWith('-') ? r.opening.slice(1) : `-${r.opening}`)}>±</button>
+            {!isDebt(group) && <button type="button" aria-label={`Сменить знак ${r.currency}`}
+              onClick={() => update(r.currency, r.opening.startsWith('-') ? r.opening.slice(1) : `-${r.opening}`)}>±</button>}
             <button type="button" aria-label={`Убрать ${r.currency}`}
               onClick={() => setRows(rows.filter((x) => x !== r))}><XIcon className="glyph" weight="bold" /></button>
           </div>
@@ -134,6 +176,7 @@ export function AccountForm({ account, order, defaultCurrency, onDone }: Props) 
         {error && <p className="error" role="alert">{error}</p>}
         <button className="primary save" type="submit">Сохранить</button>
       </footer>
+      {picking && <GroupPicker value={group} onPick={pickGroup} onClose={() => setPicking(false)} />}
     </form>
   )
 }
