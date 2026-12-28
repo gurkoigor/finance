@@ -14,6 +14,8 @@ export interface Account {
   archived: boolean
   /** С какого дня счёт участвует в истории баланса; у старых счетов не задан. */
   openingDate?: IsoDate
+  /** Кредитная карта: остаток может быть меньше нуля, предупреждать не нужно. */
+  credit?: boolean
 }
 
 export interface Category {

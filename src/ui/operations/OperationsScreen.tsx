@@ -89,7 +89,7 @@ export function OperationsScreen({ operations, onAddAccount, onAdd, ...data }: F
           action="Добавить операцию" icon={<ArrowsLeftRightIcon weight="duotone" />} onAction={onAdd} />
       ))}
       <OperationDays operations={sorted} accounts={accounts} categories={categories} base={base} onOpen={setEditing} />
-      {editing && <OperationForm {...data} operation={editing} onDone={() => setEditing(null)} />}
+      {editing && <OperationForm {...data} operations={operations} operation={editing} onDone={() => setEditing(null)} />}
     </div>
   )
 }

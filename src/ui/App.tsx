@@ -159,7 +159,7 @@ export function App() {
         </div>
         {adding && (
           // Со страницы счёта операция добавляется на этот счёт.
-          <OperationForm accounts={accounts} categories={categories} base={base} rates={rates}
+          <OperationForm accounts={accounts} operations={operations} categories={categories} base={base} rates={rates}
             lastAccountId={account && !account.archived ? account.id : lastAccountId} onDone={() => setAdding(false)} />
         )}
       </main>

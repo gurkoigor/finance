@@ -55,7 +55,7 @@ export function CategoryOperations({ slice, operations, ...data }: FormData & { 
             .filter(Boolean).join(' · ')}
           onPick={(id) => void assign(quick, id)} onClose={() => setEditing(null)} />
       )}
-      {editing && !quick && <OperationForm {...data} operation={editing} onDone={() => setEditing(null)} />}
+      {editing && !quick && <OperationForm {...data} operations={operations} operation={editing} onDone={() => setEditing(null)} />}
     </div>
   )
 }

@@ -51,6 +51,20 @@ export function accountBalances(accounts: Account[], operations: Operation[]): B
   return result
 }
 
+/**
+ * Хватает ли денег на списание. null — хватает, счёт кредитный или операция остаток не уменьшает;
+ * иначе сколько доступно сейчас и сколько станет. id — правимая операция: её прежнее списание возвращается.
+ */
+export function shortage(
+  account: Account, operations: Operation[], debit: { currency: Currency; amount: number }, id?: string,
+): { available: number; after: number } | null {
+  if (account.credit) return null
+  const balance = (list: Operation[]) => accountBalances([account], list).get(account.id)!.get(debit.currency) ?? 0
+  const available = balance(operations.filter((o) => o.id !== id))
+  const after = available - debit.amount
+  return after < 0 && after < balance(operations) ? { available, after } : null
+}
+
 /** Общий баланс в основной валюте. Валюты без курса перечисляются в missing. */
 export function totalBalance(balances: Balances, baseCurrency: Currency, table?: RateTable) {
   let total = 0

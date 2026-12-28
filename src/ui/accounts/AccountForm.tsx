@@ -22,6 +22,7 @@ export function AccountForm({ account, order, defaultCurrency, onDone }: Props) 
   const [rows, setRows] = useState(
     (account?.currencies ?? [defaultCurrency]).map((c) => ({ currency: c, opening: toInput(account?.opening[c] ?? 0, c) })),
   )
+  const [credit, setCredit] = useState(account?.credit ?? false)
   const [custom, setCustom] = useState('')
   const [error, setError] = useState('')
 
@@ -60,6 +61,7 @@ export function AccountForm({ account, order, defaultCurrency, onDone }: Props) 
         opening,
         order: account?.order ?? order,
         archived,
+        ...(credit ? { credit } : {}),
       }),
     )
   }
@@ -78,6 +80,11 @@ export function AccountForm({ account, order, defaultCurrency, onDone }: Props) 
         <label>
           Название
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Например, Monobank" />
+        </label>
+
+        <label className="switch">
+          <span>Кредитная карта<small>Может уходить в минус без предупреждения</small></span>
+          <input type="checkbox" role="switch" checked={credit} onChange={(e) => setCredit(e.target.checked)} />
         </label>
 
         <h2>Валюты и начальный остаток</h2>

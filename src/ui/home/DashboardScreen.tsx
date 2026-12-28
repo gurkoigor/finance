@@ -71,7 +71,7 @@ export function DashboardScreen({ operations, plans, months, manual, onAddAccoun
         )}
       </section>
 
-      {editing && <OperationForm {...data} operation={editing} onDone={() => setEditing(null)} />}
+      {editing && <OperationForm {...data} operations={operations} operation={editing} onDone={() => setEditing(null)} />}
     </>
   )
 }

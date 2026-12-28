@@ -64,7 +64,7 @@ export function AccountDetail({ account, operations, manual, ...data }: FormData
         : <p className="muted">Операций по этому счёту пока нет.</p>}
 
       {editing === 'account' && <AccountForm account={account} order={account.order} defaultCurrency={base} onDone={() => setEditing(null)} />}
-      {editing && editing !== 'account' && <OperationForm {...data} operation={editing} onDone={() => setEditing(null)} />}
+      {editing && editing !== 'account' && <OperationForm {...data} operations={operations} operation={editing} onDone={() => setEditing(null)} />}
     </div>
   )
 }

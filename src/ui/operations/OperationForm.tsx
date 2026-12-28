@@ -1,7 +1,8 @@
-import { ArrowsDownUpIcon, ArrowsLeftRightIcon, CalendarBlankIcon, CoinsIcon, CreditCardIcon, NotePencilIcon, XIcon } from '@phosphor-icons/react'
+import { ArrowsDownUpIcon, ArrowsLeftRightIcon, CalendarBlankIcon, CoinsIcon, CreditCardIcon, NotePencilIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { deleteOperation, newId } from '../../db/actions'
 import { db } from '../../db/db'
+import { shortage } from '../../domain/ledger'
 import { evaluateAmount } from '../../domain/calc'
 import { buildOperation, type Draft } from '../../domain/entry'
 import { amountToInput, formatAmount, parseAmount } from '../../domain/money'
@@ -21,6 +22,7 @@ import { useBackClose } from '../shared/useBackClose'
 const KINDS = { expense: 'Расход', income: 'Доход', transfer: 'Перевод' } as const
 
 export interface FormData {
+  operations: Operation[]
   accounts: Account[]
   categories: Category[]
   base: string
@@ -189,6 +191,21 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
     </Pick>
   )
 
+  const debited = kind === 'transfer' || !showOther ? amount : parseAmount(other, otherCurrency)
+  const payer = accounts.find((a) => a.id === from.accountId)
+  const lack = kind !== 'income' && payer && debited && debited > 0
+    ? shortage(payer, data.operations, { currency: from.currency, amount: debited }, existing?.id) : null
+  // Только предупреждаем: доход могли ещё не записать.
+  const lackNote = lack && (
+    <p className="balance" role="status">
+      <WarningCircleIcon className="glyph" weight="fill" aria-hidden="true" />
+      <span>
+        {lack.available > 0 ? `На счёте только ${formatAmount(lack.available, from.currency)}` : 'На счёте нет денег'}
+        <small>После списания будет {formatAmount(lack.after, from.currency)}</small>
+      </span>
+    </p>
+  )
+
   /** Вторая сумма — такая же строка, как счёт и дата: посчитана по курсу, но её можно поправить. */
   const otherSum = showOther && (
     <div className="part">
@@ -248,7 +265,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
                 <ArrowsDownUpIcon className="glyph" weight="bold" />
               </button>
             </div>
-            {otherSum && <div className="entry-card">{otherSum}</div>}
+            {(otherSum || lackNote) && <div className="entry-card">{lackNote}{otherSum}</div>}
           </>
         ) : (
           <div className="entry-card">
@@ -273,6 +290,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
               </Pick>
             )}
             {otherSum}
+            {lackNote}
             <SplitRows rows={rows} split={split} categories={categories} kind={categoryKind} total={amount}
               currency={entryCurrency} loading={loading} onChange={changeRows} onOpen={setStep} />
           </div>
