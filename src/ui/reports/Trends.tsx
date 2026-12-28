@@ -2,16 +2,19 @@ import { ChartLineUpIcon, TrendDownIcon, TrendUpIcon } from '@phosphor-icons/rea
 import { Fragment, useState } from 'react'
 import { isMoney } from '../../domain/accountGroups'
 import { balanceHistory, flowHistory, lastMonths, periodMonths, PERIODS, type Period } from '../../domain/history'
+import { selectOperations } from '../../domain/period'
 import type { ManualRates } from '../../domain/rates'
-import type { Account, Month, Operation, RateTable } from '../../domain/types'
+import type { Account, Category, Month, Operation, RateTable } from '../../domain/types'
 import { formatMonth, thisMonth } from '../shared/dates'
 import { InfoButton } from '../shared/InfoButton'
 import { MonthChart } from './MonthChart'
+import { accountFilter, categoryFilter, MultiFilter, restFilter } from './MultiFilter'
 import { shortMoney } from '../shared/shortMoney'
 import { useMonthRates } from '../shared/useMonthRates'
 
 interface Props {
   accounts: Account[]
+  categories: Category[]
   operations: Operation[]
   base: string
   rates?: RateTable
@@ -26,26 +29,26 @@ const sum = (values: (number | null)[]) => values.reduce<number>((total, v) => t
 const signed = (amount: number, base: string) => `${amount > 0 ? '+' : ''}${shortMoney(amount, base)}`
 
 /** Отчёт по месяцам: капитал (как растёт баланс) или динамика (сколько приходит и уходит). */
-export function Trends({ view, accounts, operations, base, rates, manual }: Props & { view: 'balance' | 'flow' }) {
+export function Trends({ view, accounts, categories, operations, base, rates, manual }: Props & { view: 'balance' | 'flow' }) {
   const [period, setPeriod] = useState<Period>('6')
-  const [accountId, setAccountId] = useState('')
+  const [accountIds, setAccountIds] = useState<string[] | null>(null)
+  const [categoryIds, setCategoryIds] = useState<string[] | null>(null)
   const [picked, setPicked] = useState<Month | null>(null)
   const months = periodMonths(period, thisMonth(), operations)
   const selected = picked && months.includes(picked) ? months.indexOf(picked) : months.length - 1
   const month = months[selected]
 
-  const active = accounts.filter((a) => !a.archived)
-  // Общий баланс — только деньги; инвестиции или долг можно посмотреть, выбрав счёт.
-  const chosen = active.filter((a) => (accountId ? a.id === accountId : isMoney(a)))
+  // Архивные счета тоже: в прошлых месяцах на них были деньги. Общий баланс — без инвестиций и долгов,
+  // их можно добавить в фильтре.
+  const chosen = accounts.filter((a) => (accountIds ? accountIds.includes(a.id) : isMoney(a)))
   // Месяц перед окном нужен, чтобы посчитать изменение за первый из них.
   const history = [lastMonths(months[0], 2)[0], ...months]
   const { ratesFor, loading } = useMonthRates(history, [base, ...chosen.flatMap((a) => a.currencies)], manual, rates)
   const points = balanceHistory({
-    accounts: chosen, allAccounts: accountId ? accounts : active, operations, base, months, ratesFor,
+    accounts: chosen, allAccounts: accounts, operations, base, months, ratesFor,
   })
   const balance = points.map((p) => p.balance)
-  const flow = flowHistory(accountId
-    ? operations.filter((o) => o.legs.some((l) => l.accountId === accountId)) : operations, months)
+  const flow = flowHistory(selectOperations(operations, { accounts: accountIds, categories: categoryIds }), months)
 
   const { balance: now, noRate, change } = points[selected]
   const before = now !== null && change ? now - change.total : null
@@ -78,10 +81,17 @@ export function Trends({ view, accounts, operations, base, rates, manual }: Prop
         ))}
       </div>
       <div className="filters">
-        <select aria-label="Счёт" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-          <option value="">{view === 'balance' && !active.every(isMoney) ? 'Все деньги' : 'Все счета'}</option>
-          {active.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-        </select>
+        {view === 'balance' ? (
+          <MultiFilter title="Счета" all={accounts.every(isMoney) ? 'Все счета' : 'Все деньги'} groups={accountFilter(accounts)}
+            defaults={accounts.filter(isMoney).map((a) => a.id)} value={accountIds} onChange={setAccountIds} />
+        ) : (
+          <>
+            <MultiFilter title="Счета" all="Все счета" groups={accountFilter(accounts)} value={accountIds} onChange={setAccountIds} />
+            <MultiFilter title="Категории" all="Все категории" value={categoryIds} onChange={setCategoryIds}
+              groups={[{ title: 'Без категории', items: [restFilter] }, categoryFilter(categories, 'expense'), categoryFilter(categories, 'income')]
+                .filter((g) => g.items.length)} />
+          </>
+        )}
       </div>
       {view === 'balance' ? (
         <>
@@ -115,7 +125,7 @@ export function Trends({ view, accounts, operations, base, rates, manual }: Prop
         <div className="empty-report">
           <span className="empty-art" aria-hidden="true"><ChartLineUpIcon weight="duotone" /></span>
           <h2>Пока нет операций</h2>
-          <p className="muted">Добавьте доход или расход — динамика появится здесь.</p>
+          <p className="muted">{accountIds || categoryIds ? 'По выбранным счетам и категориям за этот период ничего нет.' : 'Добавьте доход или расход — динамика появится здесь.'}</p>
         </div>
       ) : (
         <>

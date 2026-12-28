@@ -15,13 +15,15 @@ interface Props {
   base: string
   selected: number
   onSelect: (index: number) => void
+  /** Подписи, если столбики — не месяцы. */
+  names?: { tick: (period: string) => string; full: (period: string) => string }
 }
 
 const shortMonth = (month: Month) =>
   new Date(`${month}-15`).toLocaleDateString('ru-RU', { month: 'short' }).replace('.', '')
 
 /** Столбики по месяцам от нулевой линии; нажатие на месяц показывает его цифры. */
-export function MonthChart({ months, series, base, selected, onSelect }: Props) {
+export function MonthChart({ months, series, base, selected, onSelect, names }: Props) {
   const all = series.flatMap((s) => s.values).filter((v): v is number => v !== null)
   const top = Math.max(0, ...all)
   const bottom = Math.min(0, ...all)
@@ -37,7 +39,7 @@ export function MonthChart({ months, series, base, selected, onSelect }: Props) 
     <div ref={scroller} className={`chart${months.length > 6 ? ' dense' : ''}${months.length > 12 ? ' long' : ''}`}>
       {months.map((month, i) => (
         <button key={month} type="button" aria-pressed={i === selected} onClick={() => onSelect(i)}
-          aria-label={`${formatMonth(month)}: ${series.map((s) =>
+          aria-label={`${(names?.full ?? formatMonth)(month)}: ${series.map((s) =>
             `${s.name} ${s.values[i] === null ? 'нет данных' : shortMoney(s.values[i]!, base)}`).join(', ')}`}>
           <span className="plot" aria-hidden="true">
             <span className="axis" style={{ bottom: `${zero}%` }} />
@@ -56,7 +58,7 @@ export function MonthChart({ months, series, base, selected, onSelect }: Props) 
               )
             })}
           </span>
-          <span className="tick" aria-hidden="true">{months.length > 12 && month.endsWith('-01') ? month.slice(0, 4) : shortMonth(month)}</span>
+          <span className="tick" aria-hidden="true">{names ? names.tick(month) : months.length > 12 && month.endsWith('-01') ? month.slice(0, 4) : shortMonth(month)}</span>
         </button>
       ))}
     </div>

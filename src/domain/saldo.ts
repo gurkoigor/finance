@@ -98,8 +98,6 @@ export const isFromSaldo = (account: Account) => account.id.startsWith('saldo-')
 
 /** Категория «Возврат» из первого варианта переноса больше не нужна. */
 export const OLD_CATEGORY = idOf('income', 'Refund')
-/** «Корректировка баланса» нужна старым записям, вручную её не выбирают. */
-export const CORRECTION_CATEGORIES = [idOf('expense', CORRECTION), idOf('income', CORRECTION)]
 
 export interface SaldoContext {
   base: Currency

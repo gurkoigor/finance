@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { balanceHistory, filterOperations, frequentCategories, flowHistory, flowTotals, lastMonths, periodMonths } from '../src/domain/history'
+import { balanceHistory, filterOperations, flowHistory, flowTotals, lastMonths, periodMonths } from '../src/domain/history'
 import type { Account, Operation } from '../src/domain/types'
 
 const account = (id: string, opening: number): Account =>
@@ -18,19 +18,6 @@ const operations = [
   operation('2026-12-03', 'income', 'b', 50), transfer,
 ]
 const months = lastMonths('2026-12', 4)
-
-it('быстрый выбор — сначала категории с планом, затем частые, затем по порядку', () => {
-  const category = (id: string, order: number, kind: 'expense' | 'income' = 'expense') => ({ id, name: id, kind, order })
-  const spent = (day: string, categoryId: string): Operation =>
-    ({ ...operation(day, 'expense', 'a', 1), parts: [{ categoryId, amount: 1, baseAmount: 1 }] })
-  const list = [spent('2026-12-01', 'food'), spent('2026-12-02', 'food'), spent('2026-12-03', 'car'), spent('2026-12-04', '')]
-  const all = [category('rent', 0), category('car', 1), category('food', 2), category('pay', 3, 'income')]
-  expect(frequentCategories(list, all, 'expense').map((c) => c.id)).toEqual(['food', 'car', 'rent'])
-  const plan = (categoryId: string, amount: number, month = '2026-12') => ({ month, categoryId, amount })
-  const plans = [plan('rent', 100), plan('car', 0), plan('food', 900, '2026-11'), plan('pay', 5)]
-  expect(frequentCategories(list, all, 'expense', plans).map((c) => c.id)).toEqual(['rent', 'food', 'car'])
-  expect(frequentCategories(list, all, 'expense', plans, 1).map((c) => c.id)).toEqual(['rent'])
-})
 
 describe('по месяцам', () => {
   it('месяцы переходят через год', () => {

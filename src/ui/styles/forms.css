@@ -106,9 +106,3 @@ main .entry .pick :is(select, input.plain):focus-visible { outline: 0; }
 .entry label.switch.refund { padding: 5px 16px; min-height: 56px; }
 .switch.refund > span:nth-child(2) { flex: 1; }
 .fix-row { display: grid; gap: 6px; }
-/* Частые категории под строкой «Категория». */
-.frequent { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 4px; padding: 4px 10px 12px; }
-.entry-card > .frequent::before { display: none; }
-main .entry .frequent button { display: grid; justify-items: center; gap: 5px; min-width: 0; min-height: 0; padding: 4px 0; border: 0; border-radius: 10px; background: none; font-weight: 400; font-size: 0.75rem; }
-.frequent .tile { width: 44px; height: 44px; }
-.frequent button > span:last-child { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

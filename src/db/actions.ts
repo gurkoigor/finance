@@ -31,6 +31,22 @@ export async function saveAccount(db: FinanceDb, account: Account): Promise<void
   })
 }
 
+/**
+ * Закрытый счёт уходит в архив с нулём. Если деньги остались, остаток списывается: это не расход,
+ * но в общем балансе и в капитале его больше нет.
+ */
+export async function archiveAccount(db: FinanceDb, account: Account): Promise<void> {
+  await db.transaction('rw', db.accounts, db.operations, async () => {
+    await saveAccount(db, { ...account, archived: true })
+    const own = accountBalances([account], await db.operations.toArray()).get(account.id)!
+    for (const [currency, amount] of own)
+      if (amount) await db.saveOperation({
+        id: newId(), kind: 'fix', date: new Date().toLocaleDateString('sv-SE'), note: 'Остаток при закрытии счёта',
+        createdAt: Date.now(), legs: [{ accountId: account.id, currency, amount: -amount }], parts: [], rateApprox: false,
+      })
+  })
+}
+
 export async function deleteAccount(db: FinanceDb, id: string): Promise<void> {
   await db.transaction('rw', db.accounts, db.operations, db.goals, async () => {
     if ((await usedCurrencies(db, id)).size)

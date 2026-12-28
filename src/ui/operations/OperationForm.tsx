@@ -1,16 +1,14 @@
 import { ArrowsDownUpIcon, ArrowsLeftRightIcon, ArrowUUpLeftIcon, CalendarBlankIcon, CoinsIcon, CreditCardIcon, NotePencilIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { deleteOperation, newId } from '../../db/actions'
 import { db } from '../../db/db'
 import { isRefund, shortage } from '../../domain/ledger'
 import { evaluateAmount } from '../../domain/calc'
 import { buildOperation, type Draft } from '../../domain/entry'
 import { amountToInput, formatAmount, parseAmount } from '../../domain/money'
-import { frequentCategories } from '../../domain/history'
 import { convertWith } from '../../domain/rates'
-import { CORRECTION_CATEGORIES } from '../../domain/saldo'
 import { readSplit, rowsOf, splitParts } from '../../domain/splitDraft'
-import type { Account, Category, CategoryPlan, Operation, RateTable } from '../../domain/types'
+import type { Account, Category, Operation, RateTable } from '../../domain/types'
 import { AmountField, caretToEnd } from './AmountField'
 import { COMMON_CURRENCIES } from '../shared/currencies'
 import { today } from '../shared/dates'
@@ -30,7 +28,6 @@ export interface FormData {
   operations: Operation[]
   accounts: Account[]
   categories: Category[]
-  plans: CategoryPlan[]
   base: string
   rates?: RateTable
   /** Счёт, который подставляется в новую операцию. */
@@ -102,9 +99,6 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
 
   const categoryKind = kind === 'income' ? 'income' : 'expense'
   const available = categories.filter((c) => c.kind === categoryKind)
-  const frequent = useMemo(
-    () => frequentCategories(data.operations, categories.filter((c) => !CORRECTION_CATEGORIES.includes(c.id)), categoryKind, data.plans),
-    [data.operations, categories, categoryKind, data.plans])
   const [rows, setRows] = useState(() => rowsOf(operation))
   const [step, setStep] = useState<OpenStep | null>(null)
   const [error, setError] = useState('')
@@ -306,7 +300,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
             )}
             {otherSum}
             {lackNote}
-            <SplitRows rows={rows} split={split} categories={categories} frequent={frequent} kind={categoryKind} total={amount}
+            <SplitRows rows={rows} split={split} categories={categories} kind={categoryKind} total={amount}
               currency={entryCurrency} loading={loading} onChange={changeRows} onOpen={setStep} />
           </div>
         )}

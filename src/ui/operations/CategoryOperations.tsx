@@ -1,12 +1,10 @@
 import { useMemo, useState } from 'react'
 import { categoryOperations, type CategorySlice } from '../../domain/history'
 import type { Operation } from '../../domain/types'
-import { formatMonth } from '../shared/dates'
+import { periodName } from '../shared/dates'
 import { shortMoney } from '../shared/shortMoney'
 import { OperationForm, type FormData } from './OperationForm'
 import { newestFirst, OperationDays } from './OperationList'
-
-const periodName = (period: string) => (!period ? 'За всё время' : period.length === 4 ? `За ${period} год` : formatMonth(period))
 
 /** Операции одной категории за период. */
 export function CategoryOperations({ slice, operations, ...data }: FormData & { slice: CategorySlice; operations: Operation[] }) {
@@ -15,13 +13,16 @@ export function CategoryOperations({ slice, operations, ...data }: FormData & { 
   const { list, total } = useMemo(() => {
     const { operations: own, total } = categoryOperations(operations, slice)
     return { list: own.sort(newestFirst), total }
-  }, [operations, slice.kind, slice.period, slice.categoryId])
+  }, [operations, slice.kind, slice.period, slice.categoryId, slice.accounts?.join()])
 
   return (
     <div className="operations-layout account-detail">
       <section className="hero">
         <p className="total">{shortMoney(total, base)}</p>
-        <p>{periodName(slice.period)}</p>
+        <p>
+          {[periodName(slice.period), slice.accounts?.map((id) => accounts.find((a) => a.id === id)?.name).filter(Boolean).join(', ')]
+            .filter(Boolean).join(' · ')}
+        </p>
       </section>
       {list.length > 0
         ? <OperationDays operations={list} accounts={accounts} categories={categories} onOpen={setEditing} />

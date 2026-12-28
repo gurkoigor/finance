@@ -29,18 +29,19 @@ const ICONS: Record<Tab, Icon> = {
 const SLUGS: Record<Tab, string> = {
   Главная: 'home', Операции: 'operations', Счета: 'accounts', Отчёты: 'reports', Настройки: 'settings',
 }
-const sliceToHash = ({ kind, period, categoryId }: CategorySlice) => [kind, period || 'all', categoryId || 'none'].join('/')
+const sliceToHash = ({ kind, period, categoryId, accounts }: CategorySlice) =>
+  [kind, period || 'all', categoryId || 'none', ...(accounts ? [accounts.join(',')] : [])].join('/')
 
-/** Адрес вида #reports/budget, #accounts/<id> или #operations/expense/2026-12/<категория>: раздел и что в нём открыто. */
+/** Адрес вида #reports/budget, #accounts/<id> или #operations/expense/2026-12/<категория>/<счета>: раздел и что в нём открыто. */
 function fromHash(): { tab: Tab; report?: Report; accountId?: string; slice?: CategorySlice } {
-  const [slug, sub, period, categoryId] = location.hash.slice(1).split('/')
+  const [slug, sub, period, categoryId, only] = location.hash.slice(1).split('/')
   const tab = TABS.find((t) => SLUGS[t] === slug) ?? 'Главная'
   return {
     tab,
     report: tab === 'Отчёты' && sub in REPORTS ? (sub as Report) : undefined,
     accountId: tab === 'Счета' && sub ? sub : undefined,
     slice: tab === 'Операции' && categoryId && (sub === 'expense' || sub === 'income')
-      ? { kind: sub, period: period === 'all' ? '' : period, categoryId: categoryId === 'none' ? '' : categoryId }
+      ? { kind: sub, period: period === 'all' ? '' : period, categoryId: categoryId === 'none' ? '' : categoryId, accounts: only ? only.split(',') : null }
       : undefined,
   }
 }
@@ -140,15 +141,15 @@ export function App() {
           )}
           {tab === 'Счета' && (account ? (
             <AccountDetail account={account} accounts={accounts} operations={operations} categories={categories}
-              plans={plans} base={base} rates={rates} manual={manual} />
+              base={base} rates={rates} manual={manual} />
           ) : (
             <AccountsScreen accounts={accounts} operations={operations} base={base} rates={rates} manual={manual}
               onOpen={(id) => open('Счета', id)} />
           ))}
           {tab === 'Операции' && (slice ? (
-            <CategoryOperations slice={slice} operations={operations} plans={plans} accounts={accounts} categories={categories} base={base} rates={rates} />
+            <CategoryOperations slice={slice} operations={operations} accounts={accounts} categories={categories} base={base} rates={rates} />
           ) : (
-            <OperationsScreen operations={operations} plans={plans} accounts={accounts} categories={categories} onAddAccount={() => setTab('Счета')}
+            <OperationsScreen operations={operations} accounts={accounts} categories={categories} onAddAccount={() => setTab('Счета')}
               base={base} rates={rates} onAdd={add} />
           ))}
           {tab === 'Отчёты' && (
@@ -160,7 +161,7 @@ export function App() {
           )}
         </div>
         {adding && (
-          <OperationForm accounts={accounts} operations={operations} plans={plans} categories={categories} base={base} rates={rates}
+          <OperationForm accounts={accounts} operations={operations} categories={categories} base={base} rates={rates}
             lastAccountId={lastAccountId} onDone={() => setAdding(false)} />
         )}
       </main>

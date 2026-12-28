@@ -11,8 +11,6 @@ interface Props {
   rows: SplitRow[]
   split: Split
   categories: Category[]
-  /** Частые категории: одно нажатие вместо экрана выбора. Видны, пока категория не выбрана. */
-  frequent: Category[]
   kind: Category['kind']
   /** Сумма операции: null — ещё не введена. */
   total: number | null
@@ -23,7 +21,7 @@ interface Props {
 }
 
 /** Категория операции, а при разбивке — строка с суммой на каждую категорию. */
-export function SplitRows({ rows, split, categories, frequent, kind, total, currency, loading, onChange, onOpen }: Props) {
+export function SplitRows({ rows, split, categories, kind, total, currency, loading, onChange, onOpen }: Props) {
   const { parts, rest, noRate } = split
   const isSplit = rows.length > 1
   const categoryOf = (row: SplitRow) => categories.find((c) => c.id === row.categoryId && c.kind === kind)
@@ -67,17 +65,6 @@ export function SplitRows({ rows, split, categories, frequent, kind, total, curr
           </div>
         )
       })}
-
-      {!isSplit && !categoryOf(rows[0]) && frequent.length > 0 && (
-        <div className="frequent" role="group" aria-label="Частые категории">
-          {frequent.map((c) => (
-            <button type="button" key={c.id} onClick={() => onChange([{ ...rows[0], categoryId: c.id }])}>
-              <span className="tile" aria-hidden="true"><CategoryIcon name={iconOf(c)} /></span>
-              <span>{c.name}</span>
-            </button>
-          ))}
-        </div>
-      )}
 
       {isSplit && !!total && !loading && (noRate || rest !== 0) && (
         <p className={`balance${noRate || rest < 0 ? ' error' : ''}`} role="status">

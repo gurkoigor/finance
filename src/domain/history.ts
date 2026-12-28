@@ -1,6 +1,7 @@
+import { inPeriod } from './period'
 import { accountBalances, totalBalance, totalsByMonth } from './ledger'
 import { convertWith } from './rates'
-import type { Category, CategoryPlan, Account, Currency, Month, Operation, RateTable } from './types'
+import type { Account, Currency, Month, Operation, RateTable } from './types'
 
 /** count месяцев подряд, последний — last. */
 export function lastMonths(last: Month, count: number): Month[] {
@@ -127,17 +128,20 @@ export function flowHistory(operations: Operation[], months: Month[]) {
 
 export interface CategorySlice {
   kind: 'expense' | 'income'
-  /** Начало даты: месяц «2026-12», год «2026» или пусто для всего времени. */
+  /** Период, см. inPeriod. */
   period: string
   /** Пустая строка — без категории. */
   categoryId: string
+  /** Только эти счета; не задано — все. */
+  accounts?: string[] | null
 }
 
 /** Операции, где есть эта категория, и сколько на неё пришлось: у разбитых считается только её часть. */
-export function categoryOperations(operations: Operation[], { kind, period, categoryId }: CategorySlice) {
+export function categoryOperations(operations: Operation[], { kind, period, categoryId, accounts }: CategorySlice) {
   let total = 0
   const own = operations.filter((o) => {
-    if (!o.parts.length || o.kind !== kind || !o.date.startsWith(period)) return false
+    if (!o.parts.length || o.kind !== kind || !inPeriod(o.date, period)) return false
+    if (accounts && !accounts.includes(o.legs[0].accountId)) return false
     const parts = o.parts.filter((p) => p.categoryId === categoryId)
     total += parts.reduce((sum, p) => sum + p.baseAmount, 0)
     return parts.length > 0
@@ -152,31 +156,6 @@ export function lastUsedAccount(operations: Operation[], accounts: Account[]): s
   for (const o of operations)
     if (o.kind === 'expense' && active.has(o.legs[0].accountId) && (!last || o.createdAt > last.createdAt)) last = o
   return last?.legs[0].accountId
-}
-
-/**
- * Категории для быстрого выбора: сначала с планом в последнем заполненном месяце (крупные вперёд), потом те,
- * что чаще встречаются в последних операциях. Если истории мало, добавляются остальные по порядку.
- */
-export function frequentCategories(
-  operations: Operation[], categories: Category[], kind: Category['kind'], plans: CategoryPlan[] = [], limit = 4,
-): Category[] {
-  const own = new Set(categories.filter((c) => c.kind === kind).map((c) => c.id))
-  const filled = plans.filter((p) => p.amount > 0 && own.has(p.categoryId))
-  const month = filled.reduce((last, p) => (p.month > last ? p.month : last), '')
-  const planned = new Map(filled.filter((p) => p.month === month).map((p) => [p.categoryId, p.amount]))
-  const recent = operations
-    .filter((o) => o.kind === kind && o.parts.some((p) => p.categoryId))
-    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt)
-    .slice(0, 150)
-  const count = new Map<string, number>()
-  for (const o of recent)
-    for (const id of new Set(o.parts.map((p) => p.categoryId))) count.set(id, (count.get(id) ?? 0) + 1)
-  return categories
-    .filter((c) => own.has(c.id))
-    .sort((a, b) => (planned.get(b.id) ?? 0) - (planned.get(a.id) ?? 0)
-      || (count.get(b.id) ?? 0) - (count.get(a.id) ?? 0) || a.order - b.order)
-    .slice(0, limit)
 }
 
 export interface OperationFilter {

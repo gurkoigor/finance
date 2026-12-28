@@ -1,5 +1,6 @@
 import { mayGoNegative } from './accountGroups'
 import { convertAmount } from './money'
+import { inPeriod } from './period'
 import type { Account, Currency, Month, Operation, RateTable } from './types'
 
 /** Возврат: расход, по которому деньги пришли обратно. */
@@ -130,12 +131,11 @@ export function accountTotal(own: Map<Currency, number>, baseCurrency: Currency,
     : { amount: total, currency: baseCurrency, missing, native }
 }
 
-/** Самые крупные категории расходов (или доходов) месяца; всё, что не вошло в limit, — в rest. */
+/** Самые крупные категории расходов (или доходов) периода, см. inPeriod; всё, что не вошло в limit, — в rest. */
 export function topCategories(period: string, operations: Operation[], limit = 4, kind: 'expense' | 'income' = 'expense') {
   const sums = new Map<string, number>()
   for (const op of operations) {
-    // period — начало даты: месяц «2026-12», год «2026» или пусто для всего времени.
-    if (op.kind !== kind || !op.date.startsWith(period)) continue
+    if (op.kind !== kind || !inPeriod(op.date, period)) continue
     for (const part of op.parts) sums.set(part.categoryId, (sums.get(part.categoryId) ?? 0) + part.baseAmount)
   }
   const sorted = [...sums].map(([categoryId, amount]) => ({ categoryId, amount })).sort((a, b) => b.amount - a.amount)

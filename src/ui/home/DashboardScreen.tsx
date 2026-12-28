@@ -3,7 +3,7 @@ import { ClockCounterClockwiseIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { monthTotals } from '../../domain/ledger'
 import type { ManualRates } from '../../domain/rates'
-import type { MonthPlan, Operation } from '../../domain/types'
+import type { CategoryPlan, MonthPlan, Operation } from '../../domain/types'
 import { BalanceCard } from './BalanceCard'
 import { CategoryRings } from './CategoryRings'
 import { EmptyState } from '../shared/EmptyState'
@@ -14,6 +14,7 @@ import { newestFirst, OperationList } from '../operations/OperationList'
 
 interface Props extends FormData {
   operations: Operation[]
+  plans: CategoryPlan[]
   months: MonthPlan[]
   manual: ManualRates
   onAddAccount: () => void
@@ -21,9 +22,9 @@ interface Props extends FormData {
   onOpenBreakdown: () => void
 }
 
-export function DashboardScreen({ operations, months, manual, onAddAccount, onOpenBudgets, onOpenBreakdown, ...data }: Props) {
+export function DashboardScreen({ operations, plans, months, manual, onAddAccount, onOpenBudgets, onOpenBreakdown, ...data }: Props) {
   const [editing, setEditing] = useState<Operation | null>(null)
-  const { accounts, categories, plans, base, rates } = data
+  const { accounts, categories, base, rates } = data
 
   const active = accounts.filter((a) => !a.archived)
   if (!active.length)

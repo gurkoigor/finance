@@ -25,6 +25,16 @@ const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', '�
 
 export const formatMonth = (month: string) => `${MONTHS[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`
 
+/** Период разбивки словами: «Декабрь 2026», «IV квартал 2026», «2026 год», «01.12.2026 – 15.12.2026». */
+export function periodName(period: string): string {
+  if (!period) return 'Всё время'
+  if (period.includes('..')) return period.split('..').map(formatDate).join(' – ')
+  if (period.includes('Q')) return `${QUARTERS[Number(period.at(-1)) - 1]} квартал ${period.slice(0, 4)}`
+  return period.length === 4 ? `${period} год` : formatMonth(period)
+}
+
+export const QUARTERS = ['I', 'II', 'III', 'IV']
+
 /** «Сегодня», «Вчера», «12 декабря»; год — только если не нынешний. */
 export function dayTitle(iso: string): string {
   const now = today()

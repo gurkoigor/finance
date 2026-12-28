@@ -1,11 +1,13 @@
 import { CaretRightIcon, XIcon } from '@phosphor-icons/react'
 import { useState, type FormEvent } from 'react'
-import { deleteAccount, newId, saveAccount } from '../../db/actions'
+import { archiveAccount, deleteAccount, newId, saveAccount } from '../../db/actions'
 import { db } from '../../db/db'
 import { amountToInput, parseAmount } from '../../domain/money'
 import { groupOf } from '../../domain/accountGroups'
-import type { Account, AccountGroup } from '../../domain/types'
+import { accountBalances } from '../../domain/ledger'
+import type { Account, AccountGroup, Operation } from '../../domain/types'
 import { COMMON_CURRENCIES } from '../shared/currencies'
+import { shortMoney } from '../shared/shortMoney'
 import { useBackClose } from '../shared/useBackClose'
 import { GroupIcon, GroupPicker, GROUPS } from './groups'
 
@@ -13,6 +15,8 @@ const toInput = (amount: number, currency: string) => (amount ? amountToInput(am
 
 interface Props {
   account?: Account
+  /** Операции — для готового счёта: по ним видно остаток и можно ли удалить. */
+  operations?: Operation[]
   order: number
   defaultCurrency: string
   onDone: () => void
@@ -29,7 +33,7 @@ export function AccountForm(props: Props) {
     : <GroupPicker onPick={setGroup} onClose={props.onDone} />
 }
 
-function AccountFields({ account, order, defaultCurrency, onDone, initialGroup }: Props & { initialGroup: AccountGroup }) {
+function AccountFields({ account, operations = [], order, defaultCurrency, onDone, initialGroup }: Props & { initialGroup: AccountGroup }) {
   useBackClose(onDone)
   const [name, setName] = useState(account?.name ?? '')
   const [group, setGroup] = useState(initialGroup)
@@ -83,18 +87,22 @@ function AccountFields({ account, order, defaultCurrency, onDone, initialGroup }
       if (amount === null) return setError(`Неверный остаток ${row.currency}`)
       opening[row.currency] = owe && amount ? -amount : amount
     }
-    void run(() =>
-      saveAccount(db, {
-        id: account?.id ?? newId(),
-        name,
-        currencies: rows.map((r) => r.currency),
-        opening,
-        order: account?.order ?? order,
-        archived,
-        group,
-        ...(credit && group === 'bank' ? { credit } : {}),
-      }),
-    )
+    const next: Account = {
+      id: account?.id ?? newId(),
+      name,
+      currencies: rows.map((r) => r.currency),
+      opening,
+      order: account?.order ?? order,
+      archived,
+      group,
+      ...(credit && group === 'bank' ? { credit } : {}),
+    }
+    if (!archived || account?.archived) return void run(() => saveAccount(db, next))
+    const left = [...accountBalances([next], operations).get(next.id)!].filter(([, amount]) => amount)
+      .map(([currency, amount]) => shortMoney(amount, currency)).join(', ')
+    if (left && !confirm(`На счёте осталось ${left}. Если эти деньги у вас, сначала переведите их на другой счёт. `
+      + 'Если их уже не достать, остаток спишется: из баланса он пропадёт, но в расходы не попадёт. Убрать в архив?')) return
+    void run(() => archiveAccount(db, next))
   }
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -165,10 +173,14 @@ function AccountFields({ account, order, defaultCurrency, onDone, initialGroup }
             <button type="button" onClick={() => save(!account.archived)}>
               {account.archived ? 'Вернуть из архива' : 'В архив'}
             </button>
-            <button type="button" className="danger"
-              onClick={() => confirm(`Удалить счёт «${account.name}»?`) && void run(() => deleteAccount(db, account.id))}>
-              Удалить
-            </button>
+            {operations.some((o) => o.legs.some((l) => l.accountId === account.id)) ? (
+              !account.archived && <p className="muted">Закрыли счёт — уберите его в архив: операции и отчёты сохранятся.</p>
+            ) : (
+              <button type="button" className="danger"
+                onClick={() => confirm(`Удалить счёт «${account.name}»?`) && void run(() => deleteAccount(db, account.id))}>
+                Удалить
+              </button>
+            )}
           </>
         )}
       </div>
