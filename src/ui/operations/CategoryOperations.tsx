@@ -13,14 +13,14 @@ export function CategoryOperations({ slice, operations, ...data }: FormData & { 
   const { list, total } = useMemo(() => {
     const { operations: own, total } = categoryOperations(operations, slice)
     return { list: own.sort(newestFirst), total }
-  }, [operations, slice.kind, slice.period, slice.categoryId, slice.accounts?.join()])
+  }, [operations, slice.kind, slice.period, slice.categoryId, slice.also?.join(), slice.accounts?.join()])
 
   return (
     <div className="operations-layout account-detail">
       <section className="hero">
         <p className="total">{shortMoney(total, base)}</p>
         <p>
-          {[periodName(slice.period), slice.accounts?.map((id) => accounts.find((a) => a.id === id)?.name).filter(Boolean).join(', ')]
+          {[periodName(slice.period), slice.also?.length && 'вместе с категориями без плана', slice.accounts?.map((id) => accounts.find((a) => a.id === id)?.name).filter(Boolean).join(', ')]
             .filter(Boolean).join(' · ')}
         </p>
       </section>

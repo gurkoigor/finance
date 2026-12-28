@@ -56,7 +56,7 @@ main .month-switch button { display: grid; place-items: center; width: 40px; min
 /* Отметка сегодняшнего дня: сколько было бы потрачено при равномерных тратах. */
 .track b { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text); }
 .summary .legend .of { font-size: 0.8125rem; font-weight: 400; }
-h2.group-title, .head.group-title h2 { font-size: 1.25rem; }
+h2.group-title { font-size: 1.25rem; }
 .group-title { margin: 8px 4px -6px; }
 .budget-list { padding: 0 16px; }
 .card .budget-list li, .card.budget-list li { display: block; min-height: 0; padding: 0; }

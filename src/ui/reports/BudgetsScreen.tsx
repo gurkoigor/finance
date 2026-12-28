@@ -1,10 +1,11 @@
 import { InfinityIcon } from '@phosphor-icons/react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { copyPlan, previousPlanMonth } from '../../db/actions'
 import { db } from '../../db/db'
-import { activeRows, categoryRows, monthForecast, monthIncome, plannedSum, savingsHistory } from '../../domain/budget'
-import type { Category, CategoryPlan, MonthPlan, Operation } from '../../domain/types'
+import { activeRows, categoryRows, monthForecast, monthIncome, plannedSum } from '../../domain/budget'
+import type { CategorySlice } from '../../domain/history'
+import type { Category, CategoryPlan, Month, MonthPlan, Operation } from '../../domain/types'
 import { BudgetForm } from './BudgetForm'
 import { BudgetRow } from './BudgetRow'
 import { CategoryIcon, iconOf, REST } from '../shared/CategoryIcon'
@@ -18,12 +19,17 @@ interface Props {
   operations: Operation[]
   categories: Category[]
   base: string
+  onOpenCategory: (slice: CategorySlice) => void
 }
 
+/** Месяц хранится в записи истории: «Назад» из операций возвращает к нему же. */
+const savedMonth = () => (history.state as { budgetMonth?: Month } | null)?.budgetMonth
+
 /** Один бюджет на месяц: сводка, затем категории расходов и доходов строками. */
-export function BudgetsScreen({ plans, months, operations, categories, base }: Props) {
+export function BudgetsScreen({ plans, months, operations, categories, base, onOpenCategory }: Props) {
   const currentMonth = thisMonth()
-  const [month, setMonth] = useState(currentMonth)
+  const [month, setMonth] = useState(() => savedMonth() ?? currentMonth)
+  useEffect(() => history.replaceState({ ...history.state, budgetMonth: month }, ''), [month])
   const [editing, setEditing] = useState(false)
   const plan = months.find((m) => m.month === month)
   const rows = categoryRows(month, operations, categories, plans)
@@ -39,8 +45,6 @@ export function BudgetsScreen({ plans, months, operations, categories, base }: P
   const empty = !plan && !forecast.planned && !incomePlanned
   const previous = useLiveQuery(() => previousPlanMonth(db, month), [month])
   const money = (amount: number) => shortMoney(amount, base)
-  const history = savingsHistory(currentMonth, operations)
-  const saved = history.reduce((sum, h) => sum + h.savings, 0)
 
   const { limit, actualExpense: spent, actualIncome: income, totalIncome } = forecast
   const left = limit - spent
@@ -55,7 +59,10 @@ export function BudgetsScreen({ plans, months, operations, categories, base }: P
     .filter((r) => r.planned || r.spent)
     .sort((a, b) => (b.planned ? b.spent / b.planned : -1) - (a.planned ? a.spent / a.planned : -1))
   const planned = expenses.filter((r) => r.planned)
-  const open = () => setEditing(true)
+  // «Прочее» — всё, что потрачено вне плана, в том числе в категориях без него.
+  const unplanned = expenses.filter((r) => !r.planned && r.categoryId).map((r) => r.categoryId)
+  const show = (kind: CategorySlice['kind'], categoryId: string, also?: string[]) =>
+    onOpenCategory({ kind, period: month, categoryId, also })
 
   return (
     <>
@@ -64,7 +71,7 @@ export function BudgetsScreen({ plans, months, operations, categories, base }: P
       <section className={`card widget summary ${tone}`}>
         <div className="head">
           <p className="muted">{!limit ? 'Потрачено, план не задан' : left < 0 ? 'Сверх плана' : 'Осталось потратить'}</p>
-          <button className="quiet" onClick={open}>{empty ? 'Задать план' : 'Изменить'}</button>
+          <button className="quiet" onClick={() => setEditing(true)}>{empty ? 'Задать план' : 'Изменить'}</button>
         </div>
         <p className="chart-value">{money(limit ? Math.abs(left) : spent)}</p>
         {limit > 0 && (
@@ -105,11 +112,12 @@ export function BudgetsScreen({ plans, months, operations, categories, base }: P
           <ul className="card budget-list">
             {planned.map((r) => (
               <BudgetRow key={r.categoryId} name={find(r.categoryId)?.name ?? REST} base={base}
-                icon={<CategoryIcon name={iconOf(find(r.categoryId))} />} actual={r.spent} planned={r.planned} onClick={open} />
+                icon={<CategoryIcon name={iconOf(find(r.categoryId))} />} actual={r.spent} planned={r.planned}
+                onClick={() => show('expense', r.categoryId)} />
             ))}
             {(forecast.rest.planned > 0 || forecast.rest.spent > 0) && (
               <BudgetRow name={REST} icon={<InfinityIcon className="glyph" weight="bold" />} base={base}
-                actual={forecast.rest.spent} planned={forecast.rest.planned} onClick={open} />
+                actual={forecast.rest.spent} planned={forecast.rest.planned} onClick={() => show('expense', '', unplanned)} />
             )}
           </ul>
         </>
@@ -121,24 +129,8 @@ export function BudgetsScreen({ plans, months, operations, categories, base }: P
           <ul className="card budget-list">
             {shownIncome.map((id) => (
               <BudgetRow key={id} name={find(id)?.name ?? REST} base={base} income
-                icon={<CategoryIcon name={iconOf(find(id))} />} actual={received.get(id) ?? 0} planned={plannedFor(id)} onClick={open} />
-            ))}
-          </ul>
-        </>
-      )}
-
-      {history.length > 0 && (
-        <>
-          <div className="head group-title">
-            <h2>Прибыль за прошлые месяцы</h2>
-            <strong className={saved < 0 ? 'error' : 'plus'}>{money(saved)}</strong>
-          </div>
-          <ul className="card history">
-            {history.map((h) => (
-              <li key={h.month}>
-                <span>{formatMonth(h.month)}</span>
-                <strong className={h.savings < 0 ? 'error' : undefined}>{money(h.savings)}</strong>
-              </li>
+                icon={<CategoryIcon name={iconOf(find(id))} />} actual={received.get(id) ?? 0} planned={plannedFor(id)}
+                onClick={() => show('income', id)} />
             ))}
           </ul>
         </>

@@ -1,4 +1,4 @@
-import { monthTotals, totalsByMonth } from './ledger'
+import { monthTotals } from './ledger'
 import type { Category, CategoryPlan, Month, MonthPlan, Operation } from './types'
 
 /** Сумма месяца по категориям в основной валюте; пустой ключ — без категории. */
@@ -80,12 +80,4 @@ export function monthForecast(input: {
     actualExpense: actual.expense,
     past,
   }
-}
-
-/** Накопления по прошедшим месяцам, где были доходы или расходы; новые сверху. */
-export function savingsHistory(currentMonth: Month, operations: Operation[]) {
-  return [...totalsByMonth(operations)]
-    .filter(([month]) => month < currentMonth)
-    .sort(([a], [b]) => b.localeCompare(a))
-    .map(([month, { income, expense }]) => ({ month, savings: income - expense }))
 }

@@ -132,17 +132,20 @@ export interface CategorySlice {
   period: string
   /** Пустая строка — без категории. */
   categoryId: string
+  /** Категории, которые считаются вместе с этой: «Прочее» в бюджете — всё, у чего нет плана. */
+  also?: string[]
   /** Только эти счета; не задано — все. */
   accounts?: string[] | null
 }
 
 /** Операции, где есть эта категория, и сколько на неё пришлось: у разбитых считается только её часть. */
-export function categoryOperations(operations: Operation[], { kind, period, categoryId, accounts }: CategorySlice) {
+export function categoryOperations(operations: Operation[], { kind, period, categoryId, also = [], accounts }: CategorySlice) {
+  const wanted = new Set([categoryId, ...also])
   let total = 0
   const own = operations.filter((o) => {
     if (!o.parts.length || o.kind !== kind || !inPeriod(o.date, period)) return false
     if (accounts && !accounts.includes(o.legs[0].accountId)) return false
-    const parts = o.parts.filter((p) => p.categoryId === categoryId)
+    const parts = o.parts.filter((p) => wanted.has(p.categoryId))
     total += parts.reduce((sum, p) => sum + p.baseAmount, 0)
     return parts.length > 0
   })

@@ -29,3 +29,10 @@ it('подставляет счёт последней траты, но не а�
   expect(lastUsedAccount(operations, accounts)).toBe('b')
   expect(lastUsedAccount([], accounts)).toBeUndefined()
 })
+
+it('«Прочее» бюджета считает вместе и категории без плана', () => {
+  const both = categoryOperations(operations, { kind: 'expense', period: '', categoryId: '', also: ['food'] })
+  const one = (categoryId: string) => categoryOperations(operations, { kind: 'expense', period: '', categoryId })
+  expect(both.total).toBe(one('').total + one('food').total)
+  expect(new Set(both.operations.map((o) => o.id))).toEqual(new Set([...one('').operations, ...one('food').operations].map((o) => o.id)))
+})

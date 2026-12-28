@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import { copyPlan, previousPlanMonth, saveMonthBudget, setCategoryPlan, setMonthAmount } from '../src/db/actions'
 import { FinanceDb } from '../src/db/db'
-import { activeRows, categoryRows, monthForecast, savingsHistory } from '../src/domain/budget'
+import { activeRows, categoryRows, monthForecast } from '../src/domain/budget'
 import type { Category, Operation } from '../src/domain/types'
 
 const categories: Category[] = [
@@ -42,10 +42,6 @@ describe('бюджет месяца', () => {
   it('без общих сумм берутся суммы по категориям', () => {
     expect(monthForecast({ ...base, plan: undefined, incomePlanned: 600 }))
       .toMatchObject({ totalIncome: 600, limit: 500, unallocated: 0, rest: { planned: 0, spent: 50 } })
-  })
-  it('прибыль прошедших месяцев — по факту', () => {
-    expect(savingsHistory('2027-01', operations)).toEqual([{ month: '2026-12', savings: 250 }])
-    expect(savingsHistory('2026-12', operations)).toEqual([])
   })
 })
 

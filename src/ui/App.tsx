@@ -28,19 +28,20 @@ const ICONS: Record<Tab, Icon> = {
 const SLUGS: Record<Tab, string> = {
   Главная: 'home', Операции: 'operations', Счета: 'accounts', Отчёты: 'reports', Настройки: 'settings',
 }
-const sliceToHash = ({ kind, period, categoryId, accounts }: CategorySlice) =>
-  [kind, period || 'all', categoryId || 'none', ...(accounts ? [accounts.join(',')] : [])].join('/')
+const sliceToHash = ({ kind, period, categoryId, also = [], accounts }: CategorySlice) =>
+  [kind, period || 'all', [categoryId || 'none', ...also].join(','), ...(accounts ? [accounts.join(',')] : [])].join('/')
 
 /** Адрес вида #reports/budget, #accounts/<id> или #operations/expense/2026-12/<категория>/<счета>: раздел и что в нём открыто. */
 function fromHash(): { tab: Tab; report?: Report; accountId?: string; slice?: CategorySlice } {
-  const [slug, sub, period, categoryId, only] = location.hash.slice(1).split('/')
+  const [slug, sub, period, picked, only] = location.hash.slice(1).split('/')
+  const [categoryId, ...also] = (picked ?? '').split(',')
   const tab = TABS.find((t) => SLUGS[t] === slug) ?? 'Главная'
   return {
     tab,
     report: tab === 'Отчёты' && sub in REPORTS ? (sub as Report) : undefined,
     accountId: tab === 'Счета' && sub ? sub : undefined,
     slice: tab === 'Операции' && categoryId && (sub === 'expense' || sub === 'income')
-      ? { kind: sub, period: period === 'all' ? '' : period, categoryId: categoryId === 'none' ? '' : categoryId, accounts: only ? only.split(',') : null }
+      ? { kind: sub, period: period === 'all' ? '' : period, categoryId: categoryId === 'none' ? '' : categoryId, also, accounts: only ? only.split(',') : null }
       : undefined,
   }
 }
