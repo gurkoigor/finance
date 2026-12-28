@@ -267,7 +267,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
         const mark = goalMark(goal, leg, part)
         const has = inGoal(goal, leg)
         if (!later && leg.amount < 0 && has !== null && part > has)
-          throw new Error(`В цели «${goal.name}» только ${formatAmount(has, leg.currency)}`)
+          throw new Error(`В цели «${goal.name}» только ${shortMoney(has, leg.currency)}`)
         const extra = leg === outgoing ? auto?.taken.find((t) => t.goal.id === goal.id)?.extra ?? 0 : 0
         const here = Math.max(0, Math.min(extra, room))
         room -= here
@@ -309,8 +309,8 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
     <p className="balance" role="status">
       <WarningCircleIcon className="glyph" weight="fill" aria-hidden="true" />
       <span>
-        {lack.available > 0 ? `На счёте только ${formatAmount(lack.available, from.currency)}` : 'На счёте нет денег'}
-        <small>После списания будет {formatAmount(lack.after, from.currency)}</small>
+        {lack.available > 0 ? `На счёте только ${shortMoney(lack.available, from.currency)}` : 'На счёте нет денег'}
+        <small>После списания будет {shortMoney(lack.after, from.currency)}</small>
       </span>
     </p>
   )

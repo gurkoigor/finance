@@ -78,6 +78,9 @@ main .hero.featured > p:not(.total) { color: rgb(255 255 255 / 0.78); }
 main .hero.featured .title { font-size: 0.875rem; font-weight: 600; }
 main .hero.featured .title .glyph { display: block; color: #fff; }
 main .hero.featured .total { margin-top: 6px; color: #fff; font-size: clamp(2.15rem, 9vw, 2.8rem); letter-spacing: -0.045em; line-height: 1.08; }
+main .hero:has(> .hide-sums) { position: relative; }
+main .hero > .hide-sums { position: absolute; z-index: 1; top: -8px; right: -6px; width: 44px; height: 44px; min-height: 0; padding: 0; display: grid; place-items: center; border: 0; background: none; color: var(--muted); }
+main .hero.featured > .hide-sums { top: 6px; right: 6px; color: #fff; }
 .month-card .figure strong { font-size: clamp(1.5rem, 7vw, 2rem); }
 .widget { box-shadow: 0 3px 14px light-dark(rgb(24 35 55 / 0.045), rgb(0 0 0 / 0.15)); }
 .recent { padding: 16px; }

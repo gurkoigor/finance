@@ -3,6 +3,7 @@ import { activeRows, type CategoryRow } from '../../domain/budget'
 import type { Category } from '../../domain/types'
 import { decimalsOf } from '../../domain/money'
 import { REST } from '../shared/CategoryIcon'
+import { sumsHidden } from '../shared/hiddenSums'
 import { shortMoney } from '../shared/shortMoney'
 
 interface Props {
@@ -28,8 +29,9 @@ export function CategoryRings({ rows, rest, categories, base, onOpen }: Props) {
     const share = planned ? Math.min(1, spent / planned) : 0
     const amount = shortMoney(planned ? Math.abs(planned - spent) : spent, base)
     const note = !planned ? 'потрачено' : spent > planned ? 'сверх' : 'осталось'
-    const [inside, unit] = inRing(planned ? planned - spent : spent, base)
-    const done = planned > 0 && inside === '0'
+    const [left, scale] = inRing(planned ? planned - spent : spent, base)
+    const done = planned > 0 && left === '0'
+    const [inside, unit] = !sumsHidden() ? [left, scale] : ['∗∗∗∗']
     const tone = !planned ? 'none' : done ? 'good' : spent > planned ? 'bad' : share >= 0.8 ? 'warn' : 'good'
     return (
       <li key={key}>

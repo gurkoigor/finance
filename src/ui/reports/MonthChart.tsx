@@ -3,6 +3,7 @@ import { scaleMarks } from '../../domain/history'
 import { decimalsOf } from '../../domain/money'
 import type { Month } from '../../domain/types'
 import { formatMonth } from '../shared/dates'
+import { sumsHidden } from '../shared/hiddenSums'
 import { shortMoney } from '../shared/shortMoney'
 
 export interface Series {
@@ -28,7 +29,7 @@ const shortMonth = (month: Month) =>
 
 /** «90 тыс.» — для шкалы, где важен порядок, а не точность. */
 const shortScale = (amount: number, currency: string) =>
-  (amount / 10 ** decimalsOf(currency)).toLocaleString('ru-RU', { notation: 'compact', maximumFractionDigits: 1 })
+  (sumsHidden() ? '∗∗∗∗' : (amount / 10 ** decimalsOf(currency)).toLocaleString('ru-RU', { notation: 'compact', maximumFractionDigits: 1 }))
 
 /** Столбики по месяцам от нулевой линии; нажатие на месяц показывает его цифры. */
 export function MonthChart({ months, series, base, selected, onSelect, names, tall }: Props) {

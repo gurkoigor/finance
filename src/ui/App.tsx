@@ -17,6 +17,7 @@ import { CategoryOperations } from './operations/CategoryOperations'
 import { OperationsScreen } from './operations/OperationsScreen'
 import { SettingsScreen } from './settings/SettingsScreen'
 import { REST } from './shared/CategoryIcon'
+import { useSumsHidden } from './shared/hiddenSums'
 
 const TABS = ['Главная', 'Операции', 'Счета', 'Отчёты', 'Настройки'] as const
 type Tab = (typeof TABS)[number]
@@ -104,6 +105,7 @@ export function App() {
   }, [gone])
 
   const attention = useSync(data)
+  const sumsHidden = useSumsHidden()
   const [adding, setAdding] = useState(false)
 
   const split = useMemo(() => data && splitPlanned(linkFees(data.operations, data.accounts), day), [data, day])
@@ -134,7 +136,8 @@ export function App() {
         {attention && tab !== 'Настройки' && (
           <button className="sync-banner" onClick={() => setTab('Настройки')}>{attention}</button>
         )}
-        <div className="screen" key={`${tab}/${report ?? account?.id ?? (slice && sliceToHash(slice))}`}>
+        {/* Скрытие сумм в ключе: списки, которые помнят прошлый вид, рисуются заново. */}
+        <div className="screen" key={`${sumsHidden}/${tab}/${report ?? account?.id ?? (slice && sliceToHash(slice))}`}>
           {tab === 'Главная' && (
             <DashboardScreen accounts={accounts} operations={operations} categories={categories}
               plans={plans} months={months} base={base} rates={rates} onAddAccount={() => setTab('Счета')}
