@@ -88,6 +88,19 @@ const COUNT_WORDS: Record<Intl.LDMLPluralRule, string> = {
   zero: 'операций', one: 'операция', two: 'операции', few: 'операции', many: 'операций', other: 'операций',
 }
 
+/** Операции с будущей датой: видны, но пока нигде не посчитаны. */
+export function PlannedOperations({ operations, ...list }: Omit<Props, 'withDate'>) {
+  if (!operations.length) return null
+  return (
+    <section className="planned">
+      <h2 className="day">
+        <span className="day-label">Ждут своей даты<small>Пока не учтены в балансе и отчётах</small></span>
+      </h2>
+      <OperationList operations={operations} {...list} withDate />
+    </section>
+  )
+}
+
 /** Сколько дней показываем сразу и добавляем при прокрутке. */
 const PAGE = 30
 

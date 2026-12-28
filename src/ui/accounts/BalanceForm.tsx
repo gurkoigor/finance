@@ -6,14 +6,16 @@ import { groupOf, isMoney, mayGoNegative } from '../../domain/accountGroups'
 import { accountBalances } from '../../domain/ledger'
 import { amountToInput, parseAmount } from '../../domain/money'
 import type { Account, Operation, RateTable } from '../../domain/types'
-import { formatDate } from '../shared/dates'
+import { dayTitle, formatDate } from '../shared/dates'
 import { shortMoney } from '../shared/shortMoney'
 import { useBackClose } from '../shared/useBackClose'
 
 /** Сколько на счёте на самом деле. Что станет с разницей — см. fixBalance. */
-export function BalanceForm({ account, operations, base, rates, onDone }: {
+export function BalanceForm({ account, operations, planned, base, rates, onDone }: {
   account: Account
   operations: Operation[]
+  /** Операции счёта с будущей датой: их деньги могли уже прийти. */
+  planned: Operation[]
   base: string
   rates?: RateTable
   onDone: () => void
@@ -73,6 +75,12 @@ export function BalanceForm({ account, operations, base, rates, onDone }: {
             </div>
           )
         })}
+        {planned.length > 0 && (
+          <p className="error">
+            Есть операции, которые ещё не учтены: {planned.map((o) => `${dayTitle(o.date)} ${o.legs.filter((l) => l.accountId === account.id)
+              .map((l) => `${l.amount > 0 ? '+' : ''}${shortMoney(l.amount, l.currency)}`).join(', ')}`).join('; ')}. Не вносите их сюда, иначе посчитаются дважды.
+          </p>
+        )}
         <p className="muted">
           {isMoney(account) ? 'Разница попадёт в расходы, в «Прочее». Категорию можно выбрать потом. Забытый доход лучше записать через «+».'
             : property ? 'Изменится только капитал. Доходы, расходы и цели останутся прежними.' : 'Разница не попадёт в доходы и расходы.'}

@@ -3,7 +3,7 @@ import { filterOperations, flowTotals, type OperationFilter } from '../../domain
 import type { Operation } from '../../domain/types'
 import { formatMonth, thisMonth } from '../shared/dates'
 import { OperationForm, type FormData } from './OperationForm'
-import { newestFirst, OperationDays } from './OperationList'
+import { newestFirst, OperationDays, PlannedOperations } from './OperationList'
 import { shortMoney } from '../shared/shortMoney'
 import { EmptyState } from '../shared/EmptyState'
 import { ArrowsLeftRightIcon } from '@phosphor-icons/react'
@@ -14,7 +14,7 @@ const KINDS: [OperationFilter['kind'], string][] = [
 ]
 const ALL: OperationFilter = { kind: 'all', accountId: '', month: '' }
 
-export function OperationsScreen({ operations, onAddAccount, onAdd, ...data }: FormData & {
+export function OperationsScreen({ operations, planned = [], onAddAccount, onAdd, ...data }: FormData & {
   operations: Operation[]
   onAddAccount: () => void
   onAdd: () => void
@@ -27,14 +27,16 @@ export function OperationsScreen({ operations, onAddAccount, onAdd, ...data }: F
   const needle = query.trim().toLowerCase()
   const ordered = useMemo(() => [...operations].sort(newestFirst), [operations])
   const months = useMemo(() => [...new Set([thisMonth(), ...ordered.map((o) => o.date.slice(0, 7))])].sort().reverse(), [ordered])
-  const sorted = useMemo(() => {
-    const list = filterOperations(ordered, filter)
-    if (!needle) return list
+  const [sorted, waiting] = useMemo(() => {
+    // Будущие видны вместе с нынешним месяцем, в прошлых им не место.
+    const found = [filterOperations(ordered, filter),
+      filter.month && filter.month !== thisMonth() ? [] : filterOperations(planned, { ...filter, month: '' })]
+    if (!needle) return found
     const names = new Map([...accounts, ...categories].map((x) => [x.id, x.name]))
-    return list.filter((o) => [
+    return found.map((list) => list.filter((o) => [
       o.note, ...o.legs.map((l) => names.get(l.accountId) ?? ''), ...o.parts.map((p) => names.get(p.categoryId) ?? REST),
-    ].join(' ').toLowerCase().includes(needle))
-  }, [ordered, filter, needle, accounts, categories])
+    ].join(' ').toLowerCase().includes(needle)))
+  }, [ordered, planned, filter, needle, accounts, categories])
   const totals = useMemo(() => flowTotals(sorted), [sorted])
 
   if (!accounts.some((a) => !a.archived))
@@ -77,7 +79,8 @@ export function OperationsScreen({ operations, onAddAccount, onAdd, ...data }: F
         </dl>
       )}
 
-      {!sorted.length && (operations.length ? (
+      <PlannedOperations operations={waiting} accounts={accounts} categories={categories} onOpen={setEditing} />
+      {!sorted.length && !waiting.length && (operations.length ? (
         <section className="empty-results">
           <p>{filter.month ? `${formatMonth(filter.month)}: ничего не найдено.` : 'По этим условиям операций нет.'}</p>
           {filter.month
@@ -90,7 +93,7 @@ export function OperationsScreen({ operations, onAddAccount, onAdd, ...data }: F
           action="Добавить операцию" icon={<ArrowsLeftRightIcon weight="duotone" />} onAction={onAdd} />
       ))}
       <OperationDays operations={sorted} accounts={accounts} categories={categories} base={base} onOpen={setEditing} />
-      {editing && <OperationForm {...data} operations={operations} operation={editing} onDone={() => setEditing(null)} />}
+      {editing && <OperationForm {...data} operations={operations} planned={planned} operation={editing} onDone={() => setEditing(null)} />}
     </div>
   )
 }

@@ -6,7 +6,7 @@ import { today } from './dates'
 
 /**
  * Курсы для даты операции. Сегодняшние — те же, что в общем балансе;
- * прошлые загружаются, а без сети берутся текущие с пометкой approx.
+ * прошлые загружаются, а без сети берутся текущие с пометкой approx. Для будущей даты курс тоже примерный.
  */
 export function useDateRates(date: string, needed: string[], current?: RateTable) {
   const past = date < today()
@@ -24,7 +24,7 @@ export function useDateRates(date: string, needed: string[], current?: RateTable
     }
   }, [key, past])
 
-  if (!past) return { rates: current, approx: false, loading: false }
+  if (!past) return { rates: current, approx: date > today(), loading: false }
   if (loaded?.key !== key) return { rates: undefined, approx: false, loading: true }
   return { rates: loaded.table ?? current, approx: !loaded.table, loading: false }
 }

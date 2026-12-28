@@ -1,6 +1,7 @@
 import { isMoney } from '../domain/accountGroups'
 import { buildOperation } from '../domain/entry'
 import { keepSources, sourcesOf } from '../domain/goals'
+import { splitPlanned } from '../domain/history'
 import { accountBalances } from '../domain/ledger'
 import { fetchRates, RATES_BASE } from '../domain/rates'
 import type { Account, Category, Goal, Currency, IsoDate, Month, Operation, RateTable } from '../domain/types'
@@ -9,6 +10,11 @@ import { removeCategory, type FinanceDb } from './db'
 /** randomUUID есть только по HTTPS, а по домашней сети приложение открывается по HTTP. */
 export const newId = (): string =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+
+const todayIso = () => new Date().toLocaleDateString('sv-SE')
+
+/** Операции, которые уже наступили: остаток на сегодня считается по ним. */
+const happened = async (db: FinanceDb) => splitPlanned(await db.operations.toArray(), todayIso())
 
 const usedCurrencies = async (db: FinanceDb, accountId: string): Promise<Set<Currency>> =>
   new Set(
@@ -38,8 +44,11 @@ export async function saveAccount(db: FinanceDb, account: Account): Promise<void
  */
 export async function archiveAccount(db: FinanceDb, account: Account): Promise<void> {
   await db.transaction('rw', db.accounts, db.operations, async () => {
+    const { operations, planned } = await happened(db)
+    if (planned.some((o) => o.legs.some((l) => l.accountId === account.id)))
+      throw new Error('По счёту есть операции с будущей датой — сначала удалите их или перенесите на другой счёт')
     await saveAccount(db, { ...account, archived: true })
-    const own = accountBalances([account], await db.operations.toArray()).get(account.id)!
+    const own = accountBalances([account], operations).get(account.id)!
     for (const [currency, amount] of own)
       if (amount) await db.saveOperation({
         id: newId(), kind: 'fix', date: new Date().toLocaleDateString('sv-SE'), note: 'Остаток при закрытии счёта',
@@ -161,7 +170,7 @@ export async function fixBalance(
   await db.transaction('rw', db.accounts, db.operations, async () => {
     const account = await db.accounts.get(accountId)
     if (!account) throw new Error('Счёт не найден')
-    const own = accountBalances([account], await db.operations.toArray()).get(accountId)!
+    const own = accountBalances([account], (await happened(db)).operations).get(accountId)!
     for (const [currency, value] of Object.entries(actual)) {
       const amount = value - (own.get(currency) ?? 0)
       if (!amount) continue

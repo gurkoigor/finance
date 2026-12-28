@@ -1,4 +1,4 @@
-import { ArrowsDownUpIcon, ArrowsLeftRightIcon, ArrowUUpLeftIcon, CalendarBlankIcon, CoinsIcon, CreditCardIcon, FlagIcon, NotePencilIcon, ReceiptIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
+import { ArrowsDownUpIcon, ArrowsLeftRightIcon, ArrowUUpLeftIcon, CalendarBlankIcon, ClockIcon, CoinsIcon, CreditCardIcon, FlagIcon, NotePencilIcon, ReceiptIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { deleteOperation, newId, saveWithFee } from '../../db/actions'
@@ -13,7 +13,7 @@ import { readSplit, rowsOf, splitParts } from '../../domain/splitDraft'
 import type { Account, Category, Goal, GoalMark, Leg, Operation, RateTable } from '../../domain/types'
 import { AmountField, caretToEnd } from './AmountField'
 import { COMMON_CURRENCIES } from '../shared/currencies'
-import { today } from '../shared/dates'
+import { dayTitle, today } from '../shared/dates'
 import { FixDetail } from '../accounts/BalanceForm'
 import { Keypad } from './Keypad'
 import { Pick } from './Pick'
@@ -29,6 +29,8 @@ type Kind = keyof typeof KINDS
 
 export interface FormData {
   operations: Operation[]
+  /** С будущей датой: в остатках их пока нет. */
+  planned?: Operation[]
   accounts: Account[]
   categories: Category[]
   base: string
@@ -56,7 +58,8 @@ const markKey = (goalId: string, accountId: string) => `${goalId}|${accountId}`
 export function OperationForm(props: Props) {
   const [copying, setCopying] = useState(false)
   // Комиссия открывается вместе со своим переводом.
-  const operation = props.operations.find((o) => o.id === props.operation?.feeOf) ?? props.operation
+  const parent = props.operation?.feeOf
+  const operation = (parent && [...props.operations, ...(props.planned ?? [])].find((o) => o.id === parent)) || props.operation
   if (operation?.kind === 'fix')
     return <FixDetail operation={operation} account={props.accounts.find((a) => a.id === operation.legs[0].accountId)} onDone={props.onDone} />
   return <OperationFields key={String(copying)} {...props} operation={operation} copying={copying} onRepeat={() => setCopying(true)} />
@@ -110,7 +113,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
   const [goalTexts, setGoalTexts] = useState<Record<string, string>>(() =>
     Object.fromEntries((operation?.goals ?? []).map((m) => [markKey(m.goalId, m.accountId), amountToInput(Math.abs(m.amount), m.currency)])))
   const goals = useLiveQuery(() => db.goals.filter((g) => sourcesOf(g).some((s) => s.part)).toArray())
-  const oldFee = data.operations.find((o) => o.feeOf && o.feeOf === operation?.id)
+  const oldFee = [...data.operations, ...(data.planned ?? [])].find((o) => o.feeOf && o.feeOf === operation?.id)
   const [feeText, setFeeText] = useState(oldFee ? amountToInput(-oldFee.legs[0].amount, oldFee.legs[0].currency) : '')
   const [feeCategory, setFeeCategory] = useState(oldFee?.parts[0].categoryId ?? '')
   const [step, setStep] = useState<OpenStep | null>(null)
@@ -206,8 +209,12 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
   }
   const markOf = (goal: Goal, leg: Leg) => parseAmount(goalText(goal, leg).trim() || '0', leg.currency)
 
+  /** До будущей даты остатки ещё изменятся, поэтому о нехватке денег пока судить рано. */
+  const later = date > today()
+
   /** Сколько снимется с целей само, если свободных денег на счёте не хватит. */
   const lackOfFree = (leg: Leg, own: { goal: Goal }[]) => {
+    if (later) return null
     const payer = accounts.find((a) => a.id === leg.accountId)
     if (!payer || !own.length) return null
     const { total, missing } = totalBalance(accountBalances([payer], others), leg.currency, data.rates)
@@ -254,7 +261,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
         if (part === null) throw new Error(`Проверьте сумму для цели «${goal.name}»`)
         const mark = goalMark(goal, leg, part)
         const has = inGoal(goal, leg)
-        if (leg.amount < 0 && has !== null && part > has)
+        if (!later && leg.amount < 0 && has !== null && part > has)
           throw new Error(`В цели «${goal.name}» только ${formatAmount(has, leg.currency)}`)
         const extra = leg === outgoing ? auto?.taken.find((t) => t.goal.id === goal.id)?.extra ?? 0 : 0
         const here = Math.max(0, Math.min(extra, room))
@@ -290,7 +297,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
 
   const debited = kind === 'transfer' || !showOther ? amount : parseAmount(other, otherCurrency)
   const payer = accounts.find((a) => a.id === from.accountId)
-  const lack = kind !== 'income' && !refund && payer && debited && debited > 0
+  const lack = !later && kind !== 'income' && !refund && payer && debited && debited > 0
     ? shortage(payer, data.operations, { currency: from.currency, amount: debited + (fee ?? 0) }, existing?.id) : null
   // Только предупреждаем: доход могли ещё не записать.
   const lackNote = lack && (
@@ -453,9 +460,15 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
 
         <div className="entry-card">
           <Pick icon={<CalendarBlankIcon className="glyph" weight="fill" />} label="Дата">
-            <input className="plain" type="date" required max={today()} value={date}
+            <input className="plain" type="date" required max={`${Number(today().slice(0, 4)) + 1}-12-31`} value={date}
               onChange={(e) => setDate(e.target.value)} />
           </Pick>
+          {later && (
+            <p className="balance" role="status">
+              <ClockIcon className="glyph" weight="fill" aria-hidden="true" />
+              <span>Учтётся {dayTitle(date)}<small>До этого дня в балансе и отчётах её не будет</small></span>
+            </p>
+          )}
           <Pick icon={<NotePencilIcon className="glyph" weight="fill" />} label="Описание">
             <input className="plain" placeholder="Необязательно" value={note} onChange={(e) => setNote(e.target.value)} />
           </Pick>

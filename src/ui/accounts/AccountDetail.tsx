@@ -7,17 +7,18 @@ import { AccountForm } from './AccountForm'
 import { BalanceForm } from './BalanceForm'
 import { formatDate } from '../shared/dates'
 import { OperationForm, type FormData } from '../operations/OperationForm'
-import { newestFirst, OperationDays } from '../operations/OperationList'
+import { newestFirst, OperationDays, PlannedOperations } from '../operations/OperationList'
 import { shortMoney } from '../shared/shortMoney'
 
 /** Страница счёта: сколько на нём всего, из каких валют это складывается и все его операции. */
-export function AccountDetail({ account, operations, ...data }: FormData & {
+export function AccountDetail({ account, operations, planned = [], ...data }: FormData & {
   account: Account
   operations: Operation[]
 }) {
   const [editing, setEditing] = useState<Operation | 'account' | 'balance' | null>(null)
   const { accounts, categories, base, rates } = data
 
+  const waiting = useMemo(() => filterOperations(planned, { kind: 'all', accountId: account.id, month: '' }), [planned, account.id])
   const own = accountBalances([account], operations).get(account.id)!
   const { amount: total, currency, missing, native } = accountTotal(own, base, rates)
   const currencies = [...own.keys()]
@@ -95,13 +96,14 @@ export function AccountDetail({ account, operations, ...data }: FormData & {
         </button>
       )}
 
+      <PlannedOperations operations={waiting} accounts={accounts} categories={categories} within={account.id} onOpen={setEditing} />
       {list.length > 0
         ? <OperationDays operations={list} accounts={accounts} categories={categories} within={account.id} onOpen={setEditing} />
-        : <p className="muted">Операций по этому счёту пока нет.</p>}
+        : !waiting.length && <p className="muted">Операций по этому счёту пока нет.</p>}
 
       {editing === 'account' && <AccountForm account={account} operations={operations} order={account.order} defaultCurrency={base} onDone={() => setEditing(null)} />}
-      {editing === 'balance' && <BalanceForm account={account} operations={operations} base={base} rates={rates} onDone={() => setEditing(null)} />}
-      {editing && editing !== 'account' && editing !== 'balance' && <OperationForm {...data} operations={operations} operation={editing} onDone={() => setEditing(null)} />}
+      {editing === 'balance' && <BalanceForm account={account} operations={operations} planned={waiting} base={base} rates={rates} onDone={() => setEditing(null)} />}
+      {editing && editing !== 'account' && editing !== 'balance' && <OperationForm {...data} operations={operations} planned={planned} operation={editing} onDone={() => setEditing(null)} />}
     </div>
   )
 }

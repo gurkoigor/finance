@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { latestRates, refreshRates } from '../db/actions'
 import { db } from '../db/db'
-import { lastUsedAccount, type CategorySlice } from '../domain/history'
+import { lastUsedAccount, splitPlanned, type CategorySlice } from '../domain/history'
 import { AddButton } from './shared/AddButton'
 import { useFreshDay } from './useFreshDay'
 import { useSync } from './useSync'
@@ -105,9 +105,12 @@ export function App() {
   const attention = useSync(data)
   const [adding, setAdding] = useState(false)
 
+  const known = data?.operations
+  const split = useMemo(() => known && splitPlanned(known, day), [known, day])
   const lastAccountId = useMemo(() => data && lastUsedAccount(data.operations, data.accounts), [data])
-  if (!data) return null
-  const { accounts, operations, categories, plans, months, base, latest: rates } = data
+  if (!data || !split) return null
+  const { operations, planned } = split
+  const { accounts, categories, plans, months, base, latest: rates } = data
   const title = report ? REPORTS[report]
     : slice ? categories.find((c) => c.id === slice.categoryId)?.name ?? REST
     : account?.name
@@ -138,16 +141,16 @@ export function App() {
               onOpenBudgets={() => openReport('budget')} onOpenBreakdown={() => openReport('breakdown')} />
           )}
           {tab === 'Счета' && (account ? (
-            <AccountDetail account={account} accounts={accounts} operations={operations} categories={categories}
+            <AccountDetail account={account} accounts={accounts} operations={operations} planned={planned} categories={categories}
               base={base} rates={rates} />
           ) : (
             <AccountsScreen accounts={accounts} operations={operations} base={base} rates={rates}
               onOpen={(id) => open('Счета', id)} />
           ))}
           {tab === 'Операции' && (slice ? (
-            <CategoryOperations slice={slice} operations={operations} accounts={accounts} categories={categories} base={base} rates={rates} />
+            <CategoryOperations slice={slice} operations={operations} planned={planned} accounts={accounts} categories={categories} base={base} rates={rates} />
           ) : (
-            <OperationsScreen operations={operations} accounts={accounts} categories={categories} onAddAccount={() => setTab('Счета')}
+            <OperationsScreen operations={operations} planned={planned} accounts={accounts} categories={categories} onAddAccount={() => setTab('Счета')}
               base={base} rates={rates} onAdd={add} />
           ))}
           {tab === 'Отчёты' && (
