@@ -117,6 +117,16 @@ export function propertyTotals(account: Account, operations: Operation[], base: 
   return { put: paid.total, expenses, spent, received, sold, result: received - spent }
 }
 
+/** Доходы и расходы имущества по годам, новые сверху. Платежи за него — переводы, их здесь нет. */
+export function propertyYears(accountId: string, operations: Operation[]): (Flow & { year: string })[] {
+  const years = new Map<string, Flow>()
+  for (const [month, { income, expense }] of totalsByMonth(propertyOperations(accountId, operations))) {
+    const sum = years.get(month.slice(0, 4)) ?? { income: 0, expense: 0 }
+    years.set(month.slice(0, 4), { income: sum.income + income, expense: sum.expense + expense })
+  }
+  return [...years].map(([year, flow]) => ({ year, ...flow })).sort((a, b) => b.year.localeCompare(a.year))
+}
+
 /** Прибыль и то, что останется после налога с неё; с убытка налога нет. */
 export function profitOf(value: number, invested: number, tax = 0) {
   const profit = value - invested
