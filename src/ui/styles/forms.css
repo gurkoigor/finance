@@ -65,7 +65,6 @@ main .hero-entry select.currency { min-height: 44px; border-radius: 12px; backgr
 .entry-card { margin: 0 16px; overflow: hidden; border-radius: var(--radius); background: var(--surface); }
 .entry-card > * { position: relative; }
 .entry-card > * + *::before { content: ""; position: absolute; top: 0; left: 66px; right: 0; border-top: 0.5px solid var(--line); }
-.entry-card .extra { padding: 8px 16px 12px 66px; }
 main .entry .pick input.plain { width: 100%; min-width: 0; min-height: 28px; padding: 0; border: 0; border-radius: 0; background: none; font-size: 1.0625rem; font-weight: 600; -webkit-appearance: none; appearance: none; }
 .pick .caret { flex: none; width: 16px; height: 16px; color: var(--muted); }
 .pick input.plain::placeholder { font-weight: 400; }
@@ -89,3 +88,10 @@ main .entry .part button.remove { flex: none; display: grid; place-items: center
 }
 main .entry .entry-actions { display: flex; justify-content: center; gap: 12px; }
 main .entry .entry-actions button { flex: 1; min-height: 46px; }
+/* Выбранная строка подсвечивается целиком, без рамки внутри карточки. */
+main .entry .pick :is(select, input.plain):focus-visible { outline: 0; }
+.entry label.pick:has(:focus-visible) { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.route-pick { overflow: hidden; }
+.part > label.pick { flex: 1; min-width: 0; }
+.entry .part > .by-rate { flex: none; margin-right: 16px; }
+.entry .part > button.by-rate { margin-right: 6px; }

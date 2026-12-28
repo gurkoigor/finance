@@ -1,4 +1,4 @@
-import { ArrowsDownUpIcon, CalendarBlankIcon, CoinsIcon, CreditCardIcon, NotePencilIcon, XIcon } from '@phosphor-icons/react'
+import { ArrowsDownUpIcon, ArrowsLeftRightIcon, CalendarBlankIcon, CoinsIcon, CreditCardIcon, NotePencilIcon, XIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { deleteOperation, newId } from '../../db/actions'
 import { db } from '../../db/db'
@@ -189,29 +189,30 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
     </Pick>
   )
 
+  /** Вторая сумма — такая же строка, как счёт и дата: посчитана по курсу, но её можно поправить. */
   const otherSum = showOther && (
-    <div className="extra">
-      <label>
-        {kind === 'expense' ? 'Списано со счёта' : 'Зачислено'}, {otherCurrency}
-        <input className="big" inputMode="decimal" placeholder={loading ? 'загружаю курс…' : '0'} value={other}
+    <div className="part">
+      <Pick icon={<ArrowsLeftRightIcon className="glyph" weight="bold" />}
+        label={`${kind === 'expense' ? 'Списано со счёта' : 'Зачислено'}, ${otherCurrency}`}>
+        <input className="plain" inputMode="decimal" value={other}
+          placeholder={loading ? 'Загружаю курс…' : suggested === null && amount ? 'Нет курса, введите сумму' : '0'}
           onChange={(e) => setOtherText(e.target.value)} />
-      </label>
-      {converting && (
-        <p className="muted">
-          {manual === null
-            ? suggested === null && amount ? 'Курса нет — введите сумму вручную.'
-              : `Посчитано по курсу${approx ? ' (примерному)' : ''}. Поправьте на фактическую сумму.`
-            : 'Сумма введена вручную.'}
-          {manual !== null && (
-            <button type="button" className="quiet" onClick={() => { setOtherText(null); setSaved(undefined) }}>Посчитать по курсу</button>
-          )}
-        </p>
+      </Pick>
+      {converting && manual === null && suggested !== null && (
+        <small className="muted by-rate">{approx ? 'примерный курс' : 'по курсу'}</small>
+      )}
+      {converting && manual !== null && (
+        <button type="button" className="quiet by-rate" onClick={() => { setOtherText(null); setSaved(undefined) }}>По курсу</button>
       )}
     </div>
   )
 
   return (
     <form className={`entry${keypad ? ' typing' : ''}`} onSubmit={(e) => void submit(e)}
+      onChange={(e) => {
+        // После выбора из списка телефон оставляет на нём рамку.
+        if (e.target instanceof HTMLSelectElement && matchMedia('(pointer: coarse)').matches) e.target.blur()
+      }}
       onFocus={(e) => {
         const target = e.target as Element
         // Валюта суммы меняется на том же шаге, что и сумма.
@@ -232,7 +233,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
         <AmountField ref={amountInput} text={amountText} amount={amount} autoFocus={!operation}
           currency={entryCurrency} currencyLabel="Валюта суммы"
           currencies={kind === 'transfer' ? undefined : [...new Set([...account.currencies, entryCurrency, ...COMMON_CURRENCIES])]}
-          hint={inBase !== null && `≈ ${formatAmount(inBase, base)}`}
+          hint={inBase !== null && !(showOther && otherCurrency === base) && `≈ ${formatAmount(inBase, base)}`}
           onText={changeAmount} onCurrency={(c) => { setSpentIn(c); setDebit(''); setOtherText(null) }}
           onPress={() => setKeypad(true)}
           onEnter={() => { if (!keypad) return false; accept() }} />
