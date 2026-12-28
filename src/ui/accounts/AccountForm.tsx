@@ -149,7 +149,7 @@ function AccountFields({ account, operations = [], order, defaultCurrency, onDon
           </label>
         )}
         {group === 'debt' && (
-          <div className="segmented" role="group" aria-label="Кто должен">
+          <div className="segmented two" role="group" aria-label="Кто должен">
             <button type="button" aria-pressed={!owe} onClick={() => setOwe(false)}>Мне должны</button>
             <button type="button" aria-pressed={owe} onClick={() => setOwe(true)}>Я должен</button>
           </div>

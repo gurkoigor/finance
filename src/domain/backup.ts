@@ -74,6 +74,7 @@ const TABLES: Record<keyof BackupData, [title: string, check: Check]> = {
       entered: optional(shape({ currency: filled, amount: int })),
     })),
     original: optional(shape({ currency: filled, amount: int })),
+    goals: optional(list(shape({ goalId: filled, accountId: filled, currency: filled, amount: int }))),
   })],
   categories: ['категории', shape({
     id: filled, name: filled, order: int, budgetId: optional(text), icon: optional(text),
@@ -84,8 +85,8 @@ const TABLES: Record<keyof BackupData, [title: string, check: Check]> = {
   categoryPlans: ['планы категорий', shape({ categoryId: filled, month, amount: count })],
   months: ['ожидаемый доход', shape({ month, expectedIncome: count, expenseLimit: optional(count) })],
   goals: ['цели', shape({
-    id: filled, name: filled, currency: filled, target: count, saved: count, order: int,
-    deadline: optional(month), accountId: optional(text),
+    id: filled, name: filled, currency: filled, target: count, saved: int, order: int,
+    deadline: optional(month), accountId: optional(text), part: optional(flag),
   })],
   rates: ['курсы', rateTable],
   settings: ['настройки', (v) => isObj(v) && typeof v.key === 'string' && !!SETTINGS[v.key]?.(v.value)],

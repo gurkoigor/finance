@@ -73,6 +73,11 @@ export interface Leg {
   amount: number
 }
 
+/** Сколько из движения по счёту отложено на цель; минус — взято из неё. */
+export interface GoalMark extends Leg {
+  goalId: string
+}
+
 export interface Part {
   /** Пустая строка — без категории. */
   categoryId: string
@@ -97,6 +102,8 @@ export interface Operation {
   legs: Leg[]
   /** Разбивка по категориям и бюджетам; у перевода и исправления пустая. */
   parts: Part[]
+  /** Для целей, которые занимают часть счёта. */
+  goals?: GoalMark[]
   /** Сумма из чека, если покупка была в другой валюте. */
   original?: { currency: Currency; amount: number }
   /** Курс был не на дату операции (например, не было сети). */
@@ -119,8 +126,11 @@ export interface Goal {
   currency: Currency
   /** Месяц, к которому нужно накопить. */
   deadline?: Month
-  /** Прогресс — остаток этого счёта; без него берётся saved. */
+  /** Прогресс — остаток этого счёта, у нескольких целей по очереди; без него берётся saved. */
   accountId?: string
+  /** Цели принадлежит только часть счёта: saved и пометки в операциях (GoalMark). */
+  part?: boolean
+  /** У части счёта — отложено помимо пометок, поэтому бывает и меньше нуля. */
   saved: number
   order: number
 }
