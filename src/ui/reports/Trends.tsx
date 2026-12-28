@@ -87,7 +87,7 @@ export function Trends({ view, accounts, categories, operations, base, rates }: 
             value={accountIds} onChange={setAccountIds} />
         ) : (
           <>
-            <MultiFilter title="Счета" all="Все счета" groups={accountFilter(accounts)} value={accountIds} onChange={setAccountIds} />
+            <MultiFilter title="Счета" all="Все счета" groups={accountFilter(accounts, true)} value={accountIds} onChange={setAccountIds} />
             <MultiFilter title="Категории" all="Все категории" value={categoryIds} onChange={setCategoryIds}
               groups={[{ title: 'Без категории', items: [restFilter] }, categoryFilter(categories, 'expense'), categoryFilter(categories, 'income')]
                 .filter((g) => g.items.length)} />

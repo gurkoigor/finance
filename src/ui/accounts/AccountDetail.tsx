@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { filterOperations } from '../../domain/history'
-import { accountBalances, accountTotal, investedIn, paidBalances, profitOf, propertyOperations, propertyTotals, propertyYears } from '../../domain/ledger'
+import { accountBalances, accountTotal, investedIn, paidBalances, profitOf, propertyOperations, propertyTotals } from '../../domain/ledger'
 import type { Account, Operation } from '../../domain/types'
 import { groupOf, isMoney } from '../../domain/accountGroups'
 import { AccountForm } from './AccountForm'
@@ -27,7 +27,6 @@ export function AccountDetail({ account, operations, planned = [], ...data }: Fo
   const totals = property ? propertyTotals(account, operations, base, rates) : null
   // Только уплаченное и так видно вверху.
   const cost = totals && (totals.expenses || totals.received) ? totals : null
-  const years = property ? propertyYears(account.id, operations) : []
   const put = accountTotal(property ? paidBalances([account], operations).get(account.id)! : investedIn(account, operations), base, rates)
   // Без курса или после закрытия сравнивать нечего.
   const invest = (property || groupOf(account) === 'invest') && !account.archived && !missing.length && !put.missing.length
@@ -81,28 +80,6 @@ export function AccountDetail({ account, operations, planned = [], ...data }: Fo
             </li>
           )}
         </ul>
-      )}
-
-      {/* Один год с одними расходами повторял бы сводку. */}
-      {(years.length > 1 || years.some((y) => y.income !== 0)) && (
-        <section className="years">
-          <h2 className="day"><span className="day-label">По годам<small>Доходы минус расходы, без платежей за покупку</small></span></h2>
-          <ul className="card currencies">
-            {years.map(({ year, income, expense }) => {
-              const net = income - expense
-              return (
-                <li key={year}>
-                  <span>{year}
-                    <small className="muted">
-                      {[income !== 0 && `доходы ${shortMoney(income, base)}`, expense !== 0 && `расходы ${shortMoney(expense, base)}`].filter(Boolean).join(' · ')}
-                    </small>
-                  </span>
-                  <span className={`amounts ${net < 0 ? 'error' : 'plus'}`}>{net > 0 && '+'}{shortMoney(net, base)}</span>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
       )}
 
       {invest && (invest.profit !== 0 || !property) && (

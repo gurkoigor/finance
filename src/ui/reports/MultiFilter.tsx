@@ -8,12 +8,15 @@ import { useBackClose } from '../shared/useBackClose'
 
 export interface FilterGroup {
   title: string
+  note?: string
   items: { id: string; name: string; icon: ReactNode }[]
 }
 
-export const accountFilter = (accounts: Account[]): FilterGroup[] =>
+/** linked — в этом отчёте имущество считается вместе со всем, что к нему относится. */
+export const accountFilter = (accounts: Account[], linked = false): FilterGroup[] =>
   ACCOUNT_GROUPS.map((group) => ({
     title: GROUPS[group].title,
+    note: linked && group === 'property' ? 'Всё, что к нему относится, с любого счёта' : undefined,
     items: accounts.filter((a) => groupOf(a) === group).map((a) => ({ id: a.id, name: a.name, icon: <GroupIcon group={group} /> })),
   })).filter((g) => g.items.length)
 
@@ -93,7 +96,7 @@ function FilterSheet({ title, groups, checked, onApply, onClose }: {
             <section className="card" key={g.title}>
               {groups.length > 1 && (
                 <label className="filter-group">
-                  <strong>{g.title}</strong>
+                  <strong>{g.title}{g.note && <small className="muted">{g.note}</small>}</strong>
                   <input type="checkbox" checked={on === own.length} ref={(el) => { if (el) el.indeterminate = on > 0 && on < own.length }}
                     onChange={(e) => toggle(own, e.target.checked)} />
                 </label>

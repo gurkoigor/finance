@@ -82,10 +82,9 @@ export function paidBalances(accounts: Account[], operations: Operation[]): Bala
   return accountBalances(accounts, operations.filter((o) => o.kind !== 'fix' || !property.has(o.legs[0].accountId)))
 }
 
-/** Операции имущества: движения по его счёту, расходы и доходы с пометкой и комиссии за его переводы. */
+/** Операции имущества: движения по его счёту и всё, что к нему относится; комиссии — после linkFees. */
 export function propertyOperations(accountId: string, operations: Operation[]): Operation[] {
-  const own = new Set(operations.filter((o) => o.legs.some((l) => l.accountId === accountId)).map((o) => o.id))
-  return operations.filter((o) => own.has(o.id) || o.property === accountId || (!!o.feeOf && own.has(o.feeOf)))
+  return operations.filter((o) => o.property === accountId || o.legs.some((l) => l.accountId === accountId))
 }
 
 /** Во сколько обошлось имущество и что принесло, в основной валюте; null — нет курса. */
@@ -117,14 +116,15 @@ export function propertyTotals(account: Account, operations: Operation[], base: 
   return { put: paid.total, expenses, spent, received, sold, result: received - spent }
 }
 
-/** Доходы и расходы имущества по годам, новые сверху. Платежи за него — переводы, их здесь нет. */
-export function propertyYears(accountId: string, operations: Operation[]): (Flow & { year: string })[] {
-  const years = new Map<string, Flow>()
-  for (const [month, { income, expense }] of totalsByMonth(propertyOperations(accountId, operations))) {
-    const sum = years.get(month.slice(0, 4)) ?? { income: 0, expense: 0 }
-    years.set(month.slice(0, 4), { income: sum.income + income, expense: sum.expense + expense })
-  }
-  return [...years].map(([year, flow]) => ({ year, ...flow })).sort((a, b) => b.year.localeCompare(a.year))
+/** Комиссия за перевод на имущество или с него относится к нему сама, без пометки. */
+export function linkFees(operations: Operation[], accounts: Account[]): Operation[] {
+  const property = new Set(accounts.filter((a) => groupOf(a) === 'property').map((a) => a.id))
+  if (!property.size || !operations.some((o) => o.feeOf)) return operations
+  const parents = new Map(operations.filter((o) => o.kind === 'transfer').map((o) => [o.id, o]))
+  return operations.map((o) => {
+    const owner = o.feeOf && !o.property && parents.get(o.feeOf)?.legs.find((l) => property.has(l.accountId))?.accountId
+    return owner ? { ...o, property: owner } : o
+  })
 }
 
 /** Прибыль и то, что останется после налога с неё; с убытка налога нет. */

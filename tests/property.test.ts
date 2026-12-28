@@ -4,7 +4,9 @@ import { deleteAccount, feeId } from '../src/db/actions'
 import { exportBackup, importBackup } from '../src/db/backup'
 import { FinanceDb } from '../src/db/db'
 import { parseBackup } from '../src/domain/backup'
-import { accountBalances, propertyOperations, propertyTotals, propertyYears } from '../src/domain/ledger'
+import { categoryOperations, filterOperations, flowTotals } from '../src/domain/history'
+import { selectOperations } from '../src/domain/period'
+import { accountBalances, linkFees, propertyOperations, propertyTotals } from '../src/domain/ledger'
 import type { Account, Operation } from '../src/domain/types'
 
 const flat: Account = { id: 'flat', name: 'Квартира', currencies: ['USD'], opening: { USD: 40_000 }, order: 0, archived: false, group: 'property' }
@@ -19,10 +21,10 @@ const flow = (id: string, kind: 'expense' | 'income', amount: number, more: Part
   parts: [{ categoryId: '', amount, baseAmount: amount }], ...more,
 })
 const totals = (operations: Operation[], account = flat) => propertyTotals(account, operations, 'USD')
-const held = [
+const held = linkFees([
   move('pay', 'bank', 'flat', 60_000), flow(feeId('pay'), 'expense', 100, { feeOf: 'pay' }), move('repair', 'bank', 'flat', 10_000),
   flow('notary', 'expense', 4_900, { property: 'flat' }), flow('other', 'expense', 777, { property: 'flat-2' }), flow('food', 'expense', 50),
-]
+], [flat, bank])
 
 it('уплаченное и связанные расходы, у каждой квартиры свои', () => {
   expect(totals(held)).toMatchObject({ put: 110_000, expenses: 5_000, spent: 115_000, received: 0, sold: false })
@@ -44,15 +46,18 @@ it('после продажи — прибыль за вычетом расхо�
   expect(totals([...held, ...loss])).toMatchObject({ expenses: 5_000, received: 90_000, sold: true, result: -25_000 })
 })
 
-it('по годам: чистый доход аренды, а сумма лет после продажи равна прибыли', () => {
-  const rent = [flow('rent', 'income', 12_000, { property: 'flat', date: '2028-03-01' }), flow('tax', 'expense', 2_500, { property: 'flat', date: '2028-04-01' }),
-    flow('alien', 'income', 999, { property: 'flat-2', date: '2028-04-01' })]
-  expect(propertyYears('flat', [...held, ...rent])).toEqual([
-    { year: '2028', income: 12_000, expense: 2_500 }, { year: '2026', income: 0, expense: 5_000 }])
-  const net = (list: Operation[]) => propertyYears('flat', list).reduce((sum, y) => sum + y.income - y.expense, 0)
-  const gain = [...held, ...rent, move('sale', 'flat', 'bank', 110_000), flow('profit', 'income', 20_000, { property: 'flat' })]
-  const loss = [...held, ...rent, move('sale', 'flat', 'bank', 90_000), flow('loss', 'expense', 20_000, {}, 'flat')]
-  expect([net(gain), net(loss)]).toEqual([totals(gain)!.result, totals(loss)!.result])
+it('в отчётах квартира собирает связанное с любого счёта, остальное не трогает', () => {
+  const all = linkFees([...held, flow('rent', 'income', 12_000, { property: 'flat' })], [flat, bank])
+  const chosen = selectOperations(all, { accounts: ['flat'], categories: null })
+  expect(chosen.map((o) => o.id)).toEqual(['pay', 'pay-fee', 'repair', 'notary', 'rent'])
+  expect(flowTotals(chosen)).toEqual({ income: 12_000, expense: 5_000 })
+  expect(categoryOperations(all, { kind: 'expense', period: '2026', categoryId: '', accounts: ['flat'] }).total).toBe(5_000)
+  const listed = (kind: 'all' | 'expense' | 'transfer') => filterOperations(all, { kind, accountId: 'flat', month: '' }).map((o) => o.id)
+  expect([listed('all').length, listed('expense'), listed('transfer')]).toEqual([5, ['pay-fee', 'notary'], ['pay', 'repair']])
+  // Банк и квартира вместе: общая операция считается один раз.
+  expect(flowTotals(selectOperations(all, { accounts: ['flat', 'bank'], categories: null }))).toEqual(flowTotals(all))
+  // Комиссия за обычный перевод ни к чему не относится.
+  expect(linkFees([move('t', 'bank', 'flat', 5), flow('t-fee', 'expense', 1, { feeOf: 't' })], [{ ...flat, group: 'invest' }, bank])[1].property).toBeUndefined()
 })
 
 it('пометка не меняет остаток, уходит в копию и снимается при удалении счёта', async () => {

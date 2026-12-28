@@ -94,7 +94,7 @@ export function Breakdown({ operations, accounts, categories, base, onOpenCatego
         ))}
       </div>
       <div className="filters">
-        <MultiFilter title="Счета" all="Все счета" groups={accountFilter(accounts)} value={view.accounts}
+        <MultiFilter title="Счета" all="Все счета" groups={accountFilter(accounts, true)} value={view.accounts}
           onChange={(ids) => change({ accounts: ids })} />
         <MultiFilter title="Категории" all="Все категории" value={view.categories} onChange={(ids) => change({ categories: ids })}
           groups={[{ title: '', items: [restFilter, ...categoryFilter(categories, kind).items] }]} />

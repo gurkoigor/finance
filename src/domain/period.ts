@@ -23,7 +23,7 @@ export function inPeriod(date: string, period: string): boolean {
 }
 
 export interface Selection {
-  /** null — все. */
+  /** null — все. У имущества — вместе с операциями, которые к нему относятся. */
   accounts: string[] | null
   categories: string[] | null
 }
@@ -37,7 +37,7 @@ export function selectOperations(operations: Operation[], { accounts, categories
   const wanted = categories && new Set(categories)
   if (!own && !wanted) return operations
   return operations.flatMap((o) => {
-    if (own && !o.legs.some((l) => own.has(l.accountId))) return []
+    if (own && !o.legs.some((l) => own.has(l.accountId)) && !own.has(o.property ?? '')) return []
     if (!wanted) return [o]
     const parts = o.parts.filter((p) => wanted.has(p.categoryId))
     return parts.length ? [{ ...o, parts }] : []

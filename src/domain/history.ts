@@ -144,7 +144,7 @@ export function categoryOperations(operations: Operation[], { kind, period, cate
   let total = 0
   const own = operations.filter((o) => {
     if (!o.parts.length || o.kind !== kind || !inPeriod(o.date, period)) return false
-    if (accounts && !accounts.includes(o.legs[0].accountId)) return false
+    if (accounts && !accounts.includes(o.legs[0].accountId) && !accounts.includes(o.property ?? '')) return false
     const parts = o.parts.filter((p) => wanted.has(p.categoryId))
     total += parts.reduce((sum, p) => sum + p.baseAmount, 0)
     return parts.length > 0
@@ -172,14 +172,14 @@ export function splitPlanned(all: Operation[], today: IsoDate) {
 
 export interface OperationFilter {
   kind: Operation['kind'] | 'all'
-  /** Пустая строка — все. */
+  /** Пустая строка — все; у имущества — вместе с тем, что к нему относится. */
   accountId: string
   month: Month | ''
 }
 
 export const filterOperations = (operations: Operation[], { kind, accountId, month }: OperationFilter) =>
   operations.filter((o) => (kind === 'all' || o.kind === kind)
-    && (!accountId || o.legs.some((l) => l.accountId === accountId))
+    && (!accountId || o.property === accountId || o.legs.some((l) => l.accountId === accountId))
     && (!month || o.date.startsWith(month)))
 
 /** Итоги отобранных операций; переводы не считаются. */

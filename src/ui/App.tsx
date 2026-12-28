@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { latestRates, refreshRates } from '../db/actions'
 import { db } from '../db/db'
 import { lastUsedAccount, splitPlanned, type CategorySlice } from '../domain/history'
+import { linkFees } from '../domain/ledger'
 import { AddButton } from './shared/AddButton'
 import { useFreshDay } from './useFreshDay'
 import { useSync } from './useSync'
@@ -105,8 +106,7 @@ export function App() {
   const attention = useSync(data)
   const [adding, setAdding] = useState(false)
 
-  const known = data?.operations
-  const split = useMemo(() => known && splitPlanned(known, day), [known, day])
+  const split = useMemo(() => data && splitPlanned(linkFees(data.operations, data.accounts), day), [data, day])
   const lastAccountId = useMemo(() => data && lastUsedAccount(data.operations, data.accounts), [data])
   if (!data || !split) return null
   const { operations, planned } = split
