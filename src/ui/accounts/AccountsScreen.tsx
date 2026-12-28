@@ -1,6 +1,6 @@
 import { CaretDownIcon, CaretRightIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { groupOf, isDebt, isMoney } from '../../domain/accountGroups'
+import { groupOf, inBalance, isDebt, isMoney } from '../../domain/accountGroups'
 import { accountBalances, accountTotal, totalBalance } from '../../domain/ledger'
 import { shortMoney } from '../shared/shortMoney'
 import type { ManualRates } from '../../domain/rates'
@@ -41,7 +41,12 @@ export function AccountsScreen({ accounts, operations, base, rates, manual, onOp
       <li key={a.id}>
         <button className="account operation" onClick={() => onOpen(a.id)}>
           <span className="tile" aria-hidden="true"><GroupIcon group={groupOf(a)} /></span>
-          <span className="what">{a.name}</span>
+          <span className="what">
+            {a.name}
+            {!a.archived && inBalance(a) !== isMoney(a) && (
+              <small className="muted">{inBalance(a) ? 'в общем балансе' : 'не в общем балансе'}</small>
+            )}
+          </span>
           <span className="amounts">
             {shortMoney(amount, currency)}
             {missing.length > 0 && <small className="muted">{native ? 'нет курса' : `без ${missing.join(', ')}`}</small>}
@@ -95,9 +100,10 @@ export function AccountsScreen({ accounts, operations, base, rates, manual, onOp
           </div>
           {/* Одну группу подписывать незачем. */}
           {groups.length > 1 || !active.every(isMoney) ? groups.map(section) : <ul className="card accounts-list">{active.map(card)}</ul>}
-          {!active.every(isMoney) && (
+          {!active.every(inBalance) && (
             <p className="everything">
-              <span>{active.some(isDebt) ? 'Всего с учётом долгов' : 'Вместе с инвестициями'}</span>
+              <span>{active.some(isDebt) ? 'Всего с учётом долгов'
+                : active.some((a) => isMoney(a) && !inBalance(a)) ? 'Всего на счетах' : 'Вместе с инвестициями'}</span>
               <span className="amounts">
                 {shortMoney(everything.total, base)}
                 {everything.missing.length > 0 && <small className="muted">без {everything.missing.join(', ')}</small>}

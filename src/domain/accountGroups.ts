@@ -10,8 +10,11 @@ export const groupOf = (account: Account): AccountGroup =>
 
 export const isDebt = (account: Account) => ['loan', 'debt'].includes(groupOf(account))
 
-/** Деньги, которыми платят каждый день; инвестиции, кредиты и долги в общий баланс не входят. */
+/** Деньги, которыми платят каждый день, в отличие от инвестиций, кредитов и долгов. */
 export const isMoney = (account: Account) => ['bank', 'cash'].includes(groupOf(account))
+
+/** Общий баланс — банки и наличные, если для счёта не выбрано иначе. */
+export const inBalance = (account: Account) => account.inBalance ?? isMoney(account)
 
 /** Остаток ниже нуля — обычное дело: кредитная карта, кредит или долг. */
 export const mayGoNegative = (account: Account) => !!account.credit || isDebt(account)

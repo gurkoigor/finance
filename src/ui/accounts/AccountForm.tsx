@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { archiveAccount, deleteAccount, newId, saveAccount } from '../../db/actions'
 import { db } from '../../db/db'
 import { amountToInput, parseAmount } from '../../domain/money'
-import { groupOf } from '../../domain/accountGroups'
+import { groupOf, isMoney } from '../../domain/accountGroups'
 import { accountBalances } from '../../domain/ledger'
 import type { Account, AccountGroup, Operation } from '../../domain/types'
 import { COMMON_CURRENCIES } from '../shared/currencies'
@@ -58,6 +58,8 @@ function AccountFields({ account, operations = [], order, defaultCurrency, onDon
   }
   const [credit, setCredit] = useState(account?.credit ?? false)
   const [tax, setTax] = useState(account?.tax ? String(account.tax).replace('.', ',') : '')
+  /** Пока человек не трогал переключатель, он следует за видом счёта. */
+  const [counted, setCounted] = useState(account?.inBalance)
   const [custom, setCustom] = useState('')
   const [error, setError] = useState('')
 
@@ -101,6 +103,7 @@ function AccountFields({ account, operations = [], order, defaultCurrency, onDon
       ...(credit && group === 'bank' ? { credit } : {}),
       ...(percent ? { tax: percent } : {}),
     }
+    if (counted !== undefined && counted !== isMoney(next)) next.inBalance = counted
     if (!archived || account?.archived) return void run(() => saveAccount(db, next))
     const left = [...accountBalances([next], operations).get(next.id)!].filter(([, amount]) => amount)
       .map(([currency, amount]) => shortMoney(amount, currency)).join(', ')
@@ -134,6 +137,11 @@ function AccountFields({ account, operations = [], order, defaultCurrency, onDon
           <span>Кредитная карта<small>Может уходить в минус без предупреждения</small></span>
           <input type="checkbox" role="switch" checked={credit} onChange={(e) => setCredit(e.target.checked)} />
         </label>}
+        <label className="switch">
+          <span>Учитывать в общем балансе<small>На «Капитал» и бюджет не влияет</small></span>
+          <input type="checkbox" role="switch" checked={counted ?? (group === 'bank' || group === 'cash')}
+            onChange={(e) => setCounted(e.target.checked)} />
+        </label>
         {group === 'invest' && (
           <label>
             Налог с прибыли при выводе, %

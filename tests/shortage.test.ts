@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { shortage } from '../src/domain/ledger'
-import { groupOf, isMoney } from '../src/domain/accountGroups'
+import { groupOf, inBalance, isMoney } from '../src/domain/accountGroups'
 import type { Account, Operation } from '../src/domain/types'
 
 const account = { id: 'a', name: 'Карта', currencies: ['USD', 'PLN'], opening: { USD: 10000, PLN: 500 }, order: 0, archived: false } as Account
@@ -30,4 +30,10 @@ it('кредиты и долги не предупреждают, старые �
   expect([groupOf(account), groupOf({ ...account, name: 'Cash' }), groupOf({ ...account, name: 'Cash', group: 'bank' })])
     .toEqual(['bank', 'cash', 'bank'])
   expect([isMoney(account), isMoney({ ...account, group: 'loan' })]).toEqual([true, false])
+})
+
+it('в общий баланс входят банки и наличные, если для счёта не выбрано иначе', () => {
+  const of = (group: Account['group'], chosen?: boolean) => inBalance({ ...account, group, inBalance: chosen })
+  expect([of('bank'), of('cash'), of('invest'), of('debt')]).toEqual([true, true, false, false])
+  expect([of('cash', false), of('invest', true)]).toEqual([false, true])
 })

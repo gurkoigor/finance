@@ -1,12 +1,14 @@
 import { db } from '../db/db'
 import { dropbox, LoginNeeded, type Drive } from './drive'
-import { syncNow, syncState } from './sync'
+import { syncNow, syncState, type SyncResult } from './sync'
 import { refreshToken, type Token } from './auth'
 
 /** Чем закончилась последняя попытка; показывается в настройках и полоской сверху. */
 export interface SyncStatus {
   kind: 'ok' | 'login' | 'conflict' | 'error'
   message?: string
+  /** Когда последний раз сверились с Dropbox, даже если менять было нечего. */
+  checkedAt?: string
 }
 
 /** null — входа нет. Просроченный доступ продлевается сам. */
@@ -29,23 +31,47 @@ export const signedIn = async () => !!(await db.sync.get('token'))
 
 export const setStatus = (status: SyncStatus) => db.sync.put({ key: 'status', value: status })
 
-let running: Promise<void> | null = null
+/** Без входа, без сети или с ошибкой результата нет: причина — в статусе. */
+export type SyncOutcome = SyncResult | 'offline' | undefined
 
-export function runSync(choice?: 'local' | 'remote'): Promise<void> {
+let running: Promise<SyncOutcome> | null = null
+const watchers = new Set<() => void>()
+const changed = () => watchers.forEach((tell) => tell())
+/** Идёт ли синхронизация прямо сейчас, в том числе начатая сама. Для useSyncExternalStore. */
+export const isSyncing = () => !!running
+export function watchSyncing(tell: () => void) {
+  watchers.add(tell)
+  return () => void watchers.delete(tell)
+}
+
+const reason = (e: Error) =>
+  e.name === 'TimeoutError' || (e instanceof TypeError && /fetch|load|network/i.test(e.message))
+    ? 'Dropbox не отвечает. Проверьте интернет и попробуйте ещё раз.' : e.message
+
+export function runSync(choice?: 'local' | 'remote'): Promise<SyncOutcome> {
   // Две синхронизации разом затёрли бы друг другу результат.
-  running ??= (async () => {
+  if (running) return running
+  running = (async (): Promise<SyncOutcome> => {
     if (!(await syncState(db))) return
     // Без сети не пытаемся: изменения уйдут, когда она появится.
-    if (!navigator.onLine) return
+    if (!navigator.onLine) return 'offline'
     try {
       const drive = await currentDrive()
-      if (!drive) return void (await setStatus({ kind: 'login' }))
+      if (!drive) {
+        await setStatus({ kind: 'login' })
+        return
+      }
       const result = await syncNow(db, drive, choice)
-      await setStatus({ kind: result === 'conflict' ? 'conflict' : 'ok' })
+      await setStatus(result === 'conflict' ? { kind: 'conflict' } : { kind: 'ok', checkedAt: new Date().toISOString() })
+      return result
     } catch (e) {
       if (e instanceof LoginNeeded) await db.sync.delete('token')
-      await setStatus(e instanceof LoginNeeded ? { kind: 'login' } : { kind: 'error', message: (e as Error).message })
+      await setStatus(e instanceof LoginNeeded ? { kind: 'login' } : { kind: 'error', message: reason(e as Error) })
     }
-  })().finally(() => { running = null })
+  })().finally(() => {
+    running = null
+    changed()
+  })
+  changed()
   return running
 }

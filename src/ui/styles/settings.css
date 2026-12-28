@@ -36,3 +36,11 @@ label.file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px;
 /* Что нашлось в файле Saldo. */
 .saldo-found ul { display: grid; margin: 0; padding: 0; list-style: none; }
 .saldo-found li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 0.5px solid var(--line); }
+/* Ход синхронизации: крутящийся значок в кнопке, потом строка с итогом. */
+.spin { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+button:has(> .spin) { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.sync-note { display: flex; align-items: center; gap: 8px; }
+.sync-note:empty { display: none; }
+.sync-note.done { color: light-dark(#1b7a34, #30d158); font-weight: 500; }
+.spin.glyph, .sync-note .glyph { flex: none; width: 20px; height: 20px; }

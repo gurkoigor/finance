@@ -1,16 +1,25 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState, type FormEvent } from 'react'
+import { ArrowsClockwiseIcon, CheckCircleIcon } from '@phosphor-icons/react'
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { db } from '../../db/db'
 import { signIn } from '../../sync/auth'
 import { DROPBOX_APP_KEY } from '../../sync/config'
-import { currentDrive, runSync, signedIn, type SyncStatus } from '../../sync/run'
+import { currentDrive, isSyncing, runSync, signedIn, watchSyncing, type SyncOutcome, type SyncStatus } from '../../sync/run'
 import { connect, syncState } from '../../sync/sync'
+
+const RESULTS: Partial<Record<NonNullable<SyncOutcome>, string>> = {
+  same: 'Готово: изменений нет, всё совпадает',
+  uploaded: 'Готово: ваши изменения отправлены в Dropbox',
+  downloaded: 'Готово: загружены изменения из Dropbox',
+}
 
 export function SyncSettings() {
   const [password, setPassword] = useState('')
   const [repeat, setRepeat] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState('')
+  const syncing = useSyncExternalStore(watchSyncing, isSyncing)
   const info = useLiveQuery(async () => {
     return {
       state: await syncState(db),
@@ -31,12 +40,20 @@ export function SyncSettings() {
   const act = async (action: () => Promise<void>) => {
     setBusy(true)
     setError('')
+    setResult('')
     try {
       await action()
     } catch (e) {
       setError((e as Error).message)
     }
     setBusy(false)
+  }
+
+  const sync = async (choice?: 'local' | 'remote') => {
+    // Быстрая синхронизация заняла бы доли секунды: держим значок, чтобы её было видно.
+    const [outcome] = await Promise.all([runSync(choice), new Promise((done) => setTimeout(done, 700))])
+    if (outcome === 'offline') throw new Error('Нет интернета. Изменения уйдут сами, когда он появится.')
+    setResult((outcome && RESULTS[outcome]) ?? '')
   }
 
   const submit = (e: FormEvent) => {
@@ -47,7 +64,7 @@ export function SyncSettings() {
       await connect(db, (await currentDrive())!, password)
       setPassword('')
       setRepeat('')
-      await runSync()
+      await sync()
     })
   }
 
@@ -57,6 +74,9 @@ export function SyncSettings() {
 
   if (!info) return null
   const { state, signedIn: entered, status } = info
+  const working = busy || syncing
+  const checked = status?.checkedAt ?? state?.syncedAt
+  const spinner = <ArrowsClockwiseIcon className="glyph spin" weight="bold" aria-hidden="true" />
 
   return (
     <section>
@@ -90,30 +110,36 @@ export function SyncSettings() {
                   onChange={(e) => setRepeat(e.target.value)} />
               </label>
             )}
-            <button className="primary" disabled={busy || existing === undefined}>Подключить</button>
+            <button className="primary" disabled={busy || existing === undefined}>
+              {busy ? <>{spinner}Подключаю…</> : 'Подключить'}
+            </button>
           </form>
         ) : status?.kind === 'conflict' ? (
           <>
+            {working && <p className="sync-note">{spinner}Синхронизирую…</p>}
             <p className="error">Данные изменились и здесь, и в Dropbox. Какие оставить? Другие будут заменены.</p>
-            <button type="button" disabled={busy} onClick={() => void act(() => runSync('local'))}>
+            <button type="button" disabled={busy} onClick={() => void act(() => sync('local'))}>
               Оставить с этого устройства
             </button>
-            <button type="button" disabled={busy} onClick={() => void act(() => runSync('remote'))}>
+            <button type="button" disabled={busy} onClick={() => void act(() => sync('remote'))}>
               Взять из Dropbox
             </button>
           </>
         ) : (
           <>
             <p className="muted">
-              {state.syncedAt ? `Синхронизировано ${new Date(state.syncedAt).toLocaleString('ru-RU')}.` : 'Ещё не синхронизировано.'}
+              {checked ? `Синхронизировано ${new Date(checked).toLocaleString('ru-RU')}.` : 'Ещё не синхронизировано.'}
             </p>
-            <button type="button" className="primary" disabled={busy} onClick={() => void act(() => runSync())}>
-              Синхронизировать сейчас
+            <button type="button" className="primary" disabled={working} aria-busy={working} onClick={() => void act(() => sync())}>
+              {working ? <>{spinner}Синхронизирую…</> : 'Синхронизировать сейчас'}
             </button>
           </>
         )}
-        {state && <button type="button" onClick={() => void disconnect()}>Отключить</button>}
-        {(error || status?.kind === 'error') && <p className="error" role="alert">{error || status?.message}</p>}
+        <p className="sync-note done" role="status">
+          {result && !working && <><CheckCircleIcon className="glyph" weight="fill" aria-hidden="true" />{result}</>}
+        </p>
+        {state && <button type="button" disabled={working} onClick={() => void disconnect()}>Отключить</button>}
+        {!working && (error || status?.kind === 'error') && <p className="error" role="alert">{error || status?.message}</p>}
       </div>
     </section>
   )

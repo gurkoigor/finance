@@ -135,6 +135,7 @@ export function convertSaldo(all: SaldoRow[], { base, ratesFor, ...known }: Sald
       group: before ? groupOf(before) : GROUPS[own[0].type] ?? 'invest',
       ...(before?.credit ? { credit: true } : {}),
       ...(before?.tax ? { tax: before.tax } : {}),
+      ...(before?.inBalance !== undefined ? { inBalance: before.inBalance } : {}),
     }
   })
   const accountOf = new Map(accounts.map((a) => [a.id, a]))
