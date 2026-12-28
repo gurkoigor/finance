@@ -178,6 +178,17 @@ export function flowTotals(operations: Operation[]) {
   return totals
 }
 
+/** Ровные отметки шкалы между bottom и top: 0, 30 000, 60 000… */
+export function scaleMarks(bottom: number, top: number, count = 3): number[] {
+  const rough = (top - bottom) / count
+  if (!(rough > 0)) return [0]
+  const power = 10 ** Math.floor(Math.log10(rough))
+  const step = [1, 2, 3, 5, 10].map((n) => n * power).find((s) => s >= rough)!
+  const marks: number[] = []
+  for (let n = Math.ceil(bottom / step); n * step <= top; n++) marks.push(n * step)
+  return marks
+}
+
 export const PERIODS = { '3': '3 мес', '6': '6 мес', '12': '12 мес', year: 'Этот год', all: 'Всё' } as const
 export type Period = keyof typeof PERIODS
 

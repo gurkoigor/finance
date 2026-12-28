@@ -30,17 +30,15 @@ interface Props {
   /** Подпись кнопки, пока ничего не выбрано: «Все счета». */
   all: string
   groups: FilterGroup[]
-  /** Что отмечено, пока ничего не выбрано; обычно всё. */
-  defaults?: string[]
   value: string[] | null
   onChange: (value: string[] | null) => void
 }
 
 /** Кнопка фильтра; по нажатию — список с галочками. */
-export function MultiFilter({ title, all, groups, defaults, value, onChange }: Props) {
+export function MultiFilter({ title, all, groups, value, onChange }: Props) {
   const [open, setOpen] = useState(false)
   const items = groups.flatMap((g) => g.items)
-  const usual = defaults ?? items.map((i) => i.id)
+  const every = items.map((i) => i.id)
   const label = !value ? all
     : value.length === 1 ? items.find((i) => i.id === value[0])?.name ?? `${title}: 1` : `${title}: ${value.length}`
   return (
@@ -50,9 +48,9 @@ export function MultiFilter({ title, all, groups, defaults, value, onChange }: P
         <CaretDownIcon className="glyph" weight="bold" aria-hidden="true" />
       </button>
       {open && (
-        <FilterSheet title={title} groups={groups} checked={value ?? usual} onClose={() => setOpen(false)}
+        <FilterSheet title={title} groups={groups} checked={value ?? every} onClose={() => setOpen(false)}
           onApply={(ids) => {
-            onChange(ids.length === usual.length && usual.every((id) => ids.includes(id)) ? null : ids)
+            onChange(ids.length === every.length ? null : ids)
             setOpen(false)
           }} />
       )}

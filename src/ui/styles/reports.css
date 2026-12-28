@@ -138,3 +138,17 @@ main .filters button.filter.on { color: var(--accent); box-shadow: inset 0 0 0 1
 main .picker.filter-sheet input { flex: none; padding: 0; -webkit-appearance: auto; appearance: auto; width: 24px; height: 24px; min-height: 0; margin: 0; accent-color: var(--accent); }
 .filter-sheet footer { padding: 10px 16px calc(env(safe-area-inset-bottom) + 12px); }
 .filter-sheet footer button { width: 100%; }
+/* Капитал: крупный график, слева шкала, поверх столбиков линия роста. */
+.chart-scale { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+.chart.tall .plot { height: 260px; }
+.chart.tall .slot { flex-basis: 40px; }
+.chart.tall.long { grid-auto-columns: 40px; }
+main .chart.tall button { grid-template-columns: minmax(0, 1fr); }
+.chart.tall i { opacity: 0.85; }
+.chart .axis.mark { height: 0; background: none; border-top: 1px dashed color-mix(in srgb, var(--text) 14%, transparent); }
+.scale { position: relative; height: 260px; margin-top: 4px; min-width: 46px; }
+.scale span { position: absolute; left: 0; transform: translateY(50%); color: var(--muted); font-size: 0.6875rem; white-space: nowrap; }
+.rise { position: absolute; z-index: 1; left: 50%; top: 0; width: calc(100% + 2px); height: 100%; overflow: visible; pointer-events: none; }
+.rise line { stroke: var(--text); stroke-width: 2; vector-effect: non-scaling-stroke; opacity: 0.7; }
+.chart .peak { position: absolute; z-index: 1; left: 50%; width: 8px; height: 8px; margin: 0 0 -4px -4px; border-radius: 50%; background: var(--text); }
+@media (max-width: 359px) { .card.widget dl.legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; } .card.widget dl.legend dd { font-size: 0.8125rem; white-space: nowrap; } }

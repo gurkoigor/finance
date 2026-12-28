@@ -1,6 +1,5 @@
 import { ChartLineUpIcon, TrendDownIcon, TrendUpIcon } from '@phosphor-icons/react'
 import { Fragment, useState } from 'react'
-import { isMoney } from '../../domain/accountGroups'
 import { balanceHistory, flowHistory, lastMonths, periodMonths, PERIODS, type Period } from '../../domain/history'
 import { selectOperations } from '../../domain/period'
 import type { ManualRates } from '../../domain/rates'
@@ -38,9 +37,8 @@ export function Trends({ view, accounts, categories, operations, base, rates, ma
   const selected = picked && months.includes(picked) ? months.indexOf(picked) : months.length - 1
   const month = months[selected]
 
-  // Архивные счета тоже: в прошлых месяцах на них были деньги. Общий баланс — без инвестиций и долгов,
-  // их можно добавить в фильтре.
-  const chosen = accounts.filter((a) => (accountIds ? accountIds.includes(a.id) : isMoney(a)))
+  // Капитал — всё, что есть, вместе с инвестициями и долгами. Архивные счета тоже: раньше на них были деньги.
+  const chosen = accounts.filter((a) => !accountIds || accountIds.includes(a.id))
   // Месяц перед окном нужен, чтобы посчитать изменение за первый из них.
   const history = [lastMonths(months[0], 2)[0], ...months]
   const { ratesFor, loading } = useMonthRates(history, [base, ...chosen.flatMap((a) => a.currencies)], manual, rates)
@@ -52,12 +50,16 @@ export function Trends({ view, accounts, categories, operations, base, rates, ma
 
   const { balance: now, noRate, change } = points[selected]
   const before = now !== null && change ? now - change.total : null
+  /** Рост к прошлому месяцу; без процента, если тогда было не больше нуля. */
+  const growth = (total: number, from: number) => `${signed(total, base)}${from > 0 ? ` (${percent(total / from)})` : ''}`
+  const known = balance.filter((b): b is number => b !== null)
   const parts: [string, number][] = change ? [
     ['Доходы − расходы', change.flow],
     ['Курсовая разница', change.exchange],
     ['Изменение стоимости', change.fixes],
     ['Новые счета', change.opening],
-    ['Переводы', change.transfers],
+    // Бывает, только когда выбраны не все счета: деньги не потрачены, а лежат на другом счёте.
+    [change.transfers < 0 ? 'Переведено на другие счета' : 'Пришло с других счетов', change.transfers],
   ] : []
   const income = flow.income[selected] ?? 0
   const expense = flow.expense[selected] ?? 0
@@ -70,6 +72,7 @@ export function Trends({ view, accounts, categories, operations, base, rates, ma
         <div className="head">
           <p className="muted">Сколько было на счетах</p>
           <InfoButton title="Баланс по месяцам">
+            <p>Карты, наличные и инвестиции за вычетом долгов. Общий баланс на главной — только карты и наличные.</p>
             <p>Остатки на конец месяца по курсу на этот день, текущий месяц — по сегодняшнему.</p>
             <p>Доходы и расходы — по курсу на дату операции. Курсовая разница — то, что изменилось из-за курса, включая разницу при обмене валют.</p>
           </InfoButton>
@@ -82,8 +85,8 @@ export function Trends({ view, accounts, categories, operations, base, rates, ma
       </div>
       <div className="filters">
         {view === 'balance' ? (
-          <MultiFilter title="Счета" all={accounts.every(isMoney) ? 'Все счета' : 'Все деньги'} groups={accountFilter(accounts)}
-            defaults={accounts.filter(isMoney).map((a) => a.id)} value={accountIds} onChange={setAccountIds} />
+          <MultiFilter title="Счета" all="Все счета" groups={accountFilter(accounts)}
+            value={accountIds} onChange={setAccountIds} />
         ) : (
           <>
             <MultiFilter title="Счета" all="Все счета" groups={accountFilter(accounts)} value={accountIds} onChange={setAccountIds} />
@@ -102,12 +105,13 @@ export function Trends({ view, accounts, categories, operations, base, rates, ma
             {change && (
               <p className={`delta ${change.total < 0 ? 'error' : 'plus'}`}>
                 {change.total < 0 ? <TrendDownIcon className="glyph" weight="bold" /> : <TrendUpIcon className="glyph" weight="bold" />}
-                {signed(change.total, base)}
-                {before! > 0 && ` (${percent(change.total / before!)})`}
+                {growth(change.total, before!)}
                 <span className="muted"> за месяц</span>
               </p>
             )}
           </div>
+          <MonthChart tall months={months} base={base} selected={selected} onSelect={(i) => setPicked(months[i])}
+            series={[{ name: 'Капитал', color: 'var(--series-3)', values: balance }]} />
           {change && (
             <dl className="breakdown">
               {parts.filter(([, value], i) => value !== 0 || i === 0).map(([name, value]) => (
@@ -118,8 +122,6 @@ export function Trends({ view, accounts, categories, operations, base, rates, ma
               ))}
             </dl>
           )}
-          <MonthChart months={months} base={base} selected={selected} onSelect={(i) => setPicked(months[i])}
-            series={[{ name: 'Баланс', color: 'var(--series-1)', values: balance }]} />
         </>
       ) : !hasFlow ? (
         <div className="empty-report">
@@ -154,15 +156,29 @@ export function Trends({ view, accounts, categories, operations, base, rates, ma
           </strong>
         </li>
       )}
+      {view === 'balance' && known.length > 1 && (
+        <li>
+          <span>
+            Рост за период
+            <small className="muted">{shortMoney(known[0], base)} → {shortMoney(known.at(-1)!, base)}</small>
+            {known[0] > 0 && <small className="muted">{percent(known.at(-1)! / known[0] - 1)}</small>}
+          </span>
+          <strong className={known.at(-1)! < known[0] ? 'error' : 'plus'}>{signed(known.at(-1)! - known[0], base)}</strong>
+        </li>
+      )}
       {months.map((m, i) => {
         const net = (flow.income[i] ?? 0) - (flow.expense[i] ?? 0)
         return (
           <li key={m}>
             <span>
               {formatMonth(m)}
-              {view === 'flow' && (
+              {view === 'flow' ? (
                 <small className="muted">
                   {shortMoney(flow.income[i] ?? 0, base)} − {shortMoney(flow.expense[i] ?? 0, base)}
+                </small>
+              ) : points[i].change && (
+                <small className={points[i].change!.total < 0 ? 'error' : 'plus'}>
+                  {growth(points[i].change!.total, balance[i]! - points[i].change!.total)}
                 </small>
               )}
             </span>

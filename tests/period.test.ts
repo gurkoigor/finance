@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { categoryOperations } from '../src/domain/history'
+import { categoryOperations, scaleMarks } from '../src/domain/history'
 import { monthTotals, topCategories } from '../src/domain/ledger'
 import { inPeriod, periodOf, selectOperations } from '../src/domain/period'
 import type { Operation } from '../src/domain/types'
@@ -40,4 +40,11 @@ it('список категории учитывает квартал и сче�
   const slice = { kind: 'expense', period: '2026-Q4', categoryId: 'food' } as const
   expect(categoryOperations(operations, slice).total).toBe(130)
   expect(categoryOperations(operations, { ...slice, accounts: ['b'] }).total).toBe(30)
+})
+
+it('шкала графика — круглые числа, при долгах есть и отметки ниже нуля', () => {
+  expect(scaleMarks(0, 104_000)).toEqual([0, 50_000, 100_000])
+  expect(scaleMarks(0, 90_000)).toEqual([0, 30_000, 60_000, 90_000])
+  expect(scaleMarks(-40, 50)).toEqual([-30, 0, 30])
+  expect(scaleMarks(0, 0)).toEqual([0])
 })
