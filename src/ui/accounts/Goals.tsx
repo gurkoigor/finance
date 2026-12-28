@@ -10,7 +10,7 @@ import { amountToInput, parseAmount } from '../../domain/money'
 import type { Account, Goal, GoalSource, Operation, RateTable } from '../../domain/types'
 import { COMMON_CURRENCIES } from '../shared/currencies'
 import { formatMonth, thisMonth } from '../shared/dates'
-import { shortMoney } from '../shared/shortMoney'
+import { aboutMoney, shortMoney } from '../shared/shortMoney'
 import { useBackClose } from '../shared/useBackClose'
 
 interface Data {
@@ -21,7 +21,7 @@ interface Data {
 }
 
 /** Карточки целей: сколько накоплено из скольки и сколько откладывать в месяц. */
-function GoalList({ goals, accounts, operations, rates, onOpen }: Omit<Data, 'base'> & {
+function GoalList({ goals, accounts, operations, base, rates, onOpen }: Data & {
   goals: Goal[]
   onOpen: (goal: Goal) => void
 }) {
@@ -33,13 +33,15 @@ function GoalList({ goals, accounts, operations, rates, onOpen }: Omit<Data, 'ba
       {[...goals].sort(byDeadline).map((goal) => {
         const p = goalProgress(goal, balances, rates, month, goals, operations)
         const money = (amount: number) => shortMoney(amount, goal.currency)
+        // Цель в другой валюте: рядом — примерно в основной.
+        const about = (amount: number | null) => aboutMoney(amount, goal.currency, base, rates)
         const nameOf = (id: string) => `«${accounts.find((a) => a.id === id)?.name ?? '—'}»`
         const queues = p.shares.filter((s) => !s.part).map((s) => queueOf(goal, goals, s.accountId)).filter((q) => q.length > 1)
         const before = queues.map((q) => q[q.indexOf(goal) - 1]).find(Boolean)
         const several = p.shares.length > 1
         const note = [
           p.overdue && 'срок прошёл',
-          p.perMonth !== null && `по ${money(p.perMonth)} в месяц`,
+          p.perMonth !== null && `по ${money(p.perMonth)}${about(p.perMonth) && ` (${about(p.perMonth)})`} в месяц`,
           goal.deadline && `к сроку: ${formatMonth(goal.deadline).toLowerCase()}`,
           p.shares.length === 1 && `${p.shares[0].part ? 'часть счёта' : 'счёт'} ${nameOf(p.shares[0].accountId)}`,
           queues.length > 0 && (before ? `после цели «${before.name}»` : 'первая в очереди'),
@@ -53,16 +55,18 @@ function GoalList({ goals, accounts, operations, rates, onOpen }: Omit<Data, 'ba
               <span className="what">
                 {goal.name}
                 <small className="muted">{p.saved === null ? 'нет курса' : money(p.saved)} из {money(goal.target)}</small>
+                {about(p.saved) && <small className="muted">{about(p.saved)} из {about(goal.target).slice(2)}</small>}
               </span>
               <span className="left">
                 <strong>{p.done ? '100%' : money(p.left)}</strong>
                 <small className="muted">{p.done ? 'достигнута' : 'осталось'}</small>
+                {!p.done && about(p.saved) && <small className="muted">{about(p.left)}</small>}
               </span>
               <span className="track" aria-hidden="true"><i style={{ width: `${p.share * 100}%` }} /></span>
               {several && (
                 <small className="note shares">
                   {p.shares.map((s) => (
-                    <span key={s.accountId}>{nameOf(s.accountId)} {s.amount === null ? 'нет курса' : money(s.amount)}</span>
+                    <span key={s.accountId}>{nameOf(s.accountId)} {s.amount === null ? 'нет курса' : money(s.amount)} {about(s.amount) && <span className="muted">{about(s.amount)}</span>}</span>
                   ))}
                 </small>
               )}
@@ -98,6 +102,7 @@ function GoalForm({ goal, goals, accounts, operations, base, rates, onDone }: Da
   const [sources, setSources] = useState(initial)
   const [deadline, setDeadline] = useState(goal?.deadline ?? '')
   const [adding, setAdding] = useState(false)
+  const goalSum = target.trim() ? parseAmount(target, currency) : null
   const [error, setError] = useState('')
   const wholes = new Set(sources.filter((s) => !s.part).map((s) => s.accountId))
   const neighbours = goals.filter((g) => g.id !== goal?.id && sourcesOf(g).some((s) => !s.part && wholes.has(s.accountId)))
@@ -165,6 +170,7 @@ function GoalForm({ goal, goals, accounts, operations, base, rates, onDone }: Da
               {[...new Set([currency, base, ...COMMON_CURRENCIES])].map((c) => <option key={c}>{c}</option>)}
             </select>
           </span>
+          {!!goalSum && aboutMoney(goalSum, currency, base, rates)}
         </label>
         <label>Срок (можно не указывать)
           <input type="month" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
@@ -238,7 +244,7 @@ export function GoalsSection({ accounts, operations, base, rates }: Data) {
         </div>
         <div className="card">
           {goals.length > 0
-            ? <GoalList goals={goals} accounts={accounts} operations={operations} rates={rates} onOpen={setEditing} />
+            ? <GoalList goals={goals} accounts={accounts} operations={operations} base={base} rates={rates} onOpen={setEditing} />
             : <p className="muted">Укажите сумму и срок — приложение подскажет, сколько откладывать в месяц.</p>}
         </div>
       </section>
