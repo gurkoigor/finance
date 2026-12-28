@@ -2,6 +2,9 @@ import { mayGoNegative } from './accountGroups'
 import { convertAmount } from './money'
 import type { Account, Currency, Month, Operation, RateTable } from './types'
 
+/** Возврат: расход, по которому деньги пришли обратно. */
+export const isRefund = (op: Operation) => op.kind === 'expense' && op.legs[0].amount > 0
+
 /** Возвращает список проблем; пустой список — операцию можно сохранять. */
 export function validateOperation(op: Operation, accounts: Account[]): string[] {
   const errors: string[] = []
@@ -27,13 +30,15 @@ export function validateOperation(op: Operation, accounts: Account[]): string[] 
 
   const [leg] = op.legs
   if (op.legs.length !== 1) return [...errors, 'Нужно одно движение по счёту']
-  if (op.kind === 'expense' ? leg.amount > 0 : leg.amount < 0) errors.push('Неверный знак суммы')
+  if (op.kind === 'fix') return op.parts.length ? [...errors, 'Исправление не делится на категории'] : errors
+  if (op.kind === 'income' && leg.amount < 0) errors.push('Неверный знак суммы')
+  const sign = isRefund(op) ? -1 : 1
   if (!op.parts.length) errors.push('Нет ни одной части операции')
-  if (op.parts.some((p) => !Number.isSafeInteger(p.amount) || p.amount <= 0))
+  if (op.parts.some((p) => !Number.isSafeInteger(p.amount) || p.amount * sign <= 0))
     errors.push('Суммы частей должны быть больше нуля')
-  if (op.parts.some((p) => !Number.isSafeInteger(p.baseAmount) || p.baseAmount < 0))
+  if (op.parts.some((p) => !Number.isSafeInteger(p.baseAmount) || p.baseAmount * sign < 0))
     errors.push('Неверная сумма в основной валюте')
-  if (op.parts.reduce((sum, p) => sum + p.amount, 0) !== Math.abs(leg.amount))
+  if (op.parts.reduce((sum, p) => sum + p.amount, 0) !== Math.abs(leg.amount) * sign)
     errors.push('Сумма частей не равна итогу')
   return errors
 }
@@ -95,7 +100,7 @@ export const budgetOfPart = (partBudgetId: string | undefined, categoryBudgetId:
 export function monthTotals(month: Month, operations: Operation[]) {
   const totals = { income: 0, expense: 0 }
   for (const op of operations) {
-    if (op.kind === 'transfer' || op.date.slice(0, 7) !== month) continue
+    if ((op.kind !== 'income' && op.kind !== 'expense') || op.date.slice(0, 7) !== month) continue
     for (const part of op.parts) totals[op.kind] += part.baseAmount
   }
   return totals
@@ -107,7 +112,7 @@ export interface Flow { income: number; expense: number }
 export function totalsByMonth(operations: Operation[]): Map<Month, Flow> {
   const result = new Map<Month, Flow>()
   for (const op of operations) {
-    if (op.kind === 'transfer') continue
+    if (op.kind !== 'income' && op.kind !== 'expense') continue
     const month = op.date.slice(0, 7)
     const totals = result.get(month) ?? { income: 0, expense: 0 }
     for (const part of op.parts) totals[op.kind] += part.baseAmount

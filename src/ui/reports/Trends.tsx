@@ -52,6 +52,7 @@ export function Trends({ view, accounts, operations, base, rates, manual }: Prop
   const parts: [string, number][] = change ? [
     ['Доходы − расходы', change.flow],
     ['Курсовая разница', change.exchange],
+    ['Изменение стоимости', change.fixes],
     ['Новые счета', change.opening],
     ['Переводы', change.transfers],
   ] : []

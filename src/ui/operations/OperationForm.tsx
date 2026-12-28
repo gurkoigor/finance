@@ -1,8 +1,8 @@
-import { ArrowsDownUpIcon, ArrowsLeftRightIcon, CalendarBlankIcon, CoinsIcon, CreditCardIcon, NotePencilIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
+import { ArrowsDownUpIcon, ArrowsLeftRightIcon, ArrowUUpLeftIcon, CalendarBlankIcon, CoinsIcon, CreditCardIcon, NotePencilIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { deleteOperation, newId } from '../../db/actions'
 import { db } from '../../db/db'
-import { shortage } from '../../domain/ledger'
+import { isRefund, shortage } from '../../domain/ledger'
 import { evaluateAmount } from '../../domain/calc'
 import { buildOperation, type Draft } from '../../domain/entry'
 import { amountToInput, formatAmount, parseAmount } from '../../domain/money'
@@ -12,6 +12,7 @@ import type { Account, Category, Operation, RateTable } from '../../domain/types
 import { AmountField, caretToEnd } from './AmountField'
 import { COMMON_CURRENCIES } from '../shared/currencies'
 import { today } from '../shared/dates'
+import { FixDetail } from '../accounts/BalanceForm'
 import { Keypad } from './Keypad'
 import { Pick } from './Pick'
 import { SplitRows, type OpenStep } from './SplitRows'
@@ -20,6 +21,7 @@ import { useDateRates } from '../shared/useDateRates'
 import { useBackClose } from '../shared/useBackClose'
 
 const KINDS = { expense: 'Расход', income: 'Доход', transfer: 'Перевод' } as const
+type Kind = keyof typeof KINDS
 
 export interface FormData {
   operations: Operation[]
@@ -46,6 +48,9 @@ interface Props extends FormData {
 /** Форма операции; «Повторить» открывает её заново с теми же полями и сегодняшней датой. */
 export function OperationForm(props: Props) {
   const [copying, setCopying] = useState(false)
+  const { operation } = props
+  if (operation?.kind === 'fix')
+    return <FixDetail operation={operation} account={props.accounts.find((a) => a.id === operation.legs[0].accountId)} onDone={props.onDone} />
   return <OperationFields key={String(copying)} {...props} copying={copying} onRepeat={() => setCopying(true)} />
 }
 
@@ -61,7 +66,9 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
     .filter((a) => !a.archived || operation?.legs.some((l) => l.accountId === a.id))
     .flatMap((a) => a.currencies.map((c) => ({ value: pocket(a.id, c), label: `${a.name} · ${c}` })))
 
-  const [kind, setKind] = useState<Operation['kind']>(operation?.kind ?? 'expense')
+  const [kind, setKind] = useState<Kind>((operation?.kind as Kind | undefined) ?? 'expense')
+  const [returned, setReturned] = useState(!!operation && isRefund(operation))
+  const refund = kind === 'expense' && returned
   const [date, setDate] = useState(existing?.date ?? today())
   const [note, setNote] = useState(operation?.note ?? '')
   const [source, setSource] = useState(first ? pocket(first.accountId, first.currency) : options[0].value)
@@ -172,6 +179,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
           : {
               ...common,
               kind,
+              refund,
               leg: { ...from, amount: otherAmount },
               original: converting ? { currency: entryCurrency, amount } : undefined,
               parts: buildParts(amount),
@@ -193,7 +201,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
 
   const debited = kind === 'transfer' || !showOther ? amount : parseAmount(other, otherCurrency)
   const payer = accounts.find((a) => a.id === from.accountId)
-  const lack = kind !== 'income' && payer && debited && debited > 0
+  const lack = kind !== 'income' && !refund && payer && debited && debited > 0
     ? shortage(payer, data.operations, { currency: from.currency, amount: debited }, existing?.id) : null
   // Только предупреждаем: доход могли ещё не записать.
   const lackNote = lack && (
@@ -210,7 +218,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
   const otherSum = showOther && (
     <div className="part">
       <Pick icon={<ArrowsLeftRightIcon className="glyph" weight="bold" />}
-        label={`${kind === 'expense' ? 'Списано со счёта' : 'Зачислено'}, ${otherCurrency}`}>
+        label={`${kind === 'expense' && !refund ? 'Списано со счёта' : 'Зачислено'}, ${otherCurrency}`}>
         <input className="plain" inputMode="decimal" value={other}
           placeholder={loading ? 'Загружаю курс…' : suggested === null && amount ? 'Нет курса, введите сумму' : '0'}
           onChange={(e) => setOtherText(e.target.value)} />
@@ -238,7 +246,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
       <header>
         <button type="button" className="close" aria-label="Закрыть" onClick={onDone}><XIcon className="glyph" /></button>
         <div className="segmented" role="group" aria-label="Тип операции">
-          {(Object.keys(KINDS) as Operation['kind'][]).map((k) => (
+          {(Object.keys(KINDS) as Kind[]).map((k) => (
             <button key={k} type="button" aria-pressed={k === kind} onClick={() => { setKind(k); setOtherText(null) }}>
               {KINDS[k]}
             </button>
@@ -269,7 +277,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
           </>
         ) : (
           <div className="entry-card">
-            <Pick icon={<CreditCardIcon className="glyph" weight="fill" />} label={kind === 'expense' ? 'Со счёта' : 'На счёт'}>
+            <Pick icon={<CreditCardIcon className="glyph" weight="fill" />} label={kind === 'expense' && !refund ? 'Со счёта' : 'На счёт'}>
               <select value={account.id}
                 onChange={(e) => {
                   setAccountId(e.target.value)
@@ -283,7 +291,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
               </select>
             </Pick>
             {account.currencies.length > 1 && (
-              <Pick icon={<CoinsIcon className="glyph" weight="fill" />} label={kind === 'expense' ? 'Списать из' : 'Зачислить в'}>
+              <Pick icon={<CoinsIcon className="glyph" weight="fill" />} label={kind === 'expense' && !refund ? 'Списать из' : 'Зачислить в'}>
                 <select value={from.currency} onChange={(e) => { setDebit(e.target.value); setOtherText(null) }}>
                   {account.currencies.map((c) => <option key={c}>{c}</option>)}
                 </select>
@@ -304,6 +312,13 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
           <Pick icon={<NotePencilIcon className="glyph" weight="fill" />} label="Описание">
             <input className="plain" placeholder="Необязательно" value={note} onChange={(e) => setNote(e.target.value)} />
           </Pick>
+          {kind === 'expense' && (
+            <label className="switch refund">
+              <span className="tile" aria-hidden="true"><ArrowUUpLeftIcon className="glyph" weight="bold" /></span>
+              <span>Это возврат<small>Деньги вернули, расход уменьшится</small></span>
+              <input type="checkbox" role="switch" checked={returned} onChange={(e) => setReturned(e.target.checked)} />
+            </label>
+          )}
         </div>
 
         {existing && (

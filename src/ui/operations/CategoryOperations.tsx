@@ -24,7 +24,7 @@ export function CategoryOperations({ slice, operations, ...data }: FormData & { 
   }, [operations, slice.kind, slice.period, slice.categoryId])
   const sorting = !slice.categoryId
   // У разбитой операции несколько категорий — их выбирают в самой форме.
-  const quick = sorting && editing && editing.kind !== 'transfer' && editing.parts.length === 1 ? editing : null
+  const quick = sorting && editing && editing.parts.length === 1 ? editing : null
 
   const assign = async (op: Operation, categoryId: string) => {
     setEditing(null)
@@ -49,8 +49,8 @@ export function CategoryOperations({ slice, operations, ...data }: FormData & { 
         ? <OperationDays operations={list} accounts={accounts} categories={categories} onOpen={setEditing} />
         : <p className="muted">{sorting ? 'Всё разобрано.' : 'Операций за этот период нет.'}</p>}
 
-      {quick && quick.kind !== 'transfer' && (
-        <CategoryPicker categories={categories} kind={quick.kind} value="" withNone={false}
+      {quick && (
+        <CategoryPicker categories={categories} kind={quick.kind === 'income' ? 'income' : 'expense'} value="" withNone={false}
           title={[shortMoney(quick.legs[0].amount, quick.legs[0].currency), quick.note || accounts.find((a) => a.id === quick.legs[0].accountId)?.name]
             .filter(Boolean).join(' · ')}
           onPick={(id) => void assign(quick, id)} onClose={() => setEditing(null)} />

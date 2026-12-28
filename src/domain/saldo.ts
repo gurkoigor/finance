@@ -1,5 +1,5 @@
 /** Перенос из Saldo: его CSV — бухгалтерские проводки, у каждой операции две строки или больше. */
-import { groupOf } from './accountGroups'
+import { groupOf, isMoney } from './accountGroups'
 import { buildOperation, type DraftPart } from './entry'
 import { accountBalances, validateOperation } from './ledger'
 import { allocate, parseAmount } from './money'
@@ -80,8 +80,6 @@ const CATEGORIES: Record<string, [name: string, icon: string]> = {
   'Other expense': ['Прочие расходы', 'box'], Salary: ['Зарплата', 'wallet'], 'Other income': ['Прочий доход', 'coins'],
   Sale: ['Продажа', 'coins'], [CORRECTION]: ['Корректировка баланса', 'percent'],
 }
-const REFUND = 'Refund'
-CATEGORIES[REFUND] = ['Возврат', 'coins']
 const UNCATEGORISED = /^uncategori[sz]ed/i
 
 const GROUPS: Record<string, AccountGroup> = { BANK_ACCOUNTS: 'bank', CASH: 'cash', LIABILITIES: 'debt' }
@@ -97,6 +95,9 @@ function idOf(...names: string[]): string {
 
 /** Счёт пришёл из Saldo: значит, перенос уже был. */
 export const isFromSaldo = (account: Account) => account.id.startsWith('saldo-')
+
+/** Категория «Возврат» из первого варианта переноса больше не нужна. */
+export const OLD_CATEGORY = idOf('income', 'Refund')
 
 export interface SaldoContext {
   base: Currency
@@ -192,7 +193,6 @@ export function convertSaldo(all: SaldoRow[], { base, ratesFor, ...known }: Sald
     }
 
     const out = main.amount < 0
-    const kind = out ? 'expense' : 'income'
     const made: Operation[] = []
     const common = () => ({
       id: `saldo-${id}${made.length ? `-${made.length + 1}` : ''}`, date: main.date,
@@ -206,15 +206,19 @@ export function convertSaldo(all: SaldoRow[], { base, ratesFor, ...known }: Sald
       }
     }
 
-    const split = others.flatMap((o, i) => (isAccount(o) ? [] : [{ row: o, share: shares[i] }]))
-    if (split.length) {
-      const notes = new Set(list.map((r) => r.note).filter(Boolean))
-      const parts = split.map(({ row, share }) => {
-        // Расход с плюсом — вернули деньги.
-        const back = (row.type === 'EXPENSES') !== out
-        if (back) notes.add(`Возврат: ${CATEGORIES[row.account]?.[0] ?? row.account}`)
-        return { row, share, categoryId: categoryId(back ? REFUND : row.account, kind) }
-      })
+    // Поправка у инвестиций и долгов — просто новая сумма; у денег — доход или расход, как в Saldo.
+    const isFix = (o: SaldoRow) => o.account === CORRECTION && !isMoney(account)
+    const fixed = others.reduce((sum, o, i) => sum + (isFix(o) ? shares[i] : 0), 0)
+    if (fixed) made.push({
+      ...common(), kind: 'fix', note: '', parts: [], rateApprox: false,
+      legs: [{ accountId: account.id, currency: main.currency, amount: out ? -fixed : fixed }],
+    })
+
+    for (const kind of ['expense', 'income'] as const) {
+      const split = others.flatMap((o, i) =>
+        (o.type === (kind === 'expense' ? 'EXPENSES' : 'INCOME') && !isFix(o) ? [{ row: o, share: shares[i] }] : []))
+      if (!split.length) continue
+      if (kind === 'income' && out) throw fail('доход со знаком минус')
       const amount = split.reduce((sum, s) => sum + s.share, 0)
       const currencies = new Set(split.map((s) => s.row.currency))
       const [paid] = currencies
@@ -222,10 +226,11 @@ export function convertSaldo(all: SaldoRow[], { base, ratesFor, ...known }: Sald
       const original = currencies.size === 1 && paid !== main.currency
         ? { currency: paid, amount: split.reduce((sum, s) => sum + Math.abs(s.row.amount), 0) } : undefined
       build({
-        ...common(), kind, note: [...notes].join('. '), original,
+        ...common(), kind, refund: kind === 'expense' && !out, original,
+        note: [...new Set(list.map((r) => r.note).filter(Boolean))].join('. '),
         leg: { accountId: account.id, currency: main.currency, amount },
-        parts: parts.map(({ row, share, categoryId }): DraftPart => ({
-          categoryId,
+        parts: split.map(({ row, share }): DraftPart => ({
+          categoryId: categoryId(row.account, kind),
           amount: original ? Math.abs(row.amount) : share,
           ...(!original && row.currency !== main.currency
             ? { entered: { currency: row.currency, amount: Math.abs(row.amount) } } : {}),

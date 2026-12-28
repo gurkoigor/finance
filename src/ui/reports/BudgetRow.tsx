@@ -17,7 +17,7 @@ export function BudgetRow({ name, icon, actual, planned, base, income, onClick }
   const money = (amount: number) => shortMoney(amount, base)
   const left = planned - actual
   const tone = !planned ? 'none' : income ? 'good' : left < 0 ? 'bad' : actual >= planned * 0.8 ? 'warn' : 'good'
-  const share = planned ? Math.min(1, actual / planned) : 0
+  const share = planned ? Math.max(0, Math.min(1, actual / planned)) : 0
   const note = !planned ? (income ? 'получено' : 'потрачено')
     : income ? (left > 0 ? 'ждём' : 'получено') : left < 0 ? 'сверх' : 'осталось'
   const amount = !planned || (income && left <= 0) ? actual : Math.abs(left)

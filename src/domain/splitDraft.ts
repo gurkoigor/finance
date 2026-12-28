@@ -21,7 +21,7 @@ export function rowsOf(operation?: Operation): SplitRow[] {
   if (!operation?.parts.length) return [emptyRow()]
   const entry = operation.original?.currency ?? operation.legs[0].currency
   return operation.parts.map((p) => {
-    const amount = p.originalAmount ?? p.amount
+    const amount = p.originalAmount ?? Math.abs(p.amount)
     const text = p.entered ? amountToInput(p.entered.amount, p.entered.currency) : amountToInput(amount, entry)
     const currency = p.entered?.currency ?? ''
     return { categoryId: p.categoryId, text, currency, saved: { text, currency, entry, date: operation.date, amount } }

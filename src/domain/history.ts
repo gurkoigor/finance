@@ -30,6 +30,8 @@ export interface BalanceMonth {
     transfers: number
     /** Всё остальное: переоценка валют по курсу конца месяца и разница курсов при обмене. */
     exchange: number
+    /** Новая сумма инвестиций и долгов. */
+    fixes: number
   }
 }
 
@@ -103,8 +105,11 @@ export function balanceHistory(input: {
         for (const o of byMonth.get(month) ?? [])
           if (o.kind === 'transfer')
             for (const l of o.legs) if (ids.has(l.accountId)) transfers += inBase(l.amount, l.currency, month)
+      let fixes = 0
+      for (const o of byMonth.get(month) ?? [])
+        if (o.kind === 'fix') fixes += inBase(o.legs[0].amount, o.legs[0].currency, month)
       const total = balance - previous
-      change = { total, flow, opening, transfers, exchange: total - flow - opening - transfers }
+      change = { total, flow, opening, transfers, fixes, exchange: total - flow - opening - transfers - fixes }
     }
     previous = balance
     return { balance, noRate, change }
@@ -132,7 +137,7 @@ export interface CategorySlice {
 export function categoryOperations(operations: Operation[], { kind, period, categoryId }: CategorySlice) {
   let total = 0
   const own = operations.filter((o) => {
-    if (o.kind === 'transfer' || (kind !== 'all' && o.kind !== kind) || !o.date.startsWith(period)) return false
+    if (!o.parts.length || (kind !== 'all' && o.kind !== kind) || !o.date.startsWith(period)) return false
     const parts = o.parts.filter((p) => p.categoryId === categoryId)
     total += parts.reduce((sum, p) => sum + p.baseAmount, 0)
     return parts.length > 0
@@ -165,7 +170,7 @@ export const filterOperations = (operations: Operation[], { kind, accountId, mon
 export function flowTotals(operations: Operation[]) {
   const totals = { income: 0, expense: 0 }
   for (const op of operations)
-    if (op.kind !== 'transfer') for (const part of op.parts) totals[op.kind] += part.baseAmount
+    if (op.kind === 'income' || op.kind === 'expense') for (const part of op.parts) totals[op.kind] += part.baseAmount
   return totals
 }
 

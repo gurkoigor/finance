@@ -27,9 +27,11 @@ export function Breakdown({ operations, categories, base, onOpenCategory }: {
   const [kind, setKind] = useState<'expense' | 'income'>('expense')
   const { top } = topCategories(prefix, operations, Infinity, kind)
   const total = top.reduce((sum, c) => sum + c.amount, 0)
+  // Доли — от потраченного; категория, где вернули больше, чем потратили, в кольцо не входит.
+  const gross = top.reduce((sum, c) => sum + Math.max(0, c.amount), 0)
   const color = (i: number) => (i < COLORED ? `var(--series-${i + 1})` : 'var(--control)')
   const percent = (amount: number) =>
-    (amount / total).toLocaleString('ru-RU', { style: 'percent', maximumFractionDigits: 0 })
+    (amount / gross).toLocaleString('ru-RU', { style: 'percent', maximumFractionDigits: 0 })
   let offset = 0
 
   return (
@@ -56,7 +58,7 @@ export function Breakdown({ operations, categories, base, onOpenCategory }: {
         </div>
       )}
 
-      {!total ? (
+      {!top.length ? (
         <section className="empty-report">
           <span className="empty-art" aria-hidden="true"><ChartPieSliceIcon weight="duotone" /></span>
           <h2>Пока нет данных</h2>
@@ -68,7 +70,7 @@ export function Breakdown({ operations, categories, base, onOpenCategory }: {
             <figure className="pie">
               <svg viewBox="0 0 36 36" aria-hidden="true">
                 {top.map((c, i) => {
-                  const share = (c.amount / total) * 100
+                  const share = gross ? (Math.max(0, c.amount) / gross) * 100 : 0
                   const start = offset
                   offset += share
                   return (
@@ -95,7 +97,7 @@ export function Breakdown({ operations, categories, base, onOpenCategory }: {
                     </span>
                     <span className="what">
                       {category?.name ?? 'Без категории'}
-                      <small className="muted">{percent(c.amount)}</small>
+                      <small className="muted">{c.amount > 0 ? percent(c.amount) : 'возврат'}</small>
                     </span>
                     <strong>{shortMoney(c.amount, base)}</strong>
                     <CaretRightIcon className="glyph caret" aria-hidden="true" />

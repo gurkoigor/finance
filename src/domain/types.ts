@@ -74,7 +74,7 @@ export interface Part {
   categoryId: string
   /** Не задан — бюджет берётся из категории; пустая строка — без бюджета. */
   budgetId?: string
-  /** Положительная сумма в валюте движения. */
+  /** Сумма в валюте движения; у возврата отрицательная. */
   amount: number
   /** Та же часть в валюте чека, если она отличается от валюты счёта. */
   originalAmount?: number
@@ -86,11 +86,12 @@ export interface Part {
 
 export interface Operation {
   id: string
-  kind: 'expense' | 'income' | 'transfer'
+  /** fix — новая сумма инвестиций или долга: не доход и не расход. Расход с зачислением на счёт — возврат, его части отрицательные. */
+  kind: 'expense' | 'income' | 'transfer' | 'fix'
   date: IsoDate
   note: string
   legs: Leg[]
-  /** Разбивка по категориям и бюджетам; у перевода пустая. */
+  /** Разбивка по категориям и бюджетам; у перевода и исправления пустая. */
   parts: Part[]
   /** Сумма из чека, если покупка была в другой валюте. */
   original?: { currency: Currency; amount: number }

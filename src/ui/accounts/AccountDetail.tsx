@@ -3,7 +3,9 @@ import { filterOperations } from '../../domain/history'
 import { accountBalances, accountTotal } from '../../domain/ledger'
 import type { ManualRates } from '../../domain/rates'
 import type { Account, Operation } from '../../domain/types'
+import { isMoney } from '../../domain/accountGroups'
 import { AccountForm } from './AccountForm'
+import { BalanceForm } from './BalanceForm'
 import { formatDate } from '../shared/dates'
 import { OperationForm, type FormData } from '../operations/OperationForm'
 import { newestFirst, OperationDays } from '../operations/OperationList'
@@ -15,7 +17,7 @@ export function AccountDetail({ account, operations, manual, ...data }: FormData
   operations: Operation[]
   manual: ManualRates
 }) {
-  const [editing, setEditing] = useState<Operation | 'account' | null>(null)
+  const [editing, setEditing] = useState<Operation | 'account' | 'balance' | null>(null)
   const { accounts, categories, base, rates } = data
 
   const own = accountBalances([account], operations).get(account.id)!
@@ -59,12 +61,19 @@ export function AccountDetail({ account, operations, manual, ...data }: FormData
         </ul>
       )}
 
+      {!account.archived && (
+        <button type="button" className="fix-balance" onClick={() => setEditing('balance')}>
+          {isMoney(account) ? 'Исправить остаток' : 'Обновить сумму'}
+        </button>
+      )}
+
       {list.length > 0
         ? <OperationDays operations={list} accounts={accounts} categories={categories} within={account.id} onOpen={setEditing} />
         : <p className="muted">Операций по этому счёту пока нет.</p>}
 
       {editing === 'account' && <AccountForm account={account} order={account.order} defaultCurrency={base} onDone={() => setEditing(null)} />}
-      {editing && editing !== 'account' && <OperationForm {...data} operations={operations} operation={editing} onDone={() => setEditing(null)} />}
+      {editing === 'balance' && <BalanceForm account={account} operations={operations} base={base} rates={rates} onDone={() => setEditing(null)} />}
+      {editing && editing !== 'account' && editing !== 'balance' && <OperationForm {...data} operations={operations} operation={editing} onDone={() => setEditing(null)} />}
     </div>
   )
 }

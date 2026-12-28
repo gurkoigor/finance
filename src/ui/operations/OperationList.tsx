@@ -1,5 +1,6 @@
-import { ArrowsLeftRightIcon } from '@phosphor-icons/react'
+import { ArrowsLeftRightIcon, EqualsIcon } from '@phosphor-icons/react'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { isRefund } from '../../domain/ledger'
 import { flowTotals } from '../../domain/history'
 import type { Account, Category, Operation } from '../../domain/types'
 import { CategoryIcon, iconOf } from '../shared/CategoryIcon'
@@ -54,20 +55,21 @@ export const OperationList = memo(function OperationList({ operations, accounts,
     <ul className="card">
       {operations.map((op) => (
         <li key={op.id}>
-          <button className={`account operation ${op.kind}`} onClick={() => onOpen(op)}>
+          <button className={`account operation ${isRefund(op) ? 'income' : op.kind}`} onClick={() => onOpen(op)}>
             <span className="tile" aria-hidden="true">
-              {op.kind === 'transfer' ? <ArrowsLeftRightIcon className="glyph" /> : <CategoryIcon name={iconOf(byId.get(op.parts[0]?.categoryId))} />}
+              {op.kind === 'transfer' ? <ArrowsLeftRightIcon className="glyph" />
+                : op.kind === 'fix' ? <EqualsIcon className="glyph" weight="bold" /> : <CategoryIcon name={iconOf(byId.get(op.parts[0]?.categoryId))} />}
             </span>
             {op.kind === 'transfer' ? route(op) : (
               <>
                 <span className="what">
-                  {title(op)}
+                  {op.kind === 'fix' ? 'Новая сумма' : title(op)}
                   <small className="muted">
-                    {[withDate ? dayTitle(op.date) : '', within ? '' : account(op.legs[0].accountId), op.note].filter(Boolean).join(' · ')}
+                    {[isRefund(op) ? 'Возврат' : '', withDate ? dayTitle(op.date) : '', within ? '' : account(op.legs[0].accountId), op.note].filter(Boolean).join(' · ')}
                   </small>
                 </span>
                 <span className="amounts">
-                  <span className={op.legs[0].amount > 0 ? 'plus' : undefined}>
+                  <span className={op.kind !== 'fix' && op.legs[0].amount > 0 ? 'plus' : undefined}>
                     {op.legs[0].amount > 0 ? '+' : ''}{shortMoney(op.legs[0].amount, op.legs[0].currency)}
                   </span>
                   {op.original && <small className="muted">{shortMoney(op.original.amount, op.original.currency)}</small>}

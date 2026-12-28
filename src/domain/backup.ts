@@ -67,7 +67,7 @@ const TABLES: Record<keyof BackupData, [title: string, check: Check]> = {
   })],
   operations: ['операции', shape({
     id: filled, date: day, note: text, createdAt: int, rateApprox: flag,
-    kind: (v) => v === 'expense' || v === 'income' || v === 'transfer',
+    kind: (v) => v === 'expense' || v === 'income' || v === 'transfer' || v === 'fix',
     legs: list(shape({ accountId: filled, currency: filled, amount: int })),
     parts: list(shape({
       categoryId: text, budgetId: optional(text), amount: int, originalAmount: optional(int), baseAmount: int,

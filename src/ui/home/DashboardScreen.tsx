@@ -44,7 +44,7 @@ export function DashboardScreen({ operations, plans, months, manual, onAddAccoun
   })
   const sorted = [...operations].sort(newestFirst)
   const recent = sorted.slice(0, 5)
-  const uncategorised = sorted.filter((o) => o.kind !== 'transfer' && o.parts.some((p) => !p.categoryId))
+  const uncategorised = sorted.filter((o) => o.parts.some((p) => !p.categoryId))
 
   return (
     <>

@@ -31,7 +31,7 @@ export function MonthCard({ planned, spent, base, onOpen }: Props) {
       </span>
       {planned > 0 && (
         <span className="track" aria-hidden="true">
-          <i style={{ width: `${Math.min(1, spent / planned) * 100}%` }} />
+          <i style={{ width: `${Math.max(0, Math.min(1, spent / planned)) * 100}%` }} />
           <b style={{ left: `${passed * 100}%` }} />
         </span>
       )}

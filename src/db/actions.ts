@@ -1,3 +1,6 @@
+import { isMoney } from '../domain/accountGroups'
+import { buildOperation } from '../domain/entry'
+import { accountBalances } from '../domain/ledger'
 import { fetchRates, RATES_BASE, type ManualRates } from '../domain/rates'
 import type { Account, Category, Goal, Currency, IsoDate, Month, RateTable } from '../domain/types'
 import { removeCategory, type FinanceDb } from './db'
@@ -139,6 +142,31 @@ export async function saveCategory(db: FinanceDb, category: Category): Promise<v
 export async function deleteCategory(db: FinanceDb, id: string): Promise<void> {
   await db.transaction('rw', db.categories, db.operations, db.categoryPlans, db.allocations,
     () => removeCategory((name) => db.table(name), id))
+}
+
+/**
+ * Записывает разницу между настоящим остатком и тем, что получается по операциям.
+ * На карте или в наличных это забытая трата (или возврат), она идёт в бюджет; у инвестиций и долгов — просто новая сумма.
+ */
+export async function fixBalance(
+  db: FinanceDb, accountId: string, actual: Record<Currency, number>, context: { base: Currency; rates?: RateTable },
+): Promise<void> {
+  await db.transaction('rw', db.accounts, db.operations, async () => {
+    const account = await db.accounts.get(accountId)
+    if (!account) throw new Error('Счёт не найден')
+    const own = accountBalances([account], await db.operations.toArray()).get(accountId)!
+    for (const [currency, value] of Object.entries(actual)) {
+      const amount = value - (own.get(currency) ?? 0)
+      if (!amount) continue
+      const common = { id: newId(), date: new Date().toLocaleDateString('sv-SE'), createdAt: Date.now() }
+      await db.saveOperation(isMoney(account)
+        ? buildOperation({
+            ...common, kind: 'expense', refund: amount > 0, note: 'Исправление остатка',
+            leg: { accountId, currency, amount: Math.abs(amount) }, parts: [{ categoryId: '', amount: Math.abs(amount) }],
+          }, { ...context, approx: false })
+        : { ...common, kind: 'fix', note: '', legs: [{ accountId, currency, amount }], parts: [], rateApprox: false })
+    }
+  })
 }
 
 export async function deleteOperation(db: FinanceDb, id: string): Promise<void> {

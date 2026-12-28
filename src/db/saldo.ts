@@ -1,4 +1,4 @@
-import { convertSaldo, isFromSaldo, parseSaldo, type SaldoData } from '../domain/saldo'
+import { convertSaldo, isFromSaldo, OLD_CATEGORY, parseSaldo, type SaldoData } from '../domain/saldo'
 import { effectiveRates, fetchRateHistory, RATES_BASE, type ManualRates } from '../domain/rates'
 import { latestRates } from './actions'
 import type { FinanceDb } from './db'
@@ -44,6 +44,7 @@ export async function importSaldo(db: FinanceDb, data: SaldoFile): Promise<void>
     await db.operations.clear()
     await db.accounts.bulkAdd(data.accounts)
     await db.operations.bulkAdd(data.operations)
+    await db.categories.delete(OLD_CATEGORY)
     await db.categories.bulkPut(data.categories)
     const ids = new Set(data.accounts.map((a) => a.id))
     await db.goals.filter((g) => !!g.accountId && !ids.has(g.accountId)).modify((g) => { delete g.accountId })

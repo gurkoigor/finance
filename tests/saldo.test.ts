@@ -43,9 +43,9 @@ describe('перенос из Saldo', () => {
     const { operations: [back, pay], categories } = run(
       row(2, '2026-01-02', 'Bank', BANK, 'DEBIT', '600.00', 'PLN'), row(2, '2026-01-02', 'Tax', 'EXPENSES', 'CREDIT', '600.00', 'PLN'),
       row(3, '2026-01-03', 'Bank', BANK, 'DEBIT', '40.00', 'PLN', 'a, ""b""'), row(3, '2026-01-03', 'Salary', 'INCOME', 'CREDIT', '40.00', 'PLN'))
-    expect(back).toMatchObject({ kind: 'income', note: 'Возврат: Налоги', parts: [{ baseAmount: 15000 }] })
+    expect(back).toMatchObject({ kind: 'expense', legs: [{ amount: 60000 }], parts: [{ amount: -60000, baseAmount: -15000 }] })
     expect(pay).toMatchObject({ note: 'a, "b"', parts: [{ baseAmount: 1000 }] })
-    expect(categories.map((c) => c.name)).toEqual(['Возврат', 'Зарплата'])
+    expect(categories.map((c) => c.name)).toEqual(['Налоги', 'Зарплата'])
   })
   it('повторный перенос узнаёт счета и категории, брокер — инвестиции', () => {
     const rows = [row(2, '2026-01-02', 'Bank', BANK, 'CREDIT', '100.00'), row(2, '2026-01-02', 'Broker', 'OTHER_ASSETS', 'DEBIT', '100.00'),
@@ -57,6 +57,16 @@ describe('перенос из Saldo', () => {
     expect(again.accounts).toEqual(accounts)
     expect(again.categories).toEqual([])
     expect(again.operations).toEqual(first.operations)
+  })
+  it('поправка: у денег — как в Saldo, у инвестиций — новая сумма', () => {
+    const { operations, categories } = run(
+      row(2, '2026-01-02', 'Bank', BANK, 'CREDIT', '70.00'), row(2, '2026-01-02', 'Balance correction', 'EXPENSES', 'DEBIT', '70.00'))
+    expect(operations).toMatchObject([{ kind: 'expense', legs: [{ amount: -7000 }] }])
+    expect(categories.map((c) => c.name)).toEqual(['Корректировка баланса'])
+    const broker = run(
+      row(2, '2026-01-02', 'Bank', BANK, 'CREDIT', '70.00'), row(2, '2026-01-02', 'Broker', 'OTHER_ASSETS', 'DEBIT', '70.00'),
+      row(3, '2026-01-03', 'Broker', 'OTHER_ASSETS', 'DEBIT', '5.00'), row(3, '2026-01-03', 'Balance correction', 'INCOME', 'CREDIT', '5.00'))
+    expect(broker.operations[1]).toMatchObject({ kind: 'fix', legs: [{ amount: 500 }], parts: [] })
   })
   it('чужой файл не принимается', () => {
     expect(() => parseSaldo('a,b\n1,2')).toThrow('не файл из Saldo')

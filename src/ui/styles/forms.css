@@ -102,3 +102,7 @@ main .entry .pick :is(select, input.plain):focus-visible { outline: 0; }
 .switch input::before { content: ""; position: absolute; top: 2px; left: 2px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform 0.2s; }
 .entry .switch input:checked { background: light-dark(#248a3d, #30b352); }
 .switch input:checked::before { transform: translateX(20px); }
+/* Строка «Это возврат» внутри карточки. */
+.entry label.switch.refund { padding: 5px 16px; min-height: 56px; }
+.switch.refund > span:nth-child(2) { flex: 1; }
+.fix-row { display: grid; gap: 6px; }
