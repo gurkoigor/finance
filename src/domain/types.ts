@@ -15,6 +15,8 @@ export interface Account {
   opening: Record<Currency, number>
   order: number
   archived: boolean
+  /** Для инвестиций: налог с прибыли при выводе, в процентах. */
+  tax?: number
   /** С какого дня счёт участвует в истории баланса; у старых счетов не задан. */
   openingDate?: IsoDate
   /** Кредитная карта: остаток может быть меньше нуля, предупреждать не нужно. */

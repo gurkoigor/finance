@@ -63,7 +63,7 @@ const SETTINGS: Record<string, Check> = {
 const TABLES: Record<keyof BackupData, [title: string, check: Check]> = {
   accounts: ['счета', shape({
     id: filled, name: filled, currencies: list(filled), opening: record(int), order: int, archived: flag, openingDate: optional(text), credit: optional(flag),
-    group: optional(text),
+    group: optional(text), tax: optional((v) => typeof v === 'number' && v >= 0 && v <= 100),
   })],
   operations: ['операции', shape({
     id: filled, date: day, note: text, createdAt: int, rateApprox: flag,

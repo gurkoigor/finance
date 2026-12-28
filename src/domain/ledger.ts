@@ -72,6 +72,16 @@ export function shortage(
   return after < 0 && after < balance(operations) ? { available, after } : null
 }
 
+/** Сколько вложено: начальный остаток и переводы туда и обратно. Остальное на счёте — прибыль или убыток. */
+export const investedIn = (account: Account, operations: Operation[]): Map<Currency, number> =>
+  accountBalances([account], operations.filter((o) => o.kind === 'transfer')).get(account.id)!
+
+/** Прибыль и то, что останется после налога с неё; с убытка налога нет. */
+export function profitOf(value: number, invested: number, tax = 0) {
+  const profit = value - invested
+  return { profit, afterTax: value - Math.round((Math.max(0, profit) * tax) / 100) }
+}
+
 /** Общий баланс в основной валюте. Валюты без курса перечисляются в missing. */
 export function totalBalance(balances: Balances, baseCurrency: Currency, table?: RateTable) {
   let total = 0

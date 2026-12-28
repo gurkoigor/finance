@@ -134,6 +134,7 @@ export function convertSaldo(all: SaldoRow[], { base, ratesFor, ...known }: Sald
       openingDate: own.reduce((min, r) => (r.date < min ? r.date : min), own[0].date),
       group: before ? groupOf(before) : GROUPS[own[0].type] ?? 'invest',
       ...(before?.credit ? { credit: true } : {}),
+      ...(before?.tax ? { tax: before.tax } : {}),
     }
   })
   const accountOf = new Map(accounts.map((a) => [a.id, a]))

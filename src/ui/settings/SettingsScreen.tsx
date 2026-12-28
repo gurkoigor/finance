@@ -6,6 +6,7 @@ import type { Category, RateTable } from '../../domain/types'
 import { BackupSettings } from './BackupSettings'
 import { CategorySettings } from './CategorySettings'
 import { COMMON_CURRENCIES } from '../shared/currencies'
+import { LockSettings } from './LockSettings'
 import { SaldoImport } from './SaldoImport'
 import { SyncSettings } from './SyncSettings'
 
@@ -76,6 +77,7 @@ export function SettingsScreen({ categories, base, currencies, rates, manual }: 
         </details>}
         {message && <p role="status">{message}</p>}
       </section>
+      <LockSettings />
       <SyncSettings />
       <SaldoImport />
       <BackupSettings />

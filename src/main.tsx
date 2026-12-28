@@ -5,6 +5,7 @@ import { db } from './db/db'
 import { takeRedirect } from './sync/auth'
 import { setStatus } from './sync/run'
 import { App } from './ui/App'
+import { LockGate } from './ui/lock/LockGate'
 import './ui/styles/index.css'
 
 // Установленное приложение телефон часто будит из памяти без перезагрузки, и новая версия не находится.
@@ -32,6 +33,8 @@ void navigator.storage?.persist?.()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <LockGate>
+      <App />
+    </LockGate>
   </StrictMode>,
 )

@@ -57,6 +57,7 @@ function AccountFields({ account, operations = [], order, defaultCurrency, onDon
     setPicking(false)
   }
   const [credit, setCredit] = useState(account?.credit ?? false)
+  const [tax, setTax] = useState(account?.tax ? String(account.tax).replace('.', ',') : '')
   const [custom, setCustom] = useState('')
   const [error, setError] = useState('')
 
@@ -87,6 +88,8 @@ function AccountFields({ account, operations = [], order, defaultCurrency, onDon
       if (amount === null) return setError(`Неверный остаток ${row.currency}`)
       opening[row.currency] = owe && amount ? -amount : amount
     }
+    const percent = group === 'invest' && tax.trim() ? Number(tax.trim().replace(',', '.')) : 0
+    if (!(percent >= 0 && percent <= 100)) return setError('Налог — от 0 до 100 %')
     const next: Account = {
       id: account?.id ?? newId(),
       name,
@@ -96,6 +99,7 @@ function AccountFields({ account, operations = [], order, defaultCurrency, onDon
       archived,
       group,
       ...(credit && group === 'bank' ? { credit } : {}),
+      ...(percent ? { tax: percent } : {}),
     }
     if (!archived || account?.archived) return void run(() => saveAccount(db, next))
     const left = [...accountBalances([next], operations).get(next.id)!].filter(([, amount]) => amount)
@@ -130,6 +134,12 @@ function AccountFields({ account, operations = [], order, defaultCurrency, onDon
           <span>Кредитная карта<small>Может уходить в минус без предупреждения</small></span>
           <input type="checkbox" role="switch" checked={credit} onChange={(e) => setCredit(e.target.checked)} />
         </label>}
+        {group === 'invest' && (
+          <label>
+            Налог с прибыли при выводе, %
+            <input inputMode="decimal" placeholder="Необязательно" value={tax} onChange={(e) => setTax(e.target.value)} />
+          </label>
+        )}
         {group === 'debt' && (
           <div className="segmented" role="group" aria-label="Кто должен">
             <button type="button" aria-pressed={!owe} onClick={() => setOwe(false)}>Мне должны</button>

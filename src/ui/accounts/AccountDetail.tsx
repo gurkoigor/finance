@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { filterOperations } from '../../domain/history'
-import { accountBalances, accountTotal } from '../../domain/ledger'
+import { accountBalances, accountTotal, investedIn, profitOf } from '../../domain/ledger'
 import type { ManualRates } from '../../domain/rates'
 import type { Account, Operation } from '../../domain/types'
-import { isMoney } from '../../domain/accountGroups'
+import { groupOf, isMoney } from '../../domain/accountGroups'
 import { AccountForm } from './AccountForm'
 import { BalanceForm } from './BalanceForm'
 import { formatDate } from '../shared/dates'
@@ -25,6 +25,10 @@ export function AccountDetail({ account, operations, manual, ...data }: FormData
   const currencies = [...own.keys()]
   const foreign = currencies.filter((c) => c !== base)
   const byHand = foreign.length > 0 ? currencies.concat(base).filter((c, i, all) => manual[c] && all.indexOf(c) === i) : []
+  const put = accountTotal(investedIn(account, operations), base, rates)
+  // Без курса или после закрытия сравнивать нечего.
+  const invest = groupOf(account) === 'invest' && !account.archived && !missing.length && !put.missing.length
+    ? { put: put.amount, ...profitOf(total, put.amount, account.tax) } : null
   const list = useMemo(
     () => filterOperations(operations, { kind: 'all', accountId: account.id, month: '' }).sort(newestFirst),
     [operations, account.id])
@@ -58,6 +62,31 @@ export function AccountDetail({ account, operations, manual, ...data }: FormData
               </li>
             )
           })}
+        </ul>
+      )}
+
+      {invest && (
+        <ul className="card currencies" aria-label="Вложения">
+          <li><span>Вложено</span><span className="amounts">{shortMoney(invest.put, base)}</span></li>
+          {invest.profit !== 0 && (
+            <li>
+              <span>{invest.profit > 0 ? 'Прибыль' : 'Убыток'}</span>
+              <span className="amounts">
+                <span className={invest.profit > 0 ? 'plus' : 'error'}>{invest.profit > 0 && '+'}{shortMoney(invest.profit, base)}</span>
+                {invest.put > 0 && (
+                  <small className="muted">
+                    {(invest.profit / invest.put).toLocaleString('ru-RU', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' })}
+                  </small>
+                )}
+              </span>
+            </li>
+          )}
+          {invest.profit > 0 && !!account.tax && (
+            <li>
+              <span>Если вывести всё<small className="muted">после налога {String(account.tax).replace('.', ',')} % с прибыли</small></span>
+              <span className="amounts">{shortMoney(invest.afterTax, base)}</span>
+            </li>
+          )}
         </ul>
       )}
 

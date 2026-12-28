@@ -1,0 +1,25 @@
+/* Замок: PIN на весь экран. Живёт вне main, поэтому кнопки оформлены здесь. */
+body:has(.lock) { overflow: hidden; }
+.under-lock { visibility: hidden; }
+.lock { position: fixed; inset: 0; z-index: 100; display: grid; grid-template-rows: 1fr auto auto; justify-items: center; padding: calc(env(safe-area-inset-top) + 16px) 24px calc(env(safe-area-inset-bottom) + 12px); background: var(--bg); color: var(--text); user-select: none; touch-action: manipulation; overflow-y: auto; }
+.lock-top { align-self: center; display: grid; justify-items: center; gap: 14px; text-align: center; }
+.lock-top > .glyph { width: 34px; height: 34px; color: var(--accent); }
+.lock-top strong { font-size: 1.25rem; font-weight: 600; }
+.lock-top p { min-height: 1.4em; color: var(--muted); font-size: 0.9375rem; }
+.pin-dots { display: flex; gap: 18px; padding: 6px 0; }
+.pin-dots i { width: 14px; height: 14px; border: 2px solid var(--muted); border-radius: 50%; }
+.pin-dots i.on { border-color: var(--accent); background: var(--accent); }
+.pin-keys { display: grid; grid-template-columns: repeat(3, clamp(64px, 11dvh, 80px)); gap: clamp(8px, 1.8dvh, 16px) 24px; }
+.lock button { border: 0; font: inherit; color: var(--text); background: none; cursor: pointer; }
+.pin-keys button { display: grid; place-items: center; aspect-ratio: 1; padding: 0; border-radius: 50%; background: var(--surface); font-size: 1.75rem; font-weight: 500; }
+.pin-keys button.plain { background: none; }
+.pin-keys button:disabled { opacity: 0.4; }
+.pin-keys .glyph { width: 30px; height: 30px; }
+.lock-foot { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 20px; min-height: 56px; margin-top: 8px; }
+.lock-foot button { min-height: 46px; padding: 0 12px; color: var(--accent); font-weight: 500; }
+.lock-foot p { max-width: 22rem; color: var(--muted); font-size: 0.8125rem; text-align: center; }
+/* Переключатель в настройках такой же, как в формах. */
+.group label.switch { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; color: var(--text); font-size: 1rem; }
+.group .switch > span { display: grid; }
+main .group .switch input { position: relative; flex: none; width: 50px; height: 30px; min-height: 0; padding: 0; border: 0; border-radius: 15px; background: var(--control); cursor: pointer; }
+main .group .switch input:checked { background: light-dark(#248a3d, #30b352); }
