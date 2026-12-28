@@ -2,7 +2,6 @@ import { ArrowsDownUpIcon, ArrowsLeftRightIcon, CalendarBlankIcon, CoinsIcon, Cr
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { deleteOperation, newId } from '../../db/actions'
 import { db } from '../../db/db'
-import { isThing } from '../../domain/accountGroups'
 import { shortage } from '../../domain/ledger'
 import { evaluateAmount } from '../../domain/calc'
 import { buildOperation, type Draft } from '../../domain/entry'
@@ -70,9 +69,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
     second ? pocket(second.accountId, second.currency) : (options[1] ?? options[0]).value,
   )
   // Для расхода и дохода счёт и валюта суммы выбираются отдельно.
-  const open = accounts.filter((a) => !a.archived || a.id === first?.accountId)
-  const wallets = open.filter((a) => !isThing(a) || a.id === first?.accountId)
-  const usable = wallets.length ? wallets : open
+  const usable = accounts.filter((a) => !a.archived || a.id === first?.accountId)
   const [accountId, setAccountId] = useState(first?.accountId ?? data.lastAccountId ?? usable[0].id)
   // Пустая строка — значение по умолчанию для выбранного счёта.
   const [spentIn, setSpentIn] = useState(operation?.original?.currency ?? first?.currency ?? '')

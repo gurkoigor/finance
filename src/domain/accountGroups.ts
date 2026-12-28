@@ -1,17 +1,17 @@
 import type { Account, AccountGroup } from './types'
 
-/** Порядок групп на экране счетов. */
-export const ACCOUNT_GROUPS: AccountGroup[] = ['bank', 'cash', 'property', 'vehicle', 'other', 'loan', 'debt']
+/** Порядок видов на экране счетов. */
+export const ACCOUNT_GROUPS: AccountGroup[] = ['bank', 'cash', 'loan', 'debt']
 
-/** Вид счёта. У счетов, созданных до появления видов, наличные узнаём по названию, остальное — банк. */
+/** Вид счёта. Если он не задан или незнаком, наличные узнаём по названию, остальное — банк. */
 export const groupOf = (account: Account): AccountGroup =>
-  account.group ?? (/cash|налич|готівк/i.test(account.name) ? 'cash' : 'bank')
+  account.group && ACCOUNT_GROUPS.includes(account.group) ? account.group
+    : /cash|налич|готівк/i.test(account.name) ? 'cash' : 'bank'
 
-/** Деньги, которыми платят каждый день; имущество, кредиты и долги сюда не входят. */
-export const isMoney = (account: Account) => ['bank', 'cash'].includes(groupOf(account))
+export const isDebt = (account: Account) => ['loan', 'debt'].includes(groupOf(account))
 
-/** С этих счетов ничего не покупают: квартира и машина не кошелёк. */
-export const isThing = (account: Account) => ['property', 'vehicle'].includes(groupOf(account))
+/** Деньги, которыми платят каждый день; кредиты и долги в общий баланс не входят. */
+export const isMoney = (account: Account) => !isDebt(account)
 
 /** Остаток ниже нуля — обычное дело: кредитная карта, кредит или долг. */
-export const mayGoNegative = (account: Account) => !!account.credit || ['loan', 'debt'].includes(groupOf(account))
+export const mayGoNegative = (account: Account) => !!account.credit || isDebt(account)

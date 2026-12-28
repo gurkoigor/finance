@@ -1,5 +1,6 @@
 import { ChartLineUpIcon, TrendDownIcon, TrendUpIcon } from '@phosphor-icons/react'
 import { Fragment, useState } from 'react'
+import { isMoney } from '../../domain/accountGroups'
 import { balanceHistory, flowHistory, lastMonths, periodMonths, PERIODS, type Period } from '../../domain/history'
 import type { ManualRates } from '../../domain/rates'
 import type { Account, Month, Operation, RateTable } from '../../domain/types'
@@ -34,7 +35,8 @@ export function Trends({ view, accounts, operations, base, rates, manual }: Prop
   const month = months[selected]
 
   const active = accounts.filter((a) => !a.archived)
-  const chosen = active.filter((a) => !accountId || a.id === accountId)
+  // Общий баланс — только деньги; кредит или долг можно посмотреть, выбрав счёт.
+  const chosen = active.filter((a) => (accountId ? a.id === accountId : isMoney(a)))
   // Месяц перед окном нужен, чтобы посчитать изменение за первый из них.
   const history = [lastMonths(months[0], 2)[0], ...months]
   const { ratesFor, loading } = useMonthRates(history, [base, ...chosen.flatMap((a) => a.currencies)], manual, rates)
@@ -76,7 +78,7 @@ export function Trends({ view, accounts, operations, base, rates, manual }: Prop
       </div>
       <div className="filters">
         <select aria-label="Счёт" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-          <option value="">Все счета</option>
+          <option value="">{view === 'balance' && !active.every(isMoney) ? 'Все деньги' : 'Все счета'}</option>
           {active.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
       </div>

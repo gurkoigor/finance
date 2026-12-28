@@ -111,6 +111,8 @@ export function App() {
   const title = report ? REPORTS[report]
     : slice ? categories.find((c) => c.id === slice.categoryId)?.name ?? 'Без категории'
     : account?.name
+  // «+» только там, где операции записывают; в остальных разделах меню во всю ширину.
+  const canAdd = tab === 'Главная' || tab === 'Операции'
   // Без счёта операцию записать некуда: сначала ведём к счетам.
   const add = () => (accounts.some((a) => !a.archived) ? setAdding(true) : setTab('Счета'))
   return (
@@ -158,12 +160,11 @@ export function App() {
           )}
         </div>
         {adding && (
-          // Со страницы счёта операция добавляется на этот счёт.
           <OperationForm accounts={accounts} operations={operations} categories={categories} base={base} rates={rates}
-            lastAccountId={account && !account.archived ? account.id : lastAccountId} onDone={() => setAdding(false)} />
+            lastAccountId={lastAccountId} onDone={() => setAdding(false)} />
         )}
       </main>
-      <div className="dock">
+      <div className={canAdd ? 'dock' : 'dock wide'}>
         <nav>
           {TABS.map((t) => (
             <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}>
@@ -172,7 +173,7 @@ export function App() {
             </button>
           ))}
         </nav>
-        <AddButton onClick={add} />
+        {canAdd && <AddButton onClick={add} />}
       </div>
     </>
   )

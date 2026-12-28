@@ -1,4 +1,3 @@
-import { ACCOUNT_GROUPS } from './accountGroups'
 import { validateOperation } from './ledger'
 import type {
   Account, Allocation, Budget, Category, CategoryPlan, MonthPlan, Operation, RateTable, Goal,
@@ -64,7 +63,7 @@ const SETTINGS: Record<string, Check> = {
 const TABLES: Record<keyof BackupData, [title: string, check: Check]> = {
   accounts: ['счета', shape({
     id: filled, name: filled, currencies: list(filled), opening: record(int), order: int, archived: flag, openingDate: optional(text), credit: optional(flag),
-    group: optional((v) => (ACCOUNT_GROUPS as unknown[]).includes(v)),
+    group: optional(text),
   })],
   operations: ['операции', shape({
     id: filled, date: day, note: text, createdAt: int, rateApprox: flag,

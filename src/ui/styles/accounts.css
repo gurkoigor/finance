@@ -41,3 +41,4 @@ main .group-tiles button[aria-pressed='true'] { background: var(--fill); color: 
 main .entry button.group-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border: 0; border-radius: var(--radius); background: var(--surface); text-align: left; font-weight: 600; }
 .group-row > span:nth-child(2) { flex: 1; }
 .group-row .caret { width: 16px; height: 16px; color: var(--muted); }
+.everything { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 4px 16px; color: var(--muted); font-size: 0.9375rem; }

@@ -15,10 +15,9 @@ interface Props {
   featured?: boolean
 }
 
-/** Общий баланс по счетам вне архива; на главной (featured) — только деньги, без имущества и долгов. */
+/** Общий баланс по счетам вне архива: только деньги, без кредитов и долгов. */
 export function BalanceCard({ accounts, operations, base, rates, manual, featured = false }: Props) {
-  const all = accounts.filter((a) => !a.archived)
-  const active = featured ? all.filter(isMoney) : all
+  const active = accounts.filter((a) => !a.archived && isMoney(a))
   const balances = accountBalances(active, operations)
   const { total, missing } = totalBalance(balances, base, rates)
   const foreign = active.flatMap((a) => a.currencies).filter((c) => c !== base)
@@ -26,7 +25,7 @@ export function BalanceCard({ accounts, operations, base, rates, manual, feature
 
   return (
     <section className={`hero${featured ? ' featured' : ''}`}>
-      <p className="title"><WalletIcon className="glyph" weight="fill" />{active.length < all.length ? 'Деньги на счетах' : 'Общий баланс'}</p>
+      <p className="title"><WalletIcon className="glyph" weight="fill" />Общий баланс</p>
       <p className="total">{shortMoney(total, base)}</p>
       {missing.length > 0 && <p><strong>Без учёта {missing.join(', ')}: нет курса</strong></p>}
       {foreign.length > 0 && rates?.date && <p>По курсу на {formatDate(rates.date)}</p>}

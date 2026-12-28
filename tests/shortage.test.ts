@@ -27,7 +27,7 @@ it('кредитная карта может уходить в минус', () =
 it('кредиты и долги не предупреждают, старые счета получают вид сами', () => {
   expect(shortage({ ...account, group: 'loan' }, [], usd(99999))).toBeNull()
   expect(shortage({ ...account, group: 'cash' }, [], usd(99999))).not.toBeNull()
-  expect([groupOf(account), groupOf({ ...account, name: 'Cash' }), groupOf({ ...account, name: 'Cash', group: 'other' })])
-    .toEqual(['bank', 'cash', 'other'])
-  expect([isMoney(account), isMoney({ ...account, group: 'property' })]).toEqual([true, false])
+  expect([groupOf(account), groupOf({ ...account, name: 'Cash' }), groupOf({ ...account, name: 'Cash', group: 'bank' })])
+    .toEqual(['bank', 'cash', 'bank'])
+  expect([isMoney(account), isMoney({ ...account, group: 'loan' })]).toEqual([true, false])
 })
