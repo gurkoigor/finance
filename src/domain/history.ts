@@ -157,7 +157,7 @@ export function lastUsedAccount(operations: Operation[], accounts: Account[]): s
   const active = new Set(accounts.filter((a) => !a.archived).map((a) => a.id))
   let last: Operation | undefined
   for (const o of operations)
-    if (o.kind === 'expense' && active.has(o.legs[0].accountId) && (!last || o.createdAt > last.createdAt)) last = o
+    if (o.kind === 'expense' && !o.feeOf && active.has(o.legs[0].accountId) && (!last || o.createdAt > last.createdAt)) last = o
   return last?.legs[0].accountId
 }
 

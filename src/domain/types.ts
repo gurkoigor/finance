@@ -104,6 +104,8 @@ export interface Operation {
   parts: Part[]
   /** Для целей, которые занимают часть счёта. */
   goals?: GoalMark[]
+  /** Комиссия за этот перевод: правится и удаляется вместе с ним. */
+  feeOf?: string
   /** Сумма из чека, если покупка была в другой валюте. */
   original?: { currency: Currency; amount: number }
   /** Курс был не на дату операции (например, не было сети). */
@@ -119,6 +121,15 @@ export interface RateTable {
   source: 'frankfurter' | 'currency-api'
 }
 
+/** Счёт, на котором копится цель. */
+export interface GoalSource {
+  accountId: string
+  /** Цели принадлежит только часть счёта: saved и пометки в операциях (GoalMark). */
+  part?: boolean
+  /** У части счёта — отложено помимо пометок, в валюте цели; бывает и меньше нуля. */
+  saved: number
+}
+
 export interface Goal {
   id: string
   name: string
@@ -132,5 +143,7 @@ export interface Goal {
   part?: boolean
   /** У части счёта — отложено помимо пометок, поэтому бывает и меньше нуля. */
   saved: number
+  /** Остальные счета цели; первый — в accountId, part и saved. */
+  more?: GoalSource[]
   order: number
 }

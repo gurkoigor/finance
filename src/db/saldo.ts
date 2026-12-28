@@ -1,4 +1,5 @@
 import { convertSaldo, isFromSaldo, OLD_CATEGORY, parseSaldo, type SaldoData } from '../domain/saldo'
+import { keepSources } from '../domain/goals'
 import { convertWith, fetchRateHistory, RATES_BASE } from '../domain/rates'
 import { latestRates } from './actions'
 import type { FinanceDb } from './db'
@@ -53,8 +54,10 @@ export async function importSaldo(db: FinanceDb, data: SaldoFile): Promise<void>
         if (op?.legs.some((l) => l.accountId === m.accountId && l.currency === m.currency
           && Math.sign(l.amount) === Math.sign(m.amount) && Math.abs(l.amount) >= Math.abs(m.amount)))
           fresh.set(id, { ...op, goals: [...(op.goals ?? []), m] })
-        else if (m.accountId === goal.accountId)
-          goal.saved += convertWith(rates, m.amount, m.currency, goal.currency) ?? 0
+        else {
+          const source = m.accountId === goal.accountId ? goal : goal.more?.find((s) => s.accountId === m.accountId)
+          if (source) source.saved += convertWith(rates, m.amount, m.currency, goal.currency) ?? 0
+        }
       }
     await db.goals.bulkPut([...goals.values()])
     await db.accounts.clear()
@@ -64,6 +67,6 @@ export async function importSaldo(db: FinanceDb, data: SaldoFile): Promise<void>
     await db.categories.delete(OLD_CATEGORY)
     await db.categories.bulkPut(data.categories)
     const ids = new Set(data.accounts.map((a) => a.id))
-    await db.goals.filter((g) => !!g.accountId && !ids.has(g.accountId)).modify((g) => { delete g.accountId; delete g.part })
+    await db.goals.toCollection().modify((g, ref) => { ref.value = keepSources(g, (id) => ids.has(id)) })
   })
 }

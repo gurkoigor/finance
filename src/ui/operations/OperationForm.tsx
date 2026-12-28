@@ -1,16 +1,16 @@
-import { ArrowsDownUpIcon, ArrowsLeftRightIcon, ArrowUUpLeftIcon, CalendarBlankIcon, CoinsIcon, CreditCardIcon, FlagIcon, NotePencilIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
+import { ArrowsDownUpIcon, ArrowsLeftRightIcon, ArrowUUpLeftIcon, CalendarBlankIcon, CoinsIcon, CreditCardIcon, FlagIcon, NotePencilIcon, ReceiptIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { deleteOperation, newId } from '../../db/actions'
+import { deleteOperation, newId, saveWithFee } from '../../db/actions'
 import { db } from '../../db/db'
 import { accountBalances, isRefund, shortage, totalBalance } from '../../domain/ledger'
 import { evaluateAmount } from '../../domain/calc'
 import { buildOperation, type Draft } from '../../domain/entry'
-import { goalMark, partSaved, shortfall } from '../../domain/goals'
+import { goalMark, hasPartOf, partSaved, shortfall, sourcesOf } from '../../domain/goals'
 import { amountToInput, formatAmount, parseAmount } from '../../domain/money'
 import { convertWith } from '../../domain/rates'
 import { readSplit, rowsOf, splitParts } from '../../domain/splitDraft'
-import type { Account, Category, Goal, Leg, Operation, RateTable } from '../../domain/types'
+import type { Account, Category, Goal, GoalMark, Leg, Operation, RateTable } from '../../domain/types'
 import { AmountField, caretToEnd } from './AmountField'
 import { COMMON_CURRENCIES } from '../shared/currencies'
 import { today } from '../shared/dates'
@@ -22,7 +22,7 @@ import { SplitStep } from './SplitStep'
 import { shortMoney } from '../shared/shortMoney'
 import { useDateRates } from '../shared/useDateRates'
 import { useBackClose } from '../shared/useBackClose'
-import { REST } from '../shared/CategoryIcon'
+import { CategoryIcon, iconOf, REST } from '../shared/CategoryIcon'
 
 const KINDS = { expense: 'Расход', income: 'Доход', transfer: 'Перевод' } as const
 type Kind = keyof typeof KINDS
@@ -49,13 +49,17 @@ interface Props extends FormData {
   onDone: () => void
 }
 
+/** Пометка цели в форме: у цели из нескольких счетов в одном переводе их может быть две. */
+const markKey = (goalId: string, accountId: string) => `${goalId}|${accountId}`
+
 /** Форма операции; «Повторить» открывает её заново с теми же полями и сегодняшней датой. */
 export function OperationForm(props: Props) {
   const [copying, setCopying] = useState(false)
-  const { operation } = props
+  // Комиссия открывается вместе со своим переводом.
+  const operation = props.operations.find((o) => o.id === props.operation?.feeOf) ?? props.operation
   if (operation?.kind === 'fix')
     return <FixDetail operation={operation} account={props.accounts.find((a) => a.id === operation.legs[0].accountId)} onDone={props.onDone} />
-  return <OperationFields key={String(copying)} {...props} copying={copying} onRepeat={() => setCopying(true)} />
+  return <OperationFields key={String(copying)} {...props} operation={operation} copying={copying} onRepeat={() => setCopying(true)} />
 }
 
 function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Props & { copying: boolean; onRepeat: () => void }) {
@@ -104,8 +108,11 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
   const available = categories.filter((c) => c.kind === categoryKind)
   const [rows, setRows] = useState(() => rowsOf(operation))
   const [goalTexts, setGoalTexts] = useState<Record<string, string>>(() =>
-    Object.fromEntries((operation?.goals ?? []).map((m) => [m.goalId, amountToInput(Math.abs(m.amount), m.currency)])))
-  const goals = useLiveQuery(() => db.goals.filter((g) => !!g.part).toArray())
+    Object.fromEntries((operation?.goals ?? []).map((m) => [markKey(m.goalId, m.accountId), amountToInput(Math.abs(m.amount), m.currency)])))
+  const goals = useLiveQuery(() => db.goals.filter((g) => sourcesOf(g).some((s) => s.part)).toArray())
+  const oldFee = data.operations.find((o) => o.feeOf && o.feeOf === operation?.id)
+  const [feeText, setFeeText] = useState(oldFee ? amountToInput(-oldFee.legs[0].amount, oldFee.legs[0].currency) : '')
+  const [feeCategory, setFeeCategory] = useState(oldFee?.parts[0].categoryId ?? '')
   const [step, setStep] = useState<OpenStep | null>(null)
   const [error, setError] = useState('')
 
@@ -173,24 +180,42 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
 
   /** Цели, которым принадлежит часть одного из счетов операции. Обмен внутри счёта цели не касается. */
   const goalsOf = (legs: Leg[]) => legs.length > 1 && legs[0].accountId === legs[1].accountId ? []
-    : legs.flatMap((leg) => (goals ?? []).filter((g) => g.accountId === leg.accountId).map((goal) => ({ goal, leg })))
+    : legs.flatMap((leg) => (goals ?? []).filter((g) => hasPartOf(g, leg.accountId)).map((goal) => ({ goal, leg })))
+  /** Операции без той, что правится, и без её комиссии. */
+  const others = existing ? data.operations.filter((o) => o.id !== existing.id && o.feeOf !== existing.id) : data.operations
   /** Сколько в цели без этой операции, в валюте движения. */
-  const inGoal = (goal: Goal, currency: string) => {
-    const has = partSaved(goal, data.operations.filter((o) => o.id !== existing?.id), data.rates)
+  const inGoal = (goal: Goal, { accountId, currency }: Leg) => {
+    const has = partSaved(goal, others, data.rates, accountId)
     return has === null ? null : convertWith(data.rates, Math.max(0, has), goal.currency, currency)
   }
+
+  /** Комиссия перевода в валюте списания; null — введено не число. */
+  const fee = kind !== 'transfer' || !feeText.trim() ? 0 : parseAmount(feeText, from.currency)
+  /**
+   * Сумма для цели: введённая, а в новом переводе между счетами одной цели — весь перевод:
+   * деньги остаются в цели, меняется только счёт.
+   */
+  const goalText = (goal: Goal, leg: Leg) => {
+    const typed = goalTexts[markKey(goal.id, leg.accountId)]
+    if (typed !== undefined || operation || kind !== 'transfer' || !amount) return typed ?? ''
+    if (![from, to].every((side) => sourcesOf(goal).some((s) => s.accountId === side.accountId))) return ''
+    const has = hasPartOf(goal, from.accountId) ? inGoal(goal, { ...from, amount: 0 }) : amount
+    const moved = Math.min(amount, has ?? 0)
+    const sum = leg.amount < 0 ? moved : Math.round(((parseAmount(other, otherCurrency) ?? 0) * moved) / amount)
+    return sum > 0 ? amountToInput(sum, leg.currency) : ''
+  }
+  const markOf = (goal: Goal, leg: Leg) => parseAmount(goalText(goal, leg).trim() || '0', leg.currency)
 
   /** Сколько снимется с целей само, если свободных денег на счёте не хватит. */
   const lackOfFree = (leg: Leg, own: { goal: Goal }[]) => {
     const payer = accounts.find((a) => a.id === leg.accountId)
     if (!payer || !own.length) return null
-    const rest = data.operations.filter((o) => o.id !== existing?.id)
-    const { total, missing } = totalBalance(accountBalances([payer], rest), leg.currency, data.rates)
+    const { total, missing } = totalBalance(accountBalances([payer], others), leg.currency, data.rates)
     const list = own.map(({ goal }) => ({
-      goal, has: inGoal(goal, leg.currency), mark: parseAmount(goalTexts[goal.id]?.trim() || '0', leg.currency) ?? 0,
+      goal, has: inGoal(goal, leg), mark: markOf(goal, leg) ?? 0,
     }))
     if (missing.length || list.some((g) => g.has === null)) return null
-    return shortfall(-leg.amount, total, list as { goal: Goal; has: number; mark: number }[])
+    return shortfall((fee ?? 0) - leg.amount, total, list as { goal: Goal; has: number; mark: number }[])
   }
 
   const submit = async (event: FormEvent) => {
@@ -213,27 +238,42 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
               original: converting ? { currency: entryCurrency, amount } : undefined,
               parts: buildParts(amount),
             }
+      if (fee === null || fee < 0) throw new Error('Проверьте сумму комиссии')
       if (!goals) throw new Error('Загружаю цели, повторите через секунду')
       const operation = buildOperation(draft, { base, rates, approx, previous: existing })
       delete operation.goals
       const touched = goalsOf(operation.legs)
       const outgoing = operation.legs.find((l) => l.amount < 0)
       const auto = outgoing && lackOfFree(outgoing, touched.filter((t) => t.leg === outgoing))
+      // Комиссию тоже могло быть нечем оплатить, кроме денег цели: эта доля помечается у самой комиссии.
+      const feeMarks: GoalMark[] = []
+      let room = outgoing
+        ? -outgoing.amount - touched.reduce((sum, t) => sum + (t.leg === outgoing ? markOf(t.goal, t.leg) ?? 0 : 0), 0) : 0
       const marks = touched.flatMap(({ goal, leg }) => {
-        const part = parseAmount(goalTexts[goal.id]?.trim() || '0', leg.currency)
+        const part = markOf(goal, leg)
         if (part === null) throw new Error(`Проверьте сумму для цели «${goal.name}»`)
         const mark = goalMark(goal, leg, part)
-        const has = inGoal(goal, leg.currency)
+        const has = inGoal(goal, leg)
         if (leg.amount < 0 && has !== null && part > has)
           throw new Error(`В цели «${goal.name}» только ${formatAmount(has, leg.currency)}`)
-        mark.amount -= auto?.taken.find((t) => t.goal.id === goal.id)?.extra ?? 0
+        const extra = leg === outgoing ? auto?.taken.find((t) => t.goal.id === goal.id)?.extra ?? 0 : 0
+        const here = Math.max(0, Math.min(extra, room))
+        room -= here
+        mark.amount -= here
+        if (extra > here) feeMarks.push({ ...mark, amount: here - extra })
         return mark.amount ? [mark] : []
       })
       for (const leg of operation.legs) {
         const sum = marks.filter((m) => m.accountId === leg.accountId).reduce((all, m) => all + Math.abs(m.amount), 0)
         if (sum > Math.abs(leg.amount)) throw new Error('Для целей указано больше, чем сумма операции')
       }
-      await db.saveOperation(marks.length ? { ...operation, goals: marks } : operation)
+      const feeOperation = fee ? buildOperation({
+        id: common.id, date, createdAt: common.createdAt - 1, kind: 'expense',
+        note: from.accountId === to.accountId ? 'Комиссия за обмен' : 'Комиссия за перевод',
+        leg: { ...from, amount: fee }, parts: [{ categoryId: feeCategory, amount: fee }],
+      }, { base, rates, approx, previous: existing && oldFee }) : undefined
+      await saveWithFee(db, marks.length ? { ...operation, goals: marks } : operation,
+        feeOperation && feeMarks.length ? { ...feeOperation, goals: feeMarks } : feeOperation)
       onDone()
     } catch (e) {
       setError((e as Error).message)
@@ -251,7 +291,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
   const debited = kind === 'transfer' || !showOther ? amount : parseAmount(other, otherCurrency)
   const payer = accounts.find((a) => a.id === from.accountId)
   const lack = kind !== 'income' && !refund && payer && debited && debited > 0
-    ? shortage(payer, data.operations, { currency: from.currency, amount: debited }, existing?.id) : null
+    ? shortage(payer, data.operations, { currency: from.currency, amount: debited + (fee ?? 0) }, existing?.id) : null
   // Только предупреждаем: доход могли ещё не записать.
   const lackNote = lack && (
     <p className="balance" role="status">
@@ -285,23 +325,40 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
   const goalRows = goalsOf(kind === 'transfer'
     ? [{ ...from, amount: -1 }, { ...to, amount: 1 }] : [{ ...from, amount: incoming ? 1 : -1 }])
     .map(({ goal, leg }) => {
-      const has = leg.amount < 0 ? inGoal(goal, leg.currency) : null
+      const has = leg.amount < 0 ? inGoal(goal, leg) : null
       return (
-        <Pick key={goal.id} icon={<FlagIcon className="glyph" weight="fill" />}
+        <Pick key={markKey(goal.id, leg.accountId)} icon={<FlagIcon className="glyph" weight="fill" />}
           label={`${leg.amount < 0 ? 'Взять из цели' : 'Из них на цель'} «${goal.name}», ${leg.currency}`}>
-          <input className="plain" inputMode="decimal" value={goalTexts[goal.id] ?? ''}
+          <input className="plain" inputMode="decimal" value={goalText(goal, leg)}
             placeholder={has === null ? 'Необязательно' : `Есть ${shortMoney(has, leg.currency)}`}
-            onChange={(e) => { setGoalTexts({ ...goalTexts, [goal.id]: e.target.value }); setError('') }} />
+            onChange={(e) => { setGoalTexts({ ...goalTexts, [markKey(goal.id, leg.accountId)]: e.target.value }); setError('') }} />
         </Pick>
       )
     })
+
+  const feeRows = (
+    <>
+      <Pick icon={<ReceiptIcon className="glyph" weight="fill" />} label={`Комиссия, ${from.currency}`}>
+        <input className="plain" inputMode="decimal" placeholder="Необязательно" value={feeText}
+          onChange={(e) => { setFeeText(e.target.value); setError('') }} />
+      </Pick>
+      {!!fee && fee > 0 && (
+        <Pick icon={<CategoryIcon name={iconOf(categories.find((c) => c.id === feeCategory))} />} label="Комиссию записать в расход">
+          <select value={feeCategory} onChange={(e) => setFeeCategory(e.target.value)}>
+            <option value="">{REST}</option>
+            {categories.filter((c) => c.kind === 'expense').map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </Pick>
+      )}
+    </>
+  )
 
   const outLeg: Leg | null = !incoming && debited && debited > 0 ? { ...from, amount: -debited } : null
   const payingGoals = outLeg
     ? goalsOf(kind === 'transfer' ? [outLeg, { ...to, amount: 1 }] : [outLeg]).filter((t) => t.leg === outLeg) : []
   const auto = outLeg && lackOfFree(outLeg, payingGoals)
   const taken = auto?.taken ?? []
-  const typed = payingGoals.some(({ goal }) => parseAmount(goalTexts[goal.id]?.trim() || '0', from.currency))
+  const typed = payingGoals.some(({ goal, leg }) => markOf(goal, leg))
   const inOut = (sum: number) => shortMoney(sum, from.currency)
   const autoNote = auto && taken.length > 0 && (
     <p className="balance" role="status">
@@ -361,7 +418,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
                 <ArrowsDownUpIcon className="glyph" weight="bold" />
               </button>
             </div>
-            {(otherSum || lackNote || goalRows.length > 0) && <div className="entry-card">{lackNote}{otherSum}{goalRows}{autoNote}</div>}
+            <div className="entry-card">{lackNote}{otherSum}{goalRows}{autoNote}{feeRows}</div>
           </>
         ) : (
           <div className="entry-card">

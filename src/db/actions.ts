@@ -1,8 +1,9 @@
 import { isMoney } from '../domain/accountGroups'
 import { buildOperation } from '../domain/entry'
+import { keepSources, sourcesOf } from '../domain/goals'
 import { accountBalances } from '../domain/ledger'
 import { fetchRates, RATES_BASE } from '../domain/rates'
-import type { Account, Category, Goal, Currency, IsoDate, Month, RateTable } from '../domain/types'
+import type { Account, Category, Goal, Currency, IsoDate, Month, Operation, RateTable } from '../domain/types'
 import { removeCategory, type FinanceDb } from './db'
 
 /** randomUUID есть только по HTTPS, а по домашней сети приложение открывается по HTTP. */
@@ -51,7 +52,7 @@ export async function deleteAccount(db: FinanceDb, id: string): Promise<void> {
   await db.transaction('rw', db.accounts, db.operations, db.goals, async () => {
     if ((await usedCurrencies(db, id)).size)
       throw new Error('По счёту есть операции — его можно только убрать в архив')
-    await db.goals.filter((g) => g.accountId === id).modify((g: Goal) => { delete g.accountId; delete g.part })
+    await db.goals.toCollection().modify((g: Goal, ref) => { ref.value = keepSources(g, (a) => a !== id) })
     await db.accounts.delete(id)
   })
 }
@@ -175,8 +176,20 @@ export async function fixBalance(
   })
 }
 
+/** Номер комиссии перевода: у перевода она одна. */
+export const feeId = (transferId: string) => `${transferId}-fee`
+
+/** Записывает операцию вместе с комиссией; без комиссии прежняя удаляется. */
+export async function saveWithFee(db: FinanceDb, operation: Operation, fee?: Operation): Promise<void> {
+  await db.transaction('rw', db.accounts, db.operations, async () => {
+    await db.saveOperation(operation)
+    if (fee) await db.saveOperation({ ...fee, id: feeId(operation.id), feeOf: operation.id })
+    else await db.operations.delete(feeId(operation.id))
+  })
+}
+
 export async function deleteOperation(db: FinanceDb, id: string): Promise<void> {
-  await db.operations.delete(id)
+  await db.operations.bulkDelete([id, feeId(id)])
 }
 
 const REFRESH_AFTER_MS = 6 * 60 * 60 * 1000
@@ -207,7 +220,10 @@ export async function refreshRates(db: FinanceDb, force = false): Promise<void> 
 export async function saveGoal(db: FinanceDb, goal: Goal): Promise<void> {
   if (!goal.name.trim()) throw new Error('Введите название цели')
   if (!Number.isSafeInteger(goal.target) || goal.target <= 0) throw new Error('Сумма цели должна быть больше нуля')
-  if (!Number.isSafeInteger(goal.saved) || (goal.saved < 0 && !goal.part)) throw new Error('Неверная сумма')
+  const sources = sourcesOf(goal)
+  if ((sources.length ? sources : [goal]).some((s) => !Number.isSafeInteger(s.saved) || (s.saved < 0 && !s.part)))
+    throw new Error('Неверная сумма')
+  if (new Set(sources.map((s) => s.accountId)).size < sources.length) throw new Error('Один счёт выбран дважды')
   await db.goals.put({ ...goal, name: goal.name.trim() })
 }
 

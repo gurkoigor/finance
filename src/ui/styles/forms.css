@@ -106,3 +106,5 @@ main .entry .pick :is(select, input.plain):focus-visible { outline: 0; }
 .entry label.switch.refund { padding: 5px 16px; min-height: 56px; }
 .switch.refund > span:nth-child(2) { flex: 1; }
 .fix-row { display: grid; gap: 6px; }
+.goal-source { display: grid; gap: 8px; }
+main .goal-fields button.add-source { justify-self: start; }

@@ -44,3 +44,4 @@ main .entry button.group-row { display: flex; align-items: center; gap: 12px; wi
 .everything { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 4px 16px; color: var(--muted); font-size: 0.9375rem; }
 main button.fix-balance { color: var(--accent); }
 .currencies li > span > small { display: block; }
+.goals .note.shares { display: flex; flex-wrap: wrap; gap: 2px 14px; }

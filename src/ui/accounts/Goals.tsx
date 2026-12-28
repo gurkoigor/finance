@@ -4,10 +4,10 @@ import { useState, type FormEvent } from 'react'
 import { deleteGoal, newId, saveGoal } from '../../db/actions'
 import { db } from '../../db/db'
 import { groupOf } from '../../domain/accountGroups'
-import { byDeadline, goalProgress, markedFor, partSaved, queueOf } from '../../domain/goals'
+import { byDeadline, goalProgress, markedFor, partSaved, queueOf, sourcesOf, withSources } from '../../domain/goals'
 import { accountBalances } from '../../domain/ledger'
 import { amountToInput, parseAmount } from '../../domain/money'
-import type { Account, Goal, Operation, RateTable } from '../../domain/types'
+import type { Account, Goal, GoalSource, Operation, RateTable } from '../../domain/types'
 import { COMMON_CURRENCIES } from '../shared/currencies'
 import { formatMonth, thisMonth } from '../shared/dates'
 import { shortMoney } from '../shared/shortMoney'
@@ -32,16 +32,17 @@ function GoalList({ goals, accounts, operations, rates, onOpen }: Omit<Data, 'ba
     <ul className="goals">
       {[...goals].sort(byDeadline).map((goal) => {
         const p = goalProgress(goal, balances, rates, month, goals, operations)
-        const queue = queueOf(goal, goals)
-        const place = queue.indexOf(goal)
         const money = (amount: number) => shortMoney(amount, goal.currency)
-        const account = accounts.find((a) => a.id === goal.accountId)
+        const nameOf = (id: string) => `«${accounts.find((a) => a.id === id)?.name ?? '—'}»`
+        const queues = p.shares.filter((s) => !s.part).map((s) => queueOf(goal, goals, s.accountId)).filter((q) => q.length > 1)
+        const before = queues.map((q) => q[q.indexOf(goal) - 1]).find(Boolean)
+        const several = p.shares.length > 1
         const note = [
           p.overdue && 'срок прошёл',
           p.perMonth !== null && `по ${money(p.perMonth)} в месяц`,
           goal.deadline && `к сроку: ${formatMonth(goal.deadline).toLowerCase()}`,
-          account && `${goal.part ? 'часть счёта' : 'счёт'} «${account.name}»`,
-          queue.length > 1 && (place ? `после цели «${queue[place - 1].name}»` : 'первая в очереди'),
+          p.shares.length === 1 && `${p.shares[0].part ? 'часть счёта' : 'счёт'} ${nameOf(p.shares[0].accountId)}`,
+          queues.length > 0 && (before ? `после цели «${before.name}»` : 'первая в очереди'),
         ].filter(Boolean).join(' · ')
         return (
           <li key={goal.id}>
@@ -58,7 +59,16 @@ function GoalList({ goals, accounts, operations, rates, onOpen }: Omit<Data, 'ba
                 <small className="muted">{p.done ? 'достигнута' : 'осталось'}</small>
               </span>
               <span className="track" aria-hidden="true"><i style={{ width: `${p.share * 100}%` }} /></span>
-              {p.short && <small className="note error">На счёте «{account?.name}» меньше, чем отложено на цели</small>}
+              {several && (
+                <small className="note shares">
+                  {p.shares.map((s) => (
+                    <span key={s.accountId}>{nameOf(s.accountId)} {s.amount === null ? 'нет курса' : money(s.amount)}</span>
+                  ))}
+                </small>
+              )}
+              {p.shares.filter((s) => s.short).map((s) => (
+                <small className="note error" key={s.accountId}>На счёте {nameOf(s.accountId)} меньше, чем отложено на цели</small>
+              ))}
               {note && <small className={`note ${p.overdue ? 'error' : 'muted'}`}>{note}</small>}
             </button>
           </li>
@@ -67,6 +77,8 @@ function GoalList({ goals, accounts, operations, rates, onOpen }: Omit<Data, 'ba
     </ul>
   )
 }
+
+interface SourceRow { accountId: string; part: boolean; text: string }
 
 function GoalForm({ goal, goals, accounts, operations, base, rates, onDone }: Data & {
   goal?: Goal
@@ -77,35 +89,54 @@ function GoalForm({ goal, goals, accounts, operations, base, rates, onDone }: Da
   const [name, setName] = useState(goal?.name ?? '')
   const [currency, setCurrency] = useState(goal?.currency ?? base)
   const [target, setTarget] = useState(goal ? amountToInput(goal.target, goal.currency) : '')
+  const [saved, setSaved] = useState(goal?.saved && !goal.accountId ? amountToInput(goal.saved, goal.currency) : '')
   // У части счёта человек видит всё отложенное вместе с пометками в операциях.
-  const [initial] = useState(() => {
-    const sum = goal && (goal.part ? partSaved(goal, operations, rates) ?? goal.saved : goal.saved)
-    return sum ? amountToInput(sum, goal!.currency) : ''
-  })
-  const [saved, setSaved] = useState(initial)
+  const [initial] = useState(() => (goal ? sourcesOf(goal) : []).map((s): SourceRow => {
+    const sum = s.part ? partSaved(goal!, operations, rates, s.accountId) ?? s.saved : 0
+    return { accountId: s.accountId, part: !!s.part, text: sum ? amountToInput(sum, goal!.currency) : '' }
+  }))
+  const [sources, setSources] = useState(initial)
   const [deadline, setDeadline] = useState(goal?.deadline ?? '')
-  const [accountId, setAccountId] = useState(goal?.accountId ?? '')
-  const [part, setPart] = useState(goal?.part ?? false)
+  const [adding, setAdding] = useState(false)
   const [error, setError] = useState('')
-  const neighbours = accountId && !part ? goals.filter((g) => g.id !== goal?.id && g.accountId === accountId && !g.part) : []
+  const wholes = new Set(sources.filter((s) => !s.part).map((s) => s.accountId))
+  const neighbours = goals.filter((g) => g.id !== goal?.id && sourcesOf(g).some((s) => !s.part && wholes.has(s.accountId)))
+  const change = (index: number, next: Partial<SourceRow>) => {
+    setSources(sources.map((s, i) => (i === index ? { ...s, ...next } : s)))
+    setError('')
+  }
+  /** Счета, которых в цели ещё нет. */
+  const free = (own?: string) => accounts.filter((a) =>
+    a.id === own || (!sources.some((s) => s.accountId === a.id) && (!a.archived || initial.some((s) => s.accountId === a.id))))
+  const pickSource = (index: number, id: string) => {
+    if (!id) return setSources(sources.filter((_, i) => i !== index))
+    // На инвестиционном счёте обычно лежит не только на цель.
+    const row = { accountId: id, part: groupOf(accounts.find((a) => a.id === id)!) === 'invest', text: '' }
+    setSources(index < sources.length ? sources.map((s, i) => (i === index ? row : s)) : [...sources, row])
+    setError('')
+  }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const amount = parseAmount(target, currency)
     const have = saved.trim() ? parseAmount(saved, currency) : 0
-    const isPart = !!accountId && part
     if (!amount) return setError('Введите сумму цели')
-    if (have === null || (have < 0 && saved !== initial)) return setError('Неверная сумма «Уже отложено»')
-    const next: Goal = {
+    if (have === null || have < 0) return setError('Неверная сумма «Уже отложено»')
+    const plain: Goal = {
       id: goal?.id ?? newId(), name, currency, target: amount, saved: have,
-      deadline: deadline || undefined, accountId: accountId || undefined,
-      ...(isPart ? { part: true } : {}),
+      deadline: deadline || undefined,
       order: goal?.order ?? Date.now(),
     }
-    // Помеченное в операциях уже посчитано, отдельно хранится только остальное.
-    const same = goal?.part && saved === initial && goal.accountId === accountId && goal.currency === currency
-    if (isPart) next.saved = same ? goal.saved : have - (markedFor(next, operations, rates) ?? 0)
     try {
+      const next = withSources(plain, sources.map(({ accountId, part, text }): GoalSource => {
+        if (!part) return { accountId, saved: 0 }
+        // Помеченное в операциях уже посчитано, отдельно хранится только остальное.
+        const old = goal && sourcesOf(goal).find((s) => s.accountId === accountId)
+        if (old?.part && goal?.currency === currency && initial.some((s) => s.accountId === accountId && s.text === text)) return old
+        const sum = text.trim() ? parseAmount(text, currency) : 0
+        if (sum === null || sum < 0) throw new Error('Неверная сумма «Уже отложено»')
+        return { accountId, part, saved: sum - (markedFor(plain, operations, rates, accountId) ?? 0) }
+      }))
       await saveGoal(db, next)
       onDone()
     } catch (e) {
@@ -138,35 +169,49 @@ function GoalForm({ goal, goals, accounts, operations, base, rates, onDone }: Da
         <label>Срок (можно не указывать)
           <input type="month" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
         </label>
-        <label>Где копится
-          <select value={accountId} onChange={(e) => {
-            const chosen = accounts.find((a) => a.id === e.target.value)
-            setAccountId(e.target.value)
-            // На инвестиционном счёте обычно лежит не только на цель.
-            setPart(!!chosen && groupOf(chosen) === 'invest')
-          }}>
-            <option value="">Вношу сумму вручную</option>
-            {accounts.filter((a) => a.id === accountId || !a.archived)
-              .map((a) => <option key={a.id} value={a.id}>Счёт «{a.name}»</option>)}
-          </select>
-        </label>
-        {accountId && (
-          <div className="segmented two" role="group" aria-label="Сколько со счёта идёт на цель">
-            <button type="button" aria-pressed={!part} onClick={() => setPart(false)}>Весь счёт</button>
-            <button type="button" aria-pressed={part} onClick={() => setPart(true)}>Часть счёта</button>
+        {(sources.length ? sources : [null]).map((source, i) => (
+          <div className="goal-source" key={i}>
+            <label>{i ? 'И ещё на счёте' : 'Где копится'}
+              <select value={source?.accountId ?? ''} onChange={(e) => pickSource(i, e.target.value)}>
+                <option value="">{sources.length > 1 ? 'Убрать этот счёт' : 'Вношу сумму вручную'}</option>
+                {free(source?.accountId).map((a) => <option key={a.id} value={a.id}>Счёт «{a.name}»</option>)}
+              </select>
+            </label>
+            {source && (
+              <div className="segmented two" role="group" aria-label="Сколько со счёта идёт на цель">
+                <button type="button" aria-pressed={!source.part} onClick={() => change(i, { part: false })}>Весь счёт</button>
+                <button type="button" aria-pressed={source.part} onClick={() => change(i, { part: true })}>Часть счёта</button>
+              </div>
+            )}
+            {source?.part && (
+              <label>Уже отложено на нём
+                <input inputMode="decimal" placeholder="0" value={source.text} onChange={(e) => change(i, { text: e.target.value })} />
+              </label>
+            )}
           </div>
+        ))}
+        {adding && (
+          <label>И ещё на счёте
+            <select autoFocus value="" onChange={(e) => { pickSource(sources.length, e.target.value); setAdding(false) }}>
+              <option value="">Выберите счёт</option>
+              {free().map((a) => <option key={a.id} value={a.id}>Счёт «{a.name}»</option>)}
+            </select>
+          </label>
+        )}
+        {sources.length > 0 && !adding && free().length > 0 && (
+          <button type="button" className="quiet add-source" onClick={() => setAdding(true)}>Добавить ещё счёт</button>
         )}
         {neighbours.length > 0 && (
           <p className="muted">
-            На этот счёт копится и {neighbours.map((g) => `«${g.name}»`).join(', ')}. Деньги сначала идут в цель с более ранним
+            {wholes.size > 1 ? 'На эти счета' : 'На этот счёт'} копится и {neighbours.map((g) => `«${g.name}»`).join(', ')}. Деньги сначала идут в цель с более ранним
             сроком, остальное — в следующую. Цель без срока — последняя.
           </p>
         )}
-        {(!accountId || part) && (
+        {!sources.length && (
           <label>Уже отложено<input inputMode="decimal" placeholder="0" value={saved} onChange={(e) => setSaved(e.target.value)} /></label>
         )}
-        {accountId && part && (
-          <p className="muted">Когда деньги приходят на этот счёт или уходят с него, в операции можно указать, сколько из них относится к цели.</p>
+        {sources.some((s) => s.part) && (
+          <p className="muted">Когда деньги приходят на такой счёт или уходят с него, в операции можно указать, сколько из них относится к цели.</p>
         )}
         {goal && <button type="button" className="danger" onClick={() => void remove()}>Удалить цель</button>}
       </div>
