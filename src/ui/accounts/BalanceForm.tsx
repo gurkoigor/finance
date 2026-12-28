@@ -22,7 +22,8 @@ export function BalanceForm({ account, operations, base, rates, onDone }: {
   const own = accountBalances([account], operations).get(account.id)!
   const [texts, setTexts] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
-  const invest = groupOf(account) === 'invest'
+  const property = groupOf(account) === 'property'
+  const priced = ['invest', 'property'].includes(groupOf(account))
   const textOf = (c: string) => texts[c] ?? amountToInput(own.get(c) ?? 0, c)
 
   const submit = async (event: FormEvent) => {
@@ -48,7 +49,7 @@ export function BalanceForm({ account, operations, base, rates, onDone }: {
         <strong>{account.name}</strong>
       </header>
       <div className="entry-body goal-fields">
-        <h2>{invest ? 'Сколько стоит сейчас' : 'Сколько на счёте на самом деле'}</h2>
+        <h2>{priced ? 'Сколько стоит сейчас' : 'Сколько на счёте на самом деле'}</h2>
         {account.currencies.map((c) => {
           const amount = parseAmount(textOf(c), c)
           const diff = amount === null ? 0 : amount - (own.get(c) ?? 0)
@@ -74,7 +75,7 @@ export function BalanceForm({ account, operations, base, rates, onDone }: {
         })}
         <p className="muted">
           {isMoney(account) ? 'Разница попадёт в расходы, в «Прочее». Категорию можно выбрать потом. Забытый доход лучше записать через «+».'
-            : 'Разница не попадёт в доходы и расходы.'}
+            : property ? 'Изменится только капитал. Доходы, расходы и цели останутся прежними.' : 'Разница не попадёт в доходы и расходы.'}
         </p>
       </div>
       <footer>

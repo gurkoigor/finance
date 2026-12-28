@@ -5,7 +5,7 @@ import { deleteGoal, newId, saveGoal } from '../../db/actions'
 import { db } from '../../db/db'
 import { groupOf } from '../../domain/accountGroups'
 import { byDeadline, goalProgress, markedFor, partSaved, queueOf, sourcesOf, withSources } from '../../domain/goals'
-import { accountBalances } from '../../domain/ledger'
+import { paidBalances } from '../../domain/ledger'
 import { amountToInput, parseAmount } from '../../domain/money'
 import type { Account, Goal, GoalSource, Operation, RateTable } from '../../domain/types'
 import { COMMON_CURRENCIES } from '../shared/currencies'
@@ -25,7 +25,7 @@ function GoalList({ goals, accounts, operations, rates, onOpen }: Omit<Data, 'ba
   goals: Goal[]
   onOpen: (goal: Goal) => void
 }) {
-  const balances = accountBalances(accounts, operations)
+  const balances = paidBalances(accounts, operations)
   const month = thisMonth()
 
   return (

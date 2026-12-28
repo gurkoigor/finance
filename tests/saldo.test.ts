@@ -58,6 +58,18 @@ describe('перенос из Saldo', () => {
     expect(again.categories).toEqual([])
     expect(again.operations).toEqual(first.operations)
   })
+  it('квартира и машина — имущество, выбранный вид при повторе сохраняется', () => {
+    const add = (id: number, name: string, type: string) => [
+      row(id, '2026-01-02', name, type, 'DEBIT', '5.00'), row(id, '2026-01-02', 'Initial balance', 'EQUITY', 'CREDIT', '5.00')]
+    const rows = [...add(2, 'Квартира', 'OTHER_ASSETS'), ...add(3, 'Skoda', 'VEHICLES'), ...add(4, 'Broker', 'OTHER_ASSETS'), ...add(5, 'Квартира 2', BANK)]
+    const { accounts } = run(...rows)
+    expect(accounts.map((a) => a.group)).toEqual(['bank', 'property', 'property', 'invest', 'bank'])
+    const again = convertSaldo(parseSaldo(file(...rows)), {
+      base: 'USD', categories: [], ratesFor: () => ({ rates, approx: false }),
+      accounts: accounts.map((a) => (a.name === 'Broker' ? { ...a, group: 'property' as const } : a)),
+    })
+    expect(again.accounts[3].group).toBe('property')
+  })
   it('поправка: у денег — как в Saldo, у инвестиций — новая сумма', () => {
     const { operations, categories } = run(
       row(2, '2026-01-02', 'Bank', BANK, 'CREDIT', '70.00'), row(2, '2026-01-02', 'Balance correction', 'EXPENSES', 'DEBIT', '70.00'))

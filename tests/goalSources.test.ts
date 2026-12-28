@@ -7,7 +7,7 @@ import { importSaldo, type SaldoFile } from '../src/db/saldo'
 import { parseBackup } from '../src/domain/backup'
 import { goalProgress, partSaved, sourcesOf } from '../src/domain/goals'
 import { lastUsedAccount } from '../src/domain/history'
-import { accountBalances, monthTotals, shortage } from '../src/domain/ledger'
+import { accountBalances, monthTotals, paidBalances, shortage } from '../src/domain/ledger'
 import type { Account, Goal, Operation } from '../src/domain/types'
 
 const flat: Goal = {
@@ -110,4 +110,14 @@ it('комиссия — расход, который живёт вместе с
   operations = await db.operations.toArray()
   expect(operations).toEqual([])
   await db.delete()
+})
+
+it('новая оценка квартиры не двигает цель, а счёт и инвестиции меняются', () => {
+  const property = { ...accounts[0], group: 'property' as const, opening: { USD: 40_000 } }
+  const invest = { ...accounts[1], group: 'invest' as const }
+  const fix = (accountId: string): Operation => ({ ...spend(0), id: accountId, kind: 'fix', legs: [{ accountId, currency: 'USD', amount: 7_000 }], parts: [] })
+  const operations = [move(10_000), fix('house'), fix('bank')]
+  const of = (balances: ReturnType<typeof accountBalances>) => ['house', 'bank'].map((id) => balances.get(id)!.get('USD'))
+  expect(of(accountBalances([property, invest], operations))).toEqual([57_000, 47_000])
+  expect(of(paidBalances([property, invest], operations))).toEqual([50_000, 47_000])
 })

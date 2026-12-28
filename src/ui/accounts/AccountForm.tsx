@@ -167,7 +167,7 @@ function AccountFields({ account, operations = [], order, defaultCurrency, onDon
               onChange={(e) => update(r.currency, e.target.value)}
             />
             {/* На цифровой клавиатуре телефона нет минуса. */}
-            {!isDebt(group) && <button type="button" aria-label={`Сменить знак ${r.currency}`}
+            {!isDebt(group) && group !== 'property' && <button type="button" aria-label={`Сменить знак ${r.currency}`}
               onClick={() => update(r.currency, r.opening.startsWith('-') ? r.opening.slice(1) : `-${r.opening}`)}>±</button>}
             <button type="button" aria-label={`Убрать ${r.currency}`}
               onClick={() => setRows(rows.filter((x) => x !== r))}><XIcon className="glyph" weight="bold" /></button>

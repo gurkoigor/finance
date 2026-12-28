@@ -83,6 +83,10 @@ const CATEGORIES: Record<string, [name: string, icon: string]> = {
 const UNCATEGORISED = /^uncategori[sz]ed/i
 
 const GROUPS: Record<string, AccountGroup> = { BANK_ACCOUNTS: 'bank', CASH: 'cash', LIABILITIES: 'debt' }
+/** Квартиру и машину узнаём по типу или названию; вид потом можно поменять, при следующем переносе он сохранится. */
+const PROPERTY = /real_?estate|property|vehicle|квартир|недвиж|нерухом|гараж|автомоб|машин|apartment/i
+const groupFrom = ({ type, account }: SaldoRow): AccountGroup =>
+  GROUPS[type] ?? (PROPERTY.test(`${type} ${account}`) ? 'property' : 'invest')
 const isAccount = (row: SaldoRow) => !['INCOME', 'EXPENSES', 'EQUITY'].includes(row.type)
 
 /** Постоянный номер по названию: при повторном переносе счёт остаётся тем же. */
@@ -132,7 +136,7 @@ export function convertSaldo(all: SaldoRow[], { base, ratesFor, ...known }: Sald
       currencies: [...count].sort((a, b) => b[1] - a[1]).map(([c]) => c),
       opening: {}, order: before?.order ?? ++order, archived: own[0].archived,
       openingDate: own.reduce((min, r) => (r.date < min ? r.date : min), own[0].date),
-      group: before ? groupOf(before) : GROUPS[own[0].type] ?? 'invest',
+      group: before ? groupOf(before) : groupFrom(own[0]),
       ...(before?.credit ? { credit: true } : {}),
       ...(before?.tax ? { tax: before.tax } : {}),
       ...(before?.inBalance !== undefined ? { inBalance: before.inBalance } : {}),

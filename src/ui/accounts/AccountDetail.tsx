@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { filterOperations } from '../../domain/history'
-import { accountBalances, accountTotal, investedIn, profitOf } from '../../domain/ledger'
+import { accountBalances, accountTotal, investedIn, paidBalances, profitOf } from '../../domain/ledger'
 import type { Account, Operation } from '../../domain/types'
 import { groupOf, isMoney } from '../../domain/accountGroups'
 import { AccountForm } from './AccountForm'
@@ -22,10 +22,13 @@ export function AccountDetail({ account, operations, ...data }: FormData & {
   const { amount: total, currency, missing, native } = accountTotal(own, base, rates)
   const currencies = [...own.keys()]
   const foreign = currencies.filter((c) => c !== base)
-  const put = accountTotal(investedIn(account, operations), base, rates)
+  const property = groupOf(account) === 'property'
+  const put = accountTotal(property ? paidBalances([account], operations).get(account.id)! : investedIn(account, operations), base, rates)
   // Без курса или после закрытия сравнивать нечего.
-  const invest = groupOf(account) === 'invest' && !account.archived && !missing.length && !put.missing.length
-    ? { put: put.amount, ...profitOf(total, put.amount, account.tax) } : null
+  const invest = (property || groupOf(account) === 'invest') && !account.archived && !missing.length && !put.missing.length
+    // Без новой оценки у имущества показывать нечего: сумма вверху и есть уплаченное.
+    && !(property && put.amount === total)
+    ? { put: put.amount, ...profitOf(total, put.amount, property ? 0 : account.tax) } : null
   const list = useMemo(
     () => filterOperations(operations, { kind: 'all', accountId: account.id, month: '' }).sort(newestFirst),
     [operations, account.id])
@@ -63,10 +66,10 @@ export function AccountDetail({ account, operations, ...data }: FormData & {
 
       {invest && (
         <ul className="card currencies" aria-label="Вложения">
-          <li><span>Вложено</span><span className="amounts">{shortMoney(invest.put, base)}</span></li>
+          <li><span>{property ? 'Уплачено' : 'Вложено'}</span><span className="amounts">{shortMoney(invest.put, base)}</span></li>
           {invest.profit !== 0 && (
             <li>
-              <span>{invest.profit > 0 ? 'Прибыль' : 'Убыток'}</span>
+              <span>{property ? (invest.profit > 0 ? 'Подорожало' : 'Подешевело') : invest.profit > 0 ? 'Прибыль' : 'Убыток'}</span>
               <span className="amounts">
                 <span className={invest.profit > 0 ? 'plus' : 'error'}>{invest.profit > 0 && '+'}{shortMoney(invest.profit, base)}</span>
                 {invest.put > 0 && (
@@ -77,7 +80,7 @@ export function AccountDetail({ account, operations, ...data }: FormData & {
               </span>
             </li>
           )}
-          {invest.profit > 0 && !!account.tax && (
+          {!property && invest.profit > 0 && !!account.tax && (
             <li>
               <span>Если вывести всё<small className="muted">после налога {String(account.tax).replace('.', ',')} % с прибыли</small></span>
               <span className="amounts">{shortMoney(invest.afterTax, base)}</span>

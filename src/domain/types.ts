@@ -4,8 +4,8 @@ export type IsoDate = string
 /** 'YYYY-MM' */
 export type Month = string
 
-/** Вид счёта: по нему счета собраны в группы. */
-export type AccountGroup = 'bank' | 'cash' | 'invest' | 'loan' | 'debt'
+/** Вид счёта: по нему счета собраны в группы. property — имущество: лежит по уплаченной сумме, без прибыли и налога. */
+export type AccountGroup = 'bank' | 'cash' | 'invest' | 'property' | 'loan' | 'debt'
 
 export interface Account {
   id: string

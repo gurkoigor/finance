@@ -34,6 +34,6 @@ it('кредиты и долги не предупреждают, старые �
 
 it('в общий баланс входят банки и наличные, если для счёта не выбрано иначе', () => {
   const of = (group: Account['group'], chosen?: boolean) => inBalance({ ...account, group, inBalance: chosen })
-  expect([of('bank'), of('cash'), of('invest'), of('debt')]).toEqual([true, true, false, false])
+  expect([of('bank'), of('cash'), of('invest'), of('property'), of('debt')]).toEqual([true, true, false, false, false])
   expect([of('cash', false), of('invest', true)]).toEqual([false, true])
 })

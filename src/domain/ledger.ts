@@ -1,4 +1,4 @@
-import { mayGoNegative } from './accountGroups'
+import { groupOf, mayGoNegative } from './accountGroups'
 import { convertAmount } from './money'
 import { inPeriod } from './period'
 import type { Account, Currency, Month, Operation, RateTable } from './types'
@@ -75,6 +75,12 @@ export function shortage(
 /** Сколько вложено: начальный остаток и переводы туда и обратно. Остальное на счёте — прибыль или убыток. */
 export const investedIn = (account: Account, operations: Operation[]): Map<Currency, number> =>
   accountBalances([account], operations.filter((o) => o.kind === 'transfer')).get(account.id)!
+
+/** Остатки, где имущество — по уплаченному: новая оценка не значит, что внесли больше. */
+export function paidBalances(accounts: Account[], operations: Operation[]): Balances {
+  const property = new Set(accounts.filter((a) => groupOf(a) === 'property' && !a.archived).map((a) => a.id))
+  return accountBalances(accounts, operations.filter((o) => o.kind !== 'fix' || !property.has(o.legs[0].accountId)))
+}
 
 /** Прибыль и то, что останется после налога с неё; с убытка налога нет. */
 export function profitOf(value: number, invested: number, tax = 0) {

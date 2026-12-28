@@ -60,10 +60,14 @@ export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Pr
     { group: 'bank', title: GROUPS.bank.title, list: active.filter((a) => groupOf(a) === 'bank') },
     { group: 'cash', title: GROUPS.cash.title, list: active.filter((a) => groupOf(a) === 'cash') },
     { group: 'invest', title: GROUPS.invest.title, list: active.filter((a) => groupOf(a) === 'invest') },
+    { group: 'property', title: GROUPS.property.title, list: active.filter((a) => groupOf(a) === 'property') },
     { group: 'debts', title: 'Кредиты и долги', list: active.filter(isDebt) },
   ].filter((g) => g.list.length > 0)
   const sumOf = (list: Account[]) => totalBalance(new Map(list.map((a) => [a.id, balances.get(a.id)!])), base, rates)
   const everything = sumOf(active)
+  const kinds = new Set(active.map(groupOf))
+  const others = !kinds.has('property') ? 'Вместе с инвестициями'
+    : kinds.has('invest') ? 'С инвестициями и имуществом' : 'Вместе с имуществом'
   const section = ({ group, title, list }: (typeof groups)[number]) => {
     const { total, missing } = sumOf(list)
     const open = !closed.includes(group)
@@ -101,7 +105,7 @@ export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Pr
           {!active.every(inBalance) && (
             <p className="everything">
               <span>{active.some(isDebt) ? 'Всего с учётом долгов'
-                : active.some((a) => isMoney(a) && !inBalance(a)) ? 'Всего на счетах' : 'Вместе с инвестициями'}</span>
+                : active.some((a) => isMoney(a) && !inBalance(a)) ? 'Всего на счетах' : others}</span>
               <span className="amounts">
                 {shortMoney(everything.total, base)}
                 {everything.missing.length > 0 && <small className="muted">без {everything.missing.join(', ')}</small>}

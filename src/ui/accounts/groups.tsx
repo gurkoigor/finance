@@ -1,4 +1,4 @@
-import { ChartLineUpIcon, CreditCardIcon, HandCoinsIcon, MoneyWavyIcon, ScalesIcon, type Icon } from '@phosphor-icons/react'
+import { ChartLineUpIcon, CreditCardIcon, HandCoinsIcon, HouseLineIcon, MoneyWavyIcon, ScalesIcon, type Icon } from '@phosphor-icons/react'
 import { ACCOUNT_GROUPS } from '../../domain/accountGroups'
 import type { AccountGroup } from '../../domain/types'
 import { useBackClose } from '../shared/useBackClose'
@@ -8,6 +8,7 @@ export const GROUPS: Record<AccountGroup, { title: string; icon: Icon; example: 
   bank: { title: 'Банковские счета', icon: CreditCardIcon, example: 'Monobank', amount: 'Валюты и начальный остаток' },
   cash: { title: 'Наличные', icon: MoneyWavyIcon, example: 'Кошелёк', amount: 'Валюты и начальный остаток' },
   invest: { title: 'Инвестиции', icon: ChartLineUpIcon, example: 'Брокерский счёт', amount: 'Валюты и начальный остаток' },
+  property: { title: 'Имущество', icon: HouseLineIcon, example: 'Квартира, машина', amount: 'Сколько уже заплатили' },
   loan: { title: 'Кредиты и ипотека', icon: ScalesIcon, example: 'Ипотека', amount: 'Сколько осталось выплатить' },
   debt: { title: 'Долги', icon: HandCoinsIcon, example: 'Долг Андрея', amount: 'Сумма долга' },
 }
