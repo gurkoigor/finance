@@ -18,9 +18,10 @@ interface Props extends FormData {
   manual: ManualRates
   onAddAccount: () => void
   onOpenBudgets: () => void
+  onOpenBreakdown: () => void
 }
 
-export function DashboardScreen({ operations, months, manual, onAddAccount, onOpenBudgets, ...data }: Props) {
+export function DashboardScreen({ operations, months, manual, onAddAccount, onOpenBudgets, onOpenBreakdown, ...data }: Props) {
   const [editing, setEditing] = useState<Operation | null>(null)
   const { accounts, categories, plans, base, rates } = data
 
@@ -46,13 +47,13 @@ export function DashboardScreen({ operations, months, manual, onAddAccount, onOp
   return (
     <>
       <BalanceCard accounts={accounts} operations={operations} base={base} rates={rates} manual={manual} featured />
-      <MonthCard planned={forecast.limit} spent={expense} base={base} onOpen={onOpenBudgets} />
-      {(forecast.limit > 0 || forecast.rest.spent > 0) && (
-        <section className="card widget">
-          <h2>Категории</h2>
-          <CategoryRings rows={rows} rest={forecast.rest} categories={categories} base={base} onOpen={onOpenBudgets} />
-        </section>
-      )}
+      {/* Одна карточка: сколько осталось всего и из чего это складывается. */}
+      <section className="card widget month">
+        <MonthCard planned={forecast.limit} spent={expense} base={base} onOpen={onOpenBudgets} />
+        {(forecast.limit > 0 || forecast.rest.spent > 0) && (
+          <CategoryRings rows={rows} rest={forecast.rest} categories={categories} base={base} onOpen={onOpenBreakdown} />
+        )}
+      </section>
       <section className="card widget recent">
         <h2 className="title"><ClockCounterClockwiseIcon className="glyph" weight="bold" />Последние операции</h2>
         {recent.length === 0 ? (

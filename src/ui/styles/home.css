@@ -17,6 +17,7 @@ main button.sync-banner { width: 100%; border: 0; background: color-mix(in srgb,
 .hero .total { font-size: 2.75rem; letter-spacing: -0.03em; }
 /* ---- Главный экран ---- */
 .widget { padding: 18px 16px; }
+.month { gap: 18px; }
 .rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 18px 6px; margin: 0; padding: 0; }
 .card .rings li { display: block; min-height: 0; padding: 0; border: 0; }
 main .rings button { display: grid; justify-items: center; gap: 2px; width: 100%; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; font-weight: 400; --tone: var(--positive); }
@@ -35,7 +36,7 @@ main section.hero { gap: 2px; }
 main .rings button.warn { --tone: light-dark(#d98200, #ff9f0a); }
 .rings .caption { -webkit-line-clamp: 1; word-break: break-all; }
 /* Компактная сводка месяца на главной: вся карточка — кнопка. */
-main button.month-card { display: grid; gap: 8px; width: 100%; min-height: 0; background: var(--surface); border: 0; border-radius: var(--radius); text-align: left; font-weight: 400; }
+main button.month-card { display: grid; gap: 8px; width: 100%; min-height: 0; padding: 0; background: none; border: 0; border-radius: 8px; text-align: left; font-weight: 400; }
 .month-card .row-head { display: flex; justify-content: space-between; align-items: center; }
 .month-card .row-head .glyph { width: 18px; height: 18px; }
 .month-card .figure { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
@@ -45,7 +46,7 @@ main button.month-card { display: grid; gap: 8px; width: 100%; min-height: 0; ba
 .month-card.bad .figure strong { color: var(--danger); }
 @media (min-width: 720px) {
   main:has(.month-card) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
-  main:has(.month-card) > .sync-banner, main:has(.month-card) > .screen > .widget { grid-column: 1 / -1; }
+  main:has(.month-card) > .sync-banner, main:has(.month-card) > .screen > .widget:not(.month) { grid-column: 1 / -1; }
 }
 /* Главная: баланс — главный визуальный якорь, месячный бюджет — соседний ответ. */
 main .hero.featured {
@@ -77,13 +78,8 @@ main .hero.featured > p:not(.total) { color: rgb(255 255 255 / 0.78); }
 main .hero.featured .title { font-size: 0.875rem; font-weight: 600; }
 main .hero.featured .title .glyph { display: block; color: #fff; }
 main .hero.featured .total { margin-top: 6px; color: #fff; font-size: clamp(2.15rem, 9vw, 2.8rem); letter-spacing: -0.045em; line-height: 1.08; }
-main button.month-card {
-  align-content: center;
-  padding: 16px;
-  box-shadow: 0 6px 20px light-dark(rgb(24 35 55 / 0.05), rgb(0 0 0 / 0.18));
-}
 .month-card .figure strong { font-size: clamp(1.5rem, 7vw, 2rem); }
-.widget, .month-card { box-shadow: 0 3px 14px light-dark(rgb(24 35 55 / 0.045), rgb(0 0 0 / 0.15)); }
+.widget { box-shadow: 0 3px 14px light-dark(rgb(24 35 55 / 0.045), rgb(0 0 0 / 0.15)); }
 .recent { padding: 16px; }
 .recent > .card { box-shadow: none; }
 .recent > .title { margin-bottom: 2px; }

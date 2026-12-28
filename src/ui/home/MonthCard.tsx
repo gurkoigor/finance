@@ -18,7 +18,7 @@ export function MonthCard({ planned, spent, base, onOpen }: Props) {
   const name = formatMonth(month).split(' ')[0].toLowerCase()
 
   return (
-    <button type="button" className={`card summary month-card ${tone}`} onClick={onOpen}>
+    <button type="button" className={`summary month-card ${tone}`} onClick={onOpen}>
       <span className="row-head">
         <span className="muted">
           {!planned ? `Потрачено за ${name}` : left < 0 ? `Сверх плана, ${name}` : `Осталось на ${name}`}

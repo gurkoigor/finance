@@ -1,15 +1,19 @@
 import { CaretLeftIcon, CaretRightIcon, ChartPieSliceIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
-import type { CategorySlice } from '../../domain/history'
+import { flowHistory, type CategorySlice } from '../../domain/history'
 import { topCategories } from '../../domain/ledger'
 import type { Category, Operation } from '../../domain/types'
 import { CategoryIcon, iconOf, REST } from '../shared/CategoryIcon'
 import { addMonths, thisMonth } from '../shared/dates'
+import { MonthChart } from './MonthChart'
 import { MonthSwitch } from './MonthSwitch'
 import { shortMoney } from '../shared/shortMoney'
 
 /** Столько долей получают свой цвет; остальные сливаются в серую. */
 const COLORED = 4
+
+/** Столько месяцев видно столбиками. */
+const BARS = 9
 
 const SCOPES = { month: 'Месяц', year: 'Год', all: 'Всё время' } as const
 
@@ -33,6 +37,18 @@ export function Breakdown({ operations, categories, base, onOpenCategory }: {
   const percent = (amount: number) =>
     (amount / gross).toLocaleString('ru-RU', { style: 'percent', maximumFractionDigits: 0 })
   let offset = 0
+  // Столбики заканчиваются нынешним месяцем, а если выбран более старый или будущий — им.
+  const now = thisMonth()
+  const last = month > now || month < addMonths(now, 1 - BARS) ? month : now
+  const months = Array.from({ length: BARS }, (_, i) => addMonths(last, i + 1 - BARS))
+  const bars = scope === 'month' && (
+    <MonthChart months={months} base={base} selected={months.indexOf(month)} onSelect={(i) => setMonth(months[i])}
+      series={[{
+        name: kind === 'expense' ? 'Расходы' : 'Доходы',
+        color: kind === 'expense' ? 'var(--accent)' : 'var(--positive)',
+        values: flowHistory(operations, months)[kind],
+      }]} />
+  )
 
   return (
     <>
@@ -63,6 +79,7 @@ export function Breakdown({ operations, categories, base, onOpenCategory }: {
           <span className="empty-art" aria-hidden="true"><ChartPieSliceIcon weight="duotone" /></span>
           <h2>Пока нет данных</h2>
           <p className="muted">Добавьте {kind === 'expense' ? 'расходы' : 'доходы'} за этот период — здесь появится разбивка по категориям.</p>
+          {bars}
         </section>
       ) : (
         <>
@@ -84,6 +101,7 @@ export function Breakdown({ operations, categories, base, onOpenCategory }: {
                 <span className="muted">{kind === 'expense' ? 'потрачено' : 'получено'}</span>
               </figcaption>
             </figure>
+            {bars}
           </section>
           <ul className="card shares">
             {top.map((c, i) => {

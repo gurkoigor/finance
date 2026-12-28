@@ -118,3 +118,6 @@ details[open] > summary::after { transform: rotate(180deg); }
 .segmented.periods { display: grid; grid-template-columns: repeat(5, auto); }
 main .segmented.periods button { min-width: 0; padding: 0 2px; font-size: 0.8125rem; white-space: nowrap; }
 .chart.long { grid-auto-columns: 34px; overflow-x: auto; scrollbar-width: none; }
+/* В разбивке столбики помогают выбрать месяц, главное там — кольцо. */
+.pie + .chart .plot, .empty-report .chart .plot { height: 72px; }
+.empty-report .chart { width: 100%; }

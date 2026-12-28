@@ -136,7 +136,7 @@ export function App() {
           {tab === 'Главная' && (
             <DashboardScreen accounts={accounts} operations={operations} categories={categories}
               plans={plans} months={months} base={base} rates={rates} manual={manual} onAddAccount={() => setTab('Счета')}
-              onOpenBudgets={() => openReport('budget')} />
+              onOpenBudgets={() => openReport('budget')} onOpenBreakdown={() => openReport('breakdown')} />
           )}
           {tab === 'Счета' && (account ? (
             <AccountDetail account={account} accounts={accounts} operations={operations} categories={categories}
