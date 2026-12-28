@@ -5,7 +5,8 @@ body:has(.entry, .picker) { overflow: hidden; }
 body:has(.entry) .dock, body:has(.entry) h1 { display: none; }
 main form.entry { position: fixed; inset: 0; z-index: 2; max-width: 32rem; margin: 0 auto; gap: 0; background: var(--bg); }
 .entry header { display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 8px) 16px 8px 8px; border-bottom: 1px solid var(--line); }
-.entry header .segmented { flex: 1; }
+.entry header .segmented { flex: 1; min-width: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+main .entry header .segmented button { min-width: 0; padding-inline: 4px; }
 main .entry button.close { flex: none; background: none; font-size: 1.25rem; padding: 0; }
 .entry-body { flex: 1; min-height: 0; overflow-y: auto; }
 main .entry input.amount-input { flex: 1; padding: 0; border: 0; border-radius: 0; background: none; font-weight: 700; }
@@ -108,3 +109,10 @@ main .entry .pick :is(select, input.plain):focus-visible { outline: 0; }
 .fix-row { display: grid; gap: 6px; }
 .goal-source { display: grid; gap: 8px; }
 main .goal-fields button.add-source { justify-self: start; }
+/* Откуда взяли комиссию: выбор в той же строке, где сумма. */
+main .entry .part > select.fee-way { flex: none; width: auto; max-width: 11.5rem; min-height: 44px; margin-right: 8px; padding: 0 22px 0 8px; border: 0; background-color: transparent; color: var(--accent); font-size: 0.875rem; background-position: right 8px center, right 3px center; }
+.transfer-sum { padding: 12px 16px; border: 0; }
+main .entry .transfer-sum::before { left: 16px; }
+.transfer-sum > :nth-child(2) { justify-items: center; }
+.transfer-sum > :last-child { justify-items: end; }
+.transfer-sum dd { font-size: 1rem; white-space: nowrap; }

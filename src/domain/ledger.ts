@@ -116,6 +116,10 @@ export function propertyTotals(account: Account, operations: Operation[], base: 
   return { put: paid.total, expenses, spent, received, sold, result: received - spent }
 }
 
+/** Удержанная комиссия: в одной валюте пришло меньше, чем ушло. При обмене её не отличить от курса. */
+export const withheldFee = (sent: { currency: Currency; amount: number | null }, got: { currency: Currency; amount: number | null }): number =>
+  sent.currency === got.currency && sent.amount && got.amount && got.amount > 0 && got.amount < sent.amount ? sent.amount - got.amount : 0
+
 /** Комиссия за перевод на имущество или с него относится к нему сама, без пометки. */
 export function linkFees(operations: Operation[], accounts: Account[]): Operation[] {
   const property = new Set(accounts.filter((a) => groupOf(a) === 'property').map((a) => a.id))

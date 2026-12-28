@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { deleteOperation, newId, saveWithFee } from '../../db/actions'
 import { db } from '../../db/db'
 import { groupOf } from '../../domain/accountGroups'
-import { accountBalances, isRefund, shortage, totalBalance } from '../../domain/ledger'
+import { accountBalances, withheldFee, isRefund, shortage, totalBalance } from '../../domain/ledger'
 import { evaluateAmount } from '../../domain/calc'
 import { buildOperation, type Draft } from '../../domain/entry'
 import { goalMark, hasPartOf, partSaved, shortfall, sourcesOf } from '../../domain/goals'
@@ -20,7 +20,7 @@ import { Keypad } from './Keypad'
 import { Pick } from './Pick'
 import { SplitRows, type OpenStep } from './SplitRows'
 import { SplitStep } from './SplitStep'
-import { shortMoney } from '../shared/shortMoney'
+import { exchangeRate, plainMoney, shortMoney, signOf } from '../shared/shortMoney'
 import { useDateRates } from '../shared/useDateRates'
 import { useBackClose } from '../shared/useBackClose'
 import { CategoryIcon, iconOf, REST } from '../shared/CategoryIcon'
@@ -51,6 +51,9 @@ interface Props extends FormData {
   operation?: Operation
   onDone: () => void
 }
+
+/** Как взяли комиссию при обмене: сверх суммы, из отправленного или из полученного. */
+type FeeWay = 'top' | 'sent' | 'got'
 
 /** Пометка цели в форме: у цели из нескольких счетов в одном переводе их может быть две. */
 const markKey = (goalId: string, accountId: string) => `${goalId}|${accountId}`
@@ -93,17 +96,23 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
   // Пустая строка — значение по умолчанию для выбранного счёта.
   const [spentIn, setSpentIn] = useState(operation?.original?.currency ?? first?.currency ?? '')
   const [debit, setDebit] = useState(first?.currency ?? '')
+  const oldFee = [...data.operations, ...(data.planned ?? [])].find((o) => o.feeOf && o.feeOf === operation?.id)
+  // Удержанная комиссия хранится отдельным расходом, а показывается, как вводили: ушло 1000, пришло 995.
+  const oldInside = (isTransfer && oldFee?.withheld) || 0
+  const exchanged = isTransfer && first!.currency !== second!.currency
+  const oldGot = exchanged && oldFee?.legs[0].currency === second!.currency ? oldInside : 0
+  const oldWithheld = oldInside - oldGot
   const [amountText, setAmountText] = useState(() => {
     if (operation?.original) return amountToInput(operation.original.amount, operation.original.currency)
-    return first ? amountToInput(Math.abs(first.amount), first.currency) : ''
+    return first ? amountToInput(Math.abs(first.amount) + oldWithheld, first.currency) : ''
   })
   // null — вторая сумма считается по курсу, пока её не поправили руками.
   const [otherText, setOtherText] = useState<string | null>(null)
   /** Записанная вторая сумма: остаётся, пока не тронули сумму и валюты. */
   const [saved, setSaved] = useState(() => {
     // Для копии вторая сумма считается по сегодняшнему курсу.
-    if (copying) return
-    if (isTransfer) return { kind, amount: -first!.amount, from: first!.currency, other: second!.amount, to: second!.currency }
+    if (copying && (exchanged || !oldWithheld)) return
+    if (isTransfer) return { kind, amount: oldWithheld - first!.amount, from: first!.currency, other: second!.amount - oldGot, to: second!.currency }
     const original = operation?.original
     return original && { kind, amount: original.amount, from: original.currency, other: Math.abs(first!.amount), to: first!.currency }
   })
@@ -111,11 +120,19 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
   const categoryKind = kind === 'income' ? 'income' : 'expense'
   const available = categories.filter((c) => c.kind === categoryKind)
   const [rows, setRows] = useState(() => rowsOf(operation))
-  const [goalTexts, setGoalTexts] = useState<Record<string, string>>(() =>
-    Object.fromEntries((operation?.goals ?? []).map((m) => [markKey(m.goalId, m.accountId), amountToInput(Math.abs(m.amount), m.currency)])))
+  const [goalTexts, setGoalTexts] = useState<Record<string, string>>(() => {
+    const extra = (m: GoalMark) => (oldWithheld && m.amount < 0
+      ? (oldFee?.goals ?? []).filter((g) => g.goalId === m.goalId && g.accountId === m.accountId).reduce((sum, g) => sum + g.amount, 0) : 0)
+    return Object.fromEntries((operation?.goals ?? []).map((m) =>
+      [markKey(m.goalId, m.accountId), amountToInput(Math.abs(m.amount + extra(m)), m.currency)]))
+  })
   const goals = useLiveQuery(() => db.goals.filter((g) => sourcesOf(g).some((s) => s.part)).toArray())
-  const oldFee = [...data.operations, ...(data.planned ?? [])].find((o) => o.feeOf && o.feeOf === operation?.id)
-  const [feeText, setFeeText] = useState(oldFee ? amountToInput(-oldFee.legs[0].amount, oldFee.legs[0].currency) : '')
+  // null — комиссию не вписывали: в одной валюте подставляется разница между «ушло» и «пришло».
+  const [feeText, setFeeText] = useState<string | null>(() => {
+    const total = oldFee ? -oldFee.legs[0].amount : 0
+    return total && (exchanged || total !== oldWithheld) ? amountToInput(total, oldFee!.legs[0].currency) : null
+  })
+  const [way, setWay] = useState<FeeWay>(!exchanged || !oldFee || oldGot ? 'got' : oldWithheld ? 'sent' : 'top')
   const [feeCategory, setFeeCategory] = useState(oldFee?.parts[0].categoryId ?? '')
   const [property, setProperty] = useState(operation?.property ?? '')
   const properties = accounts.filter((a) => a.id === property || (groupOf(a) === 'property' && !a.archived))
@@ -148,7 +165,15 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
     const timer = setTimeout(() => caretToEnd(amountInput.current), 50)
     return () => clearTimeout(timer)
   }, [keypad])
-  const suggested = amount ? convertWith(rates, amount, entryCurrency, otherCurrency) : null
+  // При обмене меньшая сумма — это другой курс, а не комиссия: её вписывают сами и говорят, откуда взяли.
+  const feeWay: FeeWay = kind === 'transfer' && converting ? way : 'top'
+  const feeCurrency = feeWay === 'got' ? to.currency : from.currency
+  /** Вписанная комиссия; null — введено не число. */
+  const parsedFee = kind !== 'transfer' || !feeText?.trim() ? 0 : parseAmount(feeText, feeCurrency)
+  const typedFee = parsedFee !== null && parsedFee < 0 ? null : parsedFee
+  const takenFrom = (side: FeeWay) => (feeWay === side ? typedFee ?? 0 : 0)
+  const byRate = amount && amount > takenFrom('sent') ? convertWith(rates, amount - takenFrom('sent'), entryCurrency, otherCurrency) : null
+  const suggested = byRate !== null && byRate > takenFrom('got') ? byRate - takenFrom('got') : null
   const kept = saved && saved.kind === kind && saved.amount === amount && saved.from === entryCurrency && saved.to === otherCurrency
   const manual = otherText ?? (kept ? amountToInput(saved.other, saved.to) : null)
   const other = manual ?? (suggested === null ? '' : amountToInput(suggested, otherCurrency))
@@ -195,8 +220,17 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
     return has === null ? null : convertWith(data.rates, Math.max(0, has), goal.currency, currency)
   }
 
-  /** Комиссия перевода в валюте списания; null — введено не число. */
-  const fee = kind !== 'transfer' || !feeText.trim() ? 0 : parseAmount(feeText, from.currency)
+  /** Пришло меньше, чем ушло: разница — комиссия из самого перевода. */
+  const withheld = kind !== 'transfer' ? 0 : converting ? takenFrom('sent')
+    : withheldFee({ currency: from.currency, amount }, { currency: to.currency, amount: parseAmount(other, to.currency) })
+  /** Сам перевод, без удержанного. */
+  const sent = (amount ?? 0) - withheld
+  // В одной валюте вписана вся комиссия: сверх суммы — то, чего нет в разнице.
+  const onTop = converting ? takenFrom('top') : Math.max(0, (typedFee ?? 0) - withheld)
+  /** Комиссия со счёта списания. */
+  const fee = onTop + withheld
+  /** Комиссия из полученного: обмен прошёл на большую сумму, а разницу забрали со счёта зачисления. */
+  const gotFee = takenFrom('got')
   /**
    * Сумма для цели: введённая, а в новом переводе между счетами одной цели — весь перевод:
    * деньги остаются в цели, меняется только счёт.
@@ -205,9 +239,9 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
     const typed = goalTexts[markKey(goal.id, leg.accountId)]
     if (typed !== undefined || operation || kind !== 'transfer' || !amount) return typed ?? ''
     if (![from, to].every((side) => sourcesOf(goal).some((s) => s.accountId === side.accountId))) return ''
-    const has = hasPartOf(goal, from.accountId) ? inGoal(goal, { ...from, amount: 0 }) : amount
-    const moved = Math.min(amount, has ?? 0)
-    const sum = leg.amount < 0 ? moved : Math.round(((parseAmount(other, otherCurrency) ?? 0) * moved) / amount)
+    const has = hasPartOf(goal, from.accountId) ? inGoal(goal, { ...from, amount: 0 }) : sent
+    const moved = Math.min(sent, has ?? 0)
+    const sum = leg.amount < 0 ? moved : Math.round(((parseAmount(other, otherCurrency) ?? 0) * moved) / sent)
     return sum > 0 ? amountToInput(sum, leg.currency) : ''
   }
   const markOf = (goal: Goal, leg: Leg) => parseAmount(goalText(goal, leg).trim() || '0', leg.currency)
@@ -225,7 +259,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
       goal, has: inGoal(goal, leg), mark: markOf(goal, leg) ?? 0,
     }))
     if (missing.length || list.some((g) => g.has === null)) return null
-    return shortfall((fee ?? 0) - leg.amount, total, list as { goal: Goal; has: number; mark: number }[])
+    return shortfall(fee - leg.amount, total, list as { goal: Goal; has: number; mark: number }[])
   }
 
   const submit = async (event: FormEvent) => {
@@ -233,13 +267,17 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
     try {
       if (loading) throw new Error('Загружаю курс, повторите через секунду')
       if (!amount || amount <= 0) throw new Error('Введите сумму')
+      if (typedFee === null) throw new Error('Проверьте сумму комиссии')
+      if (!converting && typedFee && typedFee < withheld)
+        throw new Error(`Пришло на ${formatAmount(withheld, from.currency)} меньше, чем ушло: комиссия не может быть меньше`)
+      if (kind === 'transfer' && sent <= 0) throw new Error('Комиссия больше суммы перевода')
       const otherAmount = showOther ? parseAmount(other, otherCurrency) : amount
       if (!otherAmount || otherAmount <= 0) throw new Error(`Введите сумму в ${otherCurrency}`)
 
       const common = { id: existing?.id ?? newId(), date, note, createdAt: existing?.createdAt ?? Date.now() }
       const draft: Draft =
         kind === 'transfer'
-          ? { ...common, kind, from: { ...from, amount }, to: { ...to, amount: otherAmount } }
+          ? { ...common, kind, from: { ...from, amount: sent }, to: { ...to, amount: otherAmount + gotFee } }
           : {
               ...common,
               kind,
@@ -248,7 +286,6 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
               original: converting ? { currency: entryCurrency, amount } : undefined,
               parts: buildParts(amount),
             }
-      if (fee === null || fee < 0) throw new Error('Проверьте сумму комиссии')
       if (!goals) throw new Error('Загружаю цели, повторите через секунду')
       const operation = buildOperation(draft, { base, rates, approx, previous: existing })
       delete operation.goals
@@ -259,12 +296,18 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
       const auto = outgoing && lackOfFree(outgoing, touched.filter((t) => t.leg === outgoing))
       // Комиссию тоже могло быть нечем оплатить, кроме денег цели: эта доля помечается у самой комиссии.
       const feeMarks: GoalMark[] = []
-      let room = outgoing
-        ? -outgoing.amount - touched.reduce((sum, t) => sum + (t.leg === outgoing ? markOf(t.goal, t.leg) ?? 0 : 0), 0) : 0
+      const typedOut = touched.reduce((sum, t) => sum + (t.leg === outgoing ? markOf(t.goal, t.leg) ?? 0 : 0), 0)
+      const debit = outgoing ? -outgoing.amount : 0
+      if (typedOut > debit + withheld) throw new Error('Для целей указано больше, чем сумма операции')
+      let room = Math.max(0, debit - typedOut)
+      // Из цели взяли всю сумму вместе с удержанным: лишнее для самого перевода помечается у комиссии.
+      let over = Math.max(0, typedOut - debit)
       const marks = touched.flatMap(({ goal, leg }) => {
         const part = markOf(goal, leg)
         if (part === null) throw new Error(`Проверьте сумму для цели «${goal.name}»`)
-        const mark = goalMark(goal, leg, part)
+        const toFee = leg === outgoing ? Math.min(over, part) : 0
+        over -= toFee
+        const mark = goalMark(goal, leg, part - toFee)
         const has = inGoal(goal, leg)
         if (!later && leg.amount < 0 && has !== null && part > has)
           throw new Error(`В цели «${goal.name}» только ${shortMoney(has, leg.currency)}`)
@@ -272,18 +315,23 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
         const here = Math.max(0, Math.min(extra, room))
         room -= here
         mark.amount -= here
-        if (extra > here) feeMarks.push({ ...mark, amount: here - extra })
+        if (extra - here + toFee > 0) feeMarks.push({ ...mark, amount: here - extra - toFee })
         return mark.amount ? [mark] : []
       })
       for (const leg of operation.legs) {
         const sum = marks.filter((m) => m.accountId === leg.accountId).reduce((all, m) => all + Math.abs(m.amount), 0)
-        if (sum > Math.abs(leg.amount)) throw new Error('Для целей указано больше, чем сумма операции')
+        if (sum > Math.abs(leg.amount) - (leg.amount > 0 ? gotFee : 0)) throw new Error('Для целей указано больше, чем сумма операции')
       }
-      const feeOperation = fee ? buildOperation({
+      const feeLeg = gotFee ? { ...to, amount: gotFee } : { ...from, amount: fee }
+      const feeOperation = feeLeg.amount ? buildOperation({
         id: common.id, date, createdAt: common.createdAt - 1, kind: 'expense',
         note: from.accountId === to.accountId ? 'Комиссия за обмен' : 'Комиссия за перевод',
-        leg: { ...from, amount: fee }, parts: [{ categoryId: feeCategory, amount: fee }],
+        leg: feeLeg, parts: [{ categoryId: feeCategory, amount: feeLeg.amount }],
       }, { base, rates, approx, previous: existing && oldFee }) : undefined
+      if (feeOperation) {
+        if (withheld || gotFee) feeOperation.withheld = withheld || gotFee
+        else delete feeOperation.withheld
+      }
       await saveWithFee(db, marks.length ? { ...operation, goals: marks } : operation,
         feeOperation && feeMarks.length ? { ...feeOperation, goals: feeMarks } : feeOperation)
       onDone()
@@ -300,10 +348,10 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
     </Pick>
   )
 
-  const debited = kind === 'transfer' || !showOther ? amount : parseAmount(other, otherCurrency)
+  const debited = kind === 'transfer' ? sent : !showOther ? amount : parseAmount(other, otherCurrency)
   const payer = accounts.find((a) => a.id === from.accountId)
   const lack = !later && kind !== 'income' && !refund && payer && debited && debited > 0
-    ? shortage(payer, data.operations, { currency: from.currency, amount: debited + (fee ?? 0) }, existing?.id) : null
+    ? shortage(payer, data.operations, { currency: from.currency, amount: debited + fee }, existing?.id) : null
   // Только предупреждаем: доход могли ещё не записать.
   const lackNote = lack && (
     <p className="balance" role="status">
@@ -348,19 +396,43 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
       )
     })
 
+  const received = parseAmount(other, to.currency) ?? 0
+  const course = converting ? exchangeRate(sent, from.currency, received + gotFee, to.currency) : null
+  const anyFee = fee > 0 || gotFee > 0
   const feeRows = (
     <>
-      <Pick icon={<ReceiptIcon className="glyph" weight="fill" />} label={`Комиссия, ${from.currency}`}>
-        <input className="plain" inputMode="decimal" placeholder="Необязательно" value={feeText}
-          onChange={(e) => { setFeeText(e.target.value); setError('') }} />
-      </Pick>
-      {!!fee && fee > 0 && (
-        <Pick icon={<CategoryIcon name={iconOf(categories.find((c) => c.id === feeCategory))} />} label="Комиссию записать в расход">
+      <div className="part">
+        <Pick icon={<ReceiptIcon className="glyph" weight="fill" />} label={converting ? 'Комиссия' : `Комиссия, ${feeCurrency}`}>
+          <input className="plain" inputMode="decimal" placeholder="Необязательно"
+            value={feeText ?? (!converting && withheld ? amountToInput(withheld, from.currency) : '')}
+            onBlur={() => { if (!feeText?.trim()) setFeeText(null) }}
+            onChange={(e) => { setFeeText(e.target.value); setError('') }} />
+        </Pick>
+        {anyFee && (converting ? (
+          <select className="fee-way" aria-label="Откуда взяли комиссию" value={way} onChange={(e) => setWay(e.target.value as FeeWay)}>
+            <option value="got">из зачисленного, {signOf(to.currency)}</option>
+            <option value="sent">из отправленного, {signOf(from.currency)}</option>
+            <option value="top">сверх суммы, {signOf(from.currency)}</option>
+          </select>
+        ) : (
+          <small className="muted by-rate">{!withheld ? 'сверх суммы' : onTop ? `${plainMoney(onTop, from.currency)} сверх` : 'из перевода'}</small>
+        ))}
+      </div>
+      {anyFee && (
+        <Pick icon={<CategoryIcon name={iconOf(categories.find((c) => c.id === feeCategory))} />} label="Категория комиссии">
           <select value={feeCategory} onChange={(e) => setFeeCategory(e.target.value)}>
             <option value="">{REST}</option>
             {categories.filter((c) => c.kind === 'expense').map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </Pick>
+      )}
+      {received > 0 && sent > 0 && (course || anyFee) && (
+        <dl className="legend transfer-sum" role="status">
+          <div><dt>Спишется</dt><dd>{plainMoney(sent + fee, from.currency)}</dd></div>
+          {course ? <div><dt>Курс за {course[0]}</dt><dd>{course[1]}</dd></div>
+            : <div><dt>Комиссия</dt><dd>{plainMoney(fee, from.currency)}</dd></div>}
+          <div><dt>Придёт</dt><dd>{plainMoney(received, to.currency)}</dd></div>
+        </dl>
       )}
     </>
   )
@@ -430,7 +502,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
                 <ArrowsDownUpIcon className="glyph" weight="bold" />
               </button>
             </div>
-            <div className="entry-card">{lackNote}{otherSum}{goalRows}{autoNote}{feeRows}</div>
+            <div className="entry-card">{lackNote}{otherSum}{feeRows}{goalRows}{autoNote}</div>
           </>
         ) : (
           <div className="entry-card">
