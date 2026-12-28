@@ -5,12 +5,14 @@ import { latestRates, refreshRates } from '../db/actions'
 import { db } from '../db/db'
 import { lastUsedAccount, type CategorySlice } from '../domain/history'
 import { effectiveRates, type ManualRates } from '../domain/rates'
+import { AddButton } from './shared/AddButton'
 import { useFreshDay } from './useFreshDay'
 import { useSync } from './useSync'
 import { AccountDetail } from './accounts/AccountDetail'
 import { AccountsScreen } from './accounts/AccountsScreen'
 import { REPORTS, ReportsScreen, type Report } from './reports/Reports'
 import { DashboardScreen } from './home/DashboardScreen'
+import { OperationForm } from './operations/OperationForm'
 import { CategoryOperations } from './operations/CategoryOperations'
 import { OperationsScreen } from './operations/OperationsScreen'
 import { SettingsScreen } from './settings/SettingsScreen'
@@ -100,6 +102,7 @@ export function App() {
   }, [gone])
 
   const attention = useSync(data)
+  const [adding, setAdding] = useState(false)
 
   const rates = useMemo(() => data && effectiveRates(data.latest, data.manual), [data])
   const lastAccountId = useMemo(() => data && lastUsedAccount(data.operations, data.accounts), [data])
@@ -108,6 +111,8 @@ export function App() {
   const title = report ? REPORTS[report]
     : slice ? categories.find((c) => c.id === slice.categoryId)?.name ?? 'Без категории'
     : account?.name
+  // Без счёта операцию записать некуда: сначала ведём к счетам.
+  const add = () => (accounts.some((a) => !a.archived) ? setAdding(true) : setTab('Счета'))
   return (
     <>
       {title !== undefined ? (
@@ -128,7 +133,7 @@ export function App() {
           {tab === 'Главная' && (
             <DashboardScreen accounts={accounts} operations={operations} categories={categories}
               plans={plans} months={months} base={base} rates={rates} manual={manual} onAddAccount={() => setTab('Счета')}
-              onOpenBudgets={() => openReport('budget')} lastAccountId={lastAccountId}
+              onOpenBudgets={() => openReport('budget')}
               onSortOut={() => openCategory({ kind: 'all', period: '', categoryId: '' })} />
           )}
           {tab === 'Счета' && (account ? (
@@ -142,7 +147,7 @@ export function App() {
             <CategoryOperations slice={slice} operations={operations} accounts={accounts} categories={categories} base={base} rates={rates} />
           ) : (
             <OperationsScreen operations={operations} accounts={accounts} categories={categories} onAddAccount={() => setTab('Счета')}
-              base={base} rates={rates} lastAccountId={lastAccountId} />
+              base={base} rates={rates} onAdd={add} />
           ))}
           {tab === 'Отчёты' && (
             <ReportsScreen report={report} onOpen={openReport} onOpenCategory={openCategory} plans={plans} months={months} operations={operations}
@@ -152,15 +157,23 @@ export function App() {
             <SettingsScreen categories={categories} base={base} currencies={accounts.flatMap((a) => a.currencies)} rates={rates} manual={manual} />
           )}
         </div>
+        {adding && (
+          // Со страницы счёта операция добавляется на этот счёт.
+          <OperationForm accounts={accounts} categories={categories} base={base} rates={rates}
+            lastAccountId={account && !account.archived ? account.id : lastAccountId} onDone={() => setAdding(false)} />
+        )}
       </main>
-      <nav>
-        {TABS.map((t) => (
-          <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}>
-            <TabIcon tab={t} active={t === tab} />
-            {t}
-          </button>
-        ))}
-      </nav>
+      <div className="dock">
+        <nav>
+          {TABS.map((t) => (
+            <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}>
+              <TabIcon tab={t} active={t === tab} />
+              {t}
+            </button>
+          ))}
+        </nav>
+        <AddButton onClick={add} />
+      </div>
     </>
   )
 }

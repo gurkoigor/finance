@@ -2,7 +2,7 @@
 /* Ввод операции — отдельный полный экран поверх приложения */
 /* Список под формой остаётся на месте и не прокручивается. */
 body:has(.entry, .picker) { overflow: hidden; }
-body:has(.entry) nav, body:has(.entry) h1 { display: none; }
+body:has(.entry) .dock, body:has(.entry) h1 { display: none; }
 main form.entry { position: fixed; inset: 0; z-index: 2; max-width: 32rem; margin: 0 auto; gap: 0; background: var(--bg); }
 .entry header { display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 8px) 16px 8px 8px; border-bottom: 1px solid var(--line); }
 .entry header .segmented { flex: 1; }

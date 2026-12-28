@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { filterOperations, flowTotals, type OperationFilter } from '../../domain/history'
 import type { Operation } from '../../domain/types'
-import { AddButton } from '../shared/AddButton'
 import { formatMonth, thisMonth } from '../shared/dates'
 import { OperationForm, type FormData } from './OperationForm'
 import { newestFirst, OperationDays } from './OperationList'
@@ -14,8 +13,12 @@ const KINDS: [OperationFilter['kind'], string][] = [
 ]
 const ALL: OperationFilter = { kind: 'all', accountId: '', month: '' }
 
-export function OperationsScreen({ operations, onAddAccount, ...data }: FormData & { operations: Operation[]; onAddAccount: () => void }) {
-  const [editing, setEditing] = useState<Operation | 'new' | null>(null)
+export function OperationsScreen({ operations, onAddAccount, onAdd, ...data }: FormData & {
+  operations: Operation[]
+  onAddAccount: () => void
+  onAdd: () => void
+}) {
+  const [editing, setEditing] = useState<Operation | null>(null)
   const [filter, setFilter] = useState<OperationFilter>(() => ({ ...ALL, month: thisMonth() }))
   const [query, setQuery] = useState('')
   const { accounts, categories, base } = data
@@ -39,8 +42,6 @@ export function OperationsScreen({ operations, onAddAccount, ...data }: FormData
 
   return (
     <div className="operations-layout">
-      {operations.length > 0 && <AddButton onClick={() => setEditing('new')} />}
-
       <section className="operation-controls" aria-label="Поиск и фильтры">
         <input className="operation-search" type="search" aria-label="Поиск операций" placeholder="Описание, категория или счёт"
           value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -85,10 +86,10 @@ export function OperationsScreen({ operations, onAddAccount, ...data }: FormData
       ) : (
         <EmptyState title="Операций пока нет"
           text="Добавьте первую покупку, поступление или перевод — история и сводка появятся здесь."
-          action="Добавить операцию" icon={<ArrowsLeftRightIcon weight="duotone" />} onAction={() => setEditing('new')} />
+          action="Добавить операцию" icon={<ArrowsLeftRightIcon weight="duotone" />} onAction={onAdd} />
       ))}
       <OperationDays operations={sorted} accounts={accounts} categories={categories} base={base} onOpen={setEditing} />
-      {editing && <OperationForm {...data} operation={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />}
+      {editing && <OperationForm {...data} operation={editing} onDone={() => setEditing(null)} />}
     </div>
   )
 }

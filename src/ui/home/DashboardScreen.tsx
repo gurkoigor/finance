@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { monthTotals } from '../../domain/ledger'
 import type { ManualRates } from '../../domain/rates'
 import type { CategoryPlan, MonthPlan, Operation } from '../../domain/types'
-import { AddButton } from '../shared/AddButton'
 import { BalanceCard } from './BalanceCard'
 import { CategoryRings } from './CategoryRings'
 import { EmptyState } from '../shared/EmptyState'
@@ -24,7 +23,7 @@ interface Props extends FormData {
 }
 
 export function DashboardScreen({ operations, plans, months, manual, onAddAccount, onOpenBudgets, onSortOut, ...data }: Props) {
-  const [editing, setEditing] = useState<Operation | 'new' | null>(null)
+  const [editing, setEditing] = useState<Operation | null>(null)
   const { accounts, categories, base, rates } = data
 
   const active = accounts.filter((a) => !a.archived)
@@ -72,8 +71,7 @@ export function DashboardScreen({ operations, plans, months, manual, onAddAccoun
         )}
       </section>
 
-      <AddButton onClick={() => setEditing('new')} />
-      {editing && <OperationForm {...data} operation={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />}
+      {editing && <OperationForm {...data} operation={editing} onDone={() => setEditing(null)} />}
     </>
   )
 }
