@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addMonths } from '../src/ui/dates'
+import { addMonths } from '../src/ui/shared/dates'
 
 describe('месяцы бюджета', () => {
   it('листает через границу года', () => {

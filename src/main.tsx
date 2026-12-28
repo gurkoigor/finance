@@ -5,9 +5,22 @@ import { db } from './db/db'
 import { takeRedirect } from './sync/auth'
 import { setStatus } from './sync/run'
 import { App } from './ui/App'
-import './ui/styles.css'
+import './ui/styles/index.css'
 
-registerSW({ immediate: true })
+// Установленное приложение телефон часто будит из памяти без перезагрузки, и новая версия не находится.
+// Поэтому ищем её при каждом возвращении. С открытой формой не ищем: перезагрузка стёрла бы введённое.
+registerSW({
+  immediate: true,
+  onRegisteredSW(_url, registration) {
+    if (!registration) return
+    const check = () => {
+      if (document.visibilityState === 'visible' && !document.querySelector('.entry, .picker'))
+        registration.update().catch(() => {}) // без сети проверим в следующий раз
+    }
+    document.addEventListener('visibilitychange', check)
+    setInterval(check, 60 * 60 * 1000)
+  },
+})
 
 // Возврат со страницы входа Dropbox: забрать код до того, как приложение прочитает адрес.
 void takeRedirect()?.then((login) => ('error' in login

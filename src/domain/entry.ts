@@ -8,6 +8,8 @@ export interface DraftPart {
   budgetId?: string
   /** В валюте чека (или счёта, если она та же). */
   amount: number
+  /** Введено в другой валюте; amount — пересчёт. */
+  entered?: { currency: Currency; amount: number }
 }
 
 interface Common {
@@ -91,6 +93,7 @@ export function buildOperation(draft: Draft, { base, rates, approx, previous }: 
     amount: inAccount[i],
     ...(original ? { originalAmount: p.amount } : {}),
     baseAmount: inBase[i],
+    ...(p.entered ? { entered: p.entered } : {}),
   }))
 
   return {

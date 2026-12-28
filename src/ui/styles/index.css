@@ -1,0 +1,10 @@
+/* Порядок важен: более поздние файлы уточняют более ранние. */
+@import './base.css';
+@import './shell.css';
+@import './home.css';
+@import './operations.css';
+@import './accounts.css';
+@import './reports.css';
+@import './settings.css';
+@import './forms.css';
+@import './keypad.css';

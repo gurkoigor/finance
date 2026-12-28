@@ -1,0 +1,295 @@
+import { ArrowsDownUpIcon, CalendarBlankIcon, CoinsIcon, CreditCardIcon, NotePencilIcon, XIcon } from '@phosphor-icons/react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { deleteOperation, newId } from '../../db/actions'
+import { db } from '../../db/db'
+import { evaluateAmount } from '../../domain/calc'
+import { buildOperation, type Draft } from '../../domain/entry'
+import { amountToInput, formatAmount, parseAmount } from '../../domain/money'
+import { convertWith } from '../../domain/rates'
+import { readSplit, rowsOf, splitParts } from '../../domain/splitDraft'
+import type { Account, Category, Operation, RateTable } from '../../domain/types'
+import { AmountField, caretToEnd } from './AmountField'
+import { COMMON_CURRENCIES } from '../shared/currencies'
+import { today } from '../shared/dates'
+import { Keypad } from './Keypad'
+import { Pick } from './Pick'
+import { SplitRows, type OpenStep } from './SplitRows'
+import { SplitStep } from './SplitStep'
+import { useDateRates } from '../shared/useDateRates'
+import { useBackClose } from '../shared/useBackClose'
+
+const KINDS = { expense: 'Расход', income: 'Доход', transfer: 'Перевод' } as const
+
+export interface FormData {
+  accounts: Account[]
+  categories: Category[]
+  base: string
+  rates?: RateTable
+}
+
+/** Значение списка «счёт и валюта». */
+const pocket = (accountId: string, currency: string) => `${accountId}|${currency}`
+const fromPocket = (value: string) => {
+  const [accountId, currency] = value.split('|')
+  return { accountId, currency }
+}
+
+export function OperationForm({ operation, onDone, ...data }: FormData & { operation?: Operation; onDone: () => void }) {
+  const { accounts, categories, base } = data
+  useBackClose(onDone)
+  const isTransfer = operation?.kind === 'transfer'
+  const first = operation?.legs[0]
+  const second = operation?.legs[1]
+  const options = accounts
+    .filter((a) => !a.archived || operation?.legs.some((l) => l.accountId === a.id))
+    .flatMap((a) => a.currencies.map((c) => ({ value: pocket(a.id, c), label: `${a.name} · ${c}` })))
+
+  const [kind, setKind] = useState<Operation['kind']>(operation?.kind ?? 'expense')
+  const [date, setDate] = useState(operation?.date ?? today())
+  const [note, setNote] = useState(operation?.note ?? '')
+  const [source, setSource] = useState(first ? pocket(first.accountId, first.currency) : options[0].value)
+  const [target, setTarget] = useState(
+    second ? pocket(second.accountId, second.currency) : (options[1] ?? options[0]).value,
+  )
+  // Для расхода и дохода счёт и валюта суммы выбираются отдельно.
+  const usable = accounts.filter((a) => !a.archived || a.id === first?.accountId)
+  const [accountId, setAccountId] = useState(first?.accountId ?? usable[0].id)
+  // Пустая строка — значение по умолчанию для выбранного счёта.
+  const [spentIn, setSpentIn] = useState(operation?.original?.currency ?? first?.currency ?? '')
+  const [debit, setDebit] = useState(first?.currency ?? '')
+  const [amountText, setAmountText] = useState(() => {
+    if (operation?.original) return amountToInput(operation.original.amount, operation.original.currency)
+    return first ? amountToInput(Math.abs(first.amount), first.currency) : ''
+  })
+  // null — вторая сумма считается по курсу, пока её не поправили руками.
+  const [otherText, setOtherText] = useState<string | null>(null)
+  /** Записанная вторая сумма: остаётся, пока не тронули сумму и валюты. */
+  const [saved, setSaved] = useState(() => {
+    if (isTransfer) return { kind, amount: -first!.amount, from: first!.currency, other: second!.amount, to: second!.currency }
+    const original = operation?.original
+    return original && { kind, amount: original.amount, from: original.currency, other: Math.abs(first!.amount), to: first!.currency }
+  })
+
+  const categoryKind = kind === 'income' ? 'income' : 'expense'
+  const available = categories.filter((c) => c.kind === categoryKind)
+  const [rows, setRows] = useState(() => rowsOf(operation))
+  const [step, setStep] = useState<OpenStep | null>(null)
+  const [error, setError] = useState('')
+
+  const account = usable.find((a) => a.id === accountId) ?? usable[0]
+  const picked = spentIn || account.currencies[0]
+  // Если на счёте есть валюта суммы, списываем в ней, иначе — из первой валюты счёта.
+  const debitCurrency = account.currencies.includes(debit)
+    ? debit
+    : account.currencies.includes(picked) ? picked : account.currencies[0]
+  const from = kind === 'transfer' ? fromPocket(source) : { accountId: account.id, currency: debitCurrency }
+  const to = fromPocket(target)
+  const entryCurrency = kind === 'transfer' ? from.currency : picked
+  const otherCurrency = kind === 'transfer' ? to.currency : from.currency
+  const converting = otherCurrency !== entryCurrency
+  const showOther = kind === 'transfer' || converting
+
+  const { rates, approx, loading } = useDateRates(
+    date, [entryCurrency, otherCurrency, base, ...rows.flatMap((r) => r.currency || [])], data.rates)
+  const amount = evaluateAmount(amountText, entryCurrency)
+  const inBase = entryCurrency !== base && amount ? convertWith(rates, amount, entryCurrency, base) : null
+  // Ввод суммы — отдельный шаг на весь экран: только сумма и клавиатура. После ✓ видны остальные поля.
+  const [keypad, setKeypad] = useState(!operation)
+  const amountInput = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!keypad) return
+    // Браузер ставит курсор по месту нажатия уже после фокуса, поэтому с задержкой.
+    const timer = setTimeout(() => caretToEnd(amountInput.current), 50)
+    return () => clearTimeout(timer)
+  }, [keypad])
+  const suggested = amount ? convertWith(rates, amount, entryCurrency, otherCurrency) : null
+  const kept = saved && saved.kind === kind && saved.amount === amount && saved.from === entryCurrency && saved.to === otherCurrency
+  const manual = otherText ?? (kept ? amountToInput(saved.other, saved.to) : null)
+  const other = manual ?? (suggested === null ? '' : amountToInput(suggested, otherCurrency))
+
+  const split = readSplit(rows, { total: amount ?? 0, currency: entryCurrency, date, rates })
+  const buildParts = (total: number) => {
+    const parts = rows.length > 1
+      ? splitParts(split, entryCurrency, (id) => available.find((c) => c.id === id)?.name ?? 'Без категории')
+      : [{ categoryId: rows[0].categoryId, amount: total }]
+    // Категория другого вида остаётся после переключения «Расход — Доход»; пустая строка — «Без категории».
+    return parts.map((p) => (available.some((c) => c.id === p.categoryId) ? p : { ...p, categoryId: '' }))
+  }
+
+  const changeRows = (next: typeof rows) => {
+    setRows(next)
+    setError('')
+  }
+
+  /** Новая сумма отменяет вторую, введённую к прежней. */
+  const changeAmount = (text: string) => {
+    setAmountText(text)
+    setOtherText(null)
+    setError('')
+  }
+
+  /** Сумма введена: считаем выражение и освобождаем место для остальных полей. */
+  const accept = () => {
+    if (amountText && amount === null) return setError('Проверьте сумму')
+    if (amount !== null) setAmountText(amountToInput(amount, entryCurrency))
+    setError('')
+    setKeypad(false)
+    // Без фокуса на сумме следующее нажатие на неё снова откроет клавиатуру.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  }
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    try {
+      if (loading) throw new Error('Загружаю курс, повторите через секунду')
+      if (!amount || amount <= 0) throw new Error('Введите сумму')
+      const otherAmount = showOther ? parseAmount(other, otherCurrency) : amount
+      if (!otherAmount || otherAmount <= 0) throw new Error(`Введите сумму в ${otherCurrency}`)
+
+      const common = { id: operation?.id ?? newId(), date, note, createdAt: operation?.createdAt ?? Date.now() }
+      const draft: Draft =
+        kind === 'transfer'
+          ? { ...common, kind, from: { ...from, amount }, to: { ...to, amount: otherAmount } }
+          : {
+              ...common,
+              kind,
+              leg: { ...from, amount: otherAmount },
+              original: converting ? { currency: entryCurrency, amount } : undefined,
+              parts: buildParts(amount),
+            }
+      await db.saveOperation(buildOperation(draft, { base, rates, approx, previous: operation }))
+      onDone()
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  const pocketSelect = (label: string, value: string, onChange: (v: string) => void) => (
+    <Pick icon={<i className={label === 'Откуда' ? 'dot' : 'dot full'} />} label={label}>
+      <select value={value} onChange={(e) => { onChange(e.target.value); setOtherText(null) }}>
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </Pick>
+  )
+
+  const otherSum = showOther && (
+    <div className="extra">
+      <label>
+        {kind === 'expense' ? 'Списано со счёта' : 'Зачислено'}, {otherCurrency}
+        <input className="big" inputMode="decimal" placeholder={loading ? 'загружаю курс…' : '0'} value={other}
+          onChange={(e) => setOtherText(e.target.value)} />
+      </label>
+      {converting && (
+        <p className="muted">
+          {manual === null
+            ? suggested === null && amount ? 'Курса нет — введите сумму вручную.'
+              : `Посчитано по курсу${approx ? ' (примерному)' : ''}. Поправьте на фактическую сумму.`
+            : 'Сумма введена вручную.'}
+          {manual !== null && (
+            <button type="button" className="quiet" onClick={() => { setOtherText(null); setSaved(undefined) }}>Посчитать по курсу</button>
+          )}
+        </p>
+      )}
+    </div>
+  )
+
+  return (
+    <form className={`entry${keypad ? ' typing' : ''}`} onSubmit={(e) => void submit(e)}
+      onFocus={(e) => {
+        const target = e.target as Element
+        // Валюта суммы меняется на том же шаге, что и сумма.
+        if (target.matches('input, select:not(.currency)')) setKeypad(target.classList.contains('amount-input'))
+      }}>
+      <header>
+        <button type="button" className="close" aria-label="Закрыть" onClick={onDone}><XIcon className="glyph" /></button>
+        <div className="segmented" role="group" aria-label="Тип операции">
+          {(Object.keys(KINDS) as Operation['kind'][]).map((k) => (
+            <button key={k} type="button" aria-pressed={k === kind} onClick={() => { setKind(k); setOtherText(null) }}>
+              {KINDS[k]}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <div className="entry-body operation-fields">
+        <AmountField ref={amountInput} text={amountText} amount={amount} autoFocus={!operation}
+          currency={entryCurrency} currencyLabel="Валюта суммы"
+          currencies={kind === 'transfer' ? undefined : [...new Set([...account.currencies, entryCurrency, ...COMMON_CURRENCIES])]}
+          hint={inBase !== null && `≈ ${formatAmount(inBase, base)}`}
+          onText={changeAmount} onCurrency={(c) => { setSpentIn(c); setDebit(''); setOtherText(null) }}
+          onPress={() => setKeypad(true)}
+          onEnter={() => { if (!keypad) return false; accept() }} />
+
+        {kind === 'transfer' ? (
+          <>
+            <div className="route-pick">
+              {pocketSelect('Откуда', source, setSource)}
+              {pocketSelect('Куда', target, setTarget)}
+              <button type="button" className="swap" aria-label="Поменять счета местами"
+                onClick={() => { setSource(target); setTarget(source); setOtherText(null) }}>
+                <ArrowsDownUpIcon className="glyph" weight="bold" />
+              </button>
+            </div>
+            {otherSum && <div className="entry-card">{otherSum}</div>}
+          </>
+        ) : (
+          <div className="entry-card">
+            <Pick icon={<CreditCardIcon className="glyph" weight="fill" />} label={kind === 'expense' ? 'Со счёта' : 'На счёт'}>
+              <select value={account.id}
+                onChange={(e) => {
+                  setAccountId(e.target.value)
+                  setDebit('')
+                  setOtherText(null)
+                  // Уже введённую сумму не переводим молча в другую валюту.
+                  if (amountText) setSpentIn(entryCurrency)
+                  else setSpentIn('')
+                }}>
+                {usable.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+              </select>
+            </Pick>
+            {account.currencies.length > 1 && (
+              <Pick icon={<CoinsIcon className="glyph" weight="fill" />} label={kind === 'expense' ? 'Списать из' : 'Зачислить в'}>
+                <select value={from.currency} onChange={(e) => { setDebit(e.target.value); setOtherText(null) }}>
+                  {account.currencies.map((c) => <option key={c}>{c}</option>)}
+                </select>
+              </Pick>
+            )}
+            {otherSum}
+            <SplitRows rows={rows} split={split} categories={categories} kind={categoryKind} total={amount}
+              currency={entryCurrency} loading={loading} onChange={changeRows} onOpen={setStep} />
+          </div>
+        )}
+
+        <div className="entry-card">
+          <Pick icon={<CalendarBlankIcon className="glyph" weight="fill" />} label="Дата">
+            <input className="plain" type="date" required max={today()} value={date}
+              onChange={(e) => setDate(e.target.value)} />
+          </Pick>
+          <Pick icon={<NotePencilIcon className="glyph" weight="fill" />} label="Описание">
+            <input className="plain" placeholder="Необязательно" value={note} onChange={(e) => setNote(e.target.value)} />
+          </Pick>
+        </div>
+
+        {operation && (
+          <button type="button" className="danger"
+            onClick={() => confirm('Удалить операцию?') && void deleteOperation(db, operation.id).then(onDone)}>
+            Удалить
+          </button>
+        )}
+      </div>
+
+      {step && (
+        <SplitStep open={step} rows={rows} split={split} categories={categories} kind={categoryKind}
+          currency={entryCurrency} currencies={[...account.currencies, ...COMMON_CURRENCIES]}
+          date={date} rates={data.rates} onChange={changeRows} onOpen={setStep} />
+      )}
+
+      <footer>
+        {error && <p className="error" role="alert">{error}</p>}
+        {!keypad && <button className="primary save" type="submit">Сохранить</button>}
+        <Keypad open={keypad} value={amountText} onChange={changeAmount} onAccept={accept}
+          onEquals={() => amount !== null && setAmountText(amountToInput(amount, entryCurrency))} />
+      </footer>
+    </form>
+  )
+}

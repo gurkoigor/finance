@@ -1,15 +1,17 @@
 import { ArrowLeftIcon, ArrowsLeftRightIcon, ChartPieSliceIcon, GearIcon, HouseIcon, WalletIcon, type Icon } from '@phosphor-icons/react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { latestRates, refreshRates } from '../db/actions'
 import { db } from '../db/db'
 import { effectiveRates, type ManualRates } from '../domain/rates'
+import { useFreshDay } from './useFreshDay'
 import { useSync } from './useSync'
-import { AccountsScreen } from './AccountsScreen'
-import { REPORTS, ReportsScreen, type Report } from './Reports'
-import { DashboardScreen } from './DashboardScreen'
-import { OperationsScreen } from './OperationsScreen'
-import { SettingsScreen } from './SettingsScreen'
+import { AccountDetail } from './accounts/AccountDetail'
+import { AccountsScreen } from './accounts/AccountsScreen'
+import { REPORTS, ReportsScreen, type Report } from './reports/Reports'
+import { DashboardScreen } from './home/DashboardScreen'
+import { OperationsScreen } from './operations/OperationsScreen'
+import { SettingsScreen } from './settings/SettingsScreen'
 
 const TABS = ['Главная', 'Операции', 'Счета', 'Отчёты', 'Настройки'] as const
 type Tab = (typeof TABS)[number]
@@ -22,11 +24,15 @@ const ICONS: Record<Tab, Icon> = {
 const SLUGS: Record<Tab, string> = {
   Главная: 'home', Операции: 'operations', Счета: 'accounts', Отчёты: 'reports', Настройки: 'settings',
 }
-/** Адрес вида #reports/budget: раздел и, для отчётов, сам отчёт. */
-function fromHash(): { tab: Tab; report?: Report } {
+/** Адрес вида #reports/budget или #accounts/<id>: раздел и то, что в нём открыто. */
+function fromHash(): { tab: Tab; report?: Report; accountId?: string } {
   const [slug, sub] = location.hash.slice(1).split('/')
   const tab = TABS.find((t) => SLUGS[t] === slug) ?? 'Главная'
-  return { tab, report: tab === 'Отчёты' && sub in REPORTS ? (sub as Report) : undefined }
+  return {
+    tab,
+    report: tab === 'Отчёты' && sub in REPORTS ? (sub as Report) : undefined,
+    accountId: tab === 'Счета' && sub ? sub : undefined,
+  }
 }
 
 function TabIcon({ tab, active }: { tab: Tab; active: boolean }) {
@@ -35,20 +41,21 @@ function TabIcon({ tab, active }: { tab: Tab; active: boolean }) {
 }
 
 export function App() {
-  const [{ tab, report }, setRoute] = useState(fromHash)
+  const [{ tab, report, accountId }, setRoute] = useState(fromHash)
   const setTab = (next: Tab) => {
     // Повторное нажатие на раздел поднимает наверх, как в обычных приложениях.
-    scrollTo({ top: 0, behavior: next === tab && !report ? 'smooth' : 'instant' })
+    scrollTo({ top: 0, behavior: next === tab && !report && !accountId ? 'smooth' : 'instant' })
     history.replaceState(null, '', `#${SLUGS[next]}`)
     setRoute({ tab: next })
   }
-  // Отчёт открывается новой записью в истории: системная кнопка «Назад» возвращает, откуда пришли.
-  const openReport = (next: Report) => {
-    history.pushState({ inside: true }, '', `#${SLUGS['Отчёты']}/${next}`)
+  // Отчёт и счёт открываются новой записью в истории: системная кнопка «Назад» возвращает, откуда пришли.
+  const open = (next: Tab, sub: string) => {
+    history.pushState({ inside: true }, '', `#${SLUGS[next]}/${sub}`)
     scrollTo(0, 0)
-    setRoute({ tab: 'Отчёты', report: next })
+    setRoute(fromHash())
   }
-  const back = () => (history.state?.inside ? history.back() : setTab('Отчёты'))
+  const openReport = (next: Report) => open('Отчёты', next)
+  const back = () => (history.state?.inside ? history.back() : setTab(tab))
   useEffect(() => {
     const sync = () => setRoute(fromHash())
     addEventListener('hashchange', sync)
@@ -71,40 +78,56 @@ export function App() {
 
   // Без сети остаются последние сохранённые курсы.
   const currencyKey = data && [data.base, ...data.accounts.flatMap((a) => a.currencies)].join()
-  useEffect(() => {
+  const updateRates = useCallback(() => {
     if (currencyKey) refreshRates(db).catch(() => {})
   }, [currencyKey])
+  const day = useFreshDay(updateRates)
+  useEffect(updateRates, [updateRates, day])
+
+  // Открытый счёт удалили (здесь или через синхронизацию) — возвращаемся к списку.
+  const account = data?.accounts.find((a) => a.id === accountId)
+  const gone = !!data && !!accountId && !account
+  useEffect(() => {
+    if (gone) back()
+  }, [gone])
 
   const attention = useSync(data)
 
+  const rates = useMemo(() => data && effectiveRates(data.latest, data.manual), [data])
   if (!data) return null
-  const { accounts, operations, categories, plans, months, base, manual, latest } = data
-  const rates = effectiveRates(latest, manual)
+  const { accounts, operations, categories, plans, months, base, manual } = data
+  const title = report ? REPORTS[report] : account?.name
   return (
     <>
-      {report ? (
+      {title !== undefined ? (
         <header className="topbar on">
           <button type="button" aria-label="Назад" onClick={back}><ArrowLeftIcon className="glyph" weight="bold" /></button>
-          <h1>{REPORTS[report]}</h1>
+          <h1>{title}</h1>
         </header>
       ) : (
         // Названия у разделов не видно: раздел подсвечен в меню. Полоса прикрывает часы и батарею.
         <div className="topbar on bare" aria-hidden="true" />
       )}
-      <main className={report ? 'inner' : undefined}>
-        {!report && <h1 className="sr">{tab}</h1>}
+      <main className={title !== undefined ? 'inner' : undefined}>
+        {title === undefined && <h1 className="sr">{tab}</h1>}
         {attention && tab !== 'Настройки' && (
           <button className="sync-banner" onClick={() => setTab('Настройки')}>{attention}</button>
         )}
-        <div className="screen" key={`${tab}/${report}`}>
+        <div className="screen" key={`${tab}/${report ?? account?.id}`}>
           {tab === 'Главная' && (
             <DashboardScreen accounts={accounts} operations={operations} categories={categories}
               plans={plans} months={months} base={base} rates={rates} manual={manual} onAddAccount={() => setTab('Счета')}
-              onOpenBudgets={() => openReport('budget')} onOpenGoals={() => openReport('goals')} />
+              onOpenBudgets={() => openReport('budget')} />
           )}
-          {tab === 'Счета' && <AccountsScreen accounts={accounts} operations={operations} base={base} rates={rates} manual={manual} />}
+          {tab === 'Счета' && (account ? (
+            <AccountDetail account={account} accounts={accounts} operations={operations} categories={categories}
+              base={base} rates={rates} manual={manual} />
+          ) : (
+            <AccountsScreen accounts={accounts} operations={operations} base={base} rates={rates} manual={manual}
+              onOpen={(id) => open('Счета', id)} />
+          ))}
           {tab === 'Операции' && (
-            <OperationsScreen operations={operations} accounts={accounts} categories={categories}
+            <OperationsScreen operations={operations} accounts={accounts} categories={categories} onAddAccount={() => setTab('Счета')}
               base={base} rates={rates} />
           )}
           {tab === 'Отчёты' && (

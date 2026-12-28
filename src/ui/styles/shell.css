@@ -1,0 +1,48 @@
+/* Каркас: шапка, нижнее меню, кнопка «+», окна и переходы между экранами. */
+:where(main, .screen) > h2, :where(main, .screen) > section:not(.card) > h2, form > h2 { margin-top: 12px; }
+/* Нижнее меню */
+nav { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); padding: 6px 4px env(safe-area-inset-bottom); }
+nav button { display: grid; justify-items: center; gap: 3px; padding: 4px 0; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+/* Кнопки прямо на фоне: иначе в светлой теме они сливаются с ним. */
+:where(main, .screen) > button:not(.primary), main form > button:not(.primary, .danger) { background: var(--surface); border: 1px solid var(--control); }
+main button.fab { position: fixed; z-index: 2; right: max(16px, calc(50% - 16rem + 16px)); bottom: calc(env(safe-area-inset-bottom) + 78px); display: grid; place-items: center; padding: 0; border-radius: 50%; box-shadow: 0 6px 18px rgb(0 0 0 / 0.3); }
+.fab svg { width: 26px; height: 26px; stroke-width: 2.2; stroke-linecap: round; }
+main:has(.fab) { padding-bottom: calc(env(safe-area-inset-bottom) + 160px); }
+:where(main, .screen) > section > .card { flex: none; }
+:where(main, .screen) > button:not(.primary), main form > button:not(.primary, .danger) { border-color: transparent; }
+.fab svg { fill: currentColor; stroke: none; }
+dialog { width: min(22rem, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 16px; background: var(--surface); color: inherit; }
+dialog::backdrop { background: rgb(0 0 0 / .7); }
+dialog > div { display: grid; gap: 12px; padding: 20px; }
+dialog h2, dialog p { margin: 0; }
+dialog form { display: grid; }
+.topbar { position: fixed; z-index: 1; inset: 0 0 auto; display: grid; place-items: center; height: calc(env(safe-area-inset-top) + var(--bar)); padding-top: env(safe-area-inset-top); font-weight: 600; font-size: 1.0625rem; border-bottom: 0.5px solid var(--line); background: color-mix(in srgb, var(--bg) 78%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+.topbar.on { opacity: 1; }
+/* Нижняя панель */
+nav { z-index: 1; border-top-width: 0.5px; background: color-mix(in srgb, var(--surface) 80%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); padding-top: 4px; }
+nav button { font-weight: 500; font-size: 0.625rem; min-height: 49px; }
+nav button[aria-current] { color: var(--accent); font-weight: 600; }
+nav svg { width: 26px; height: 26px; }
+main button.fab { background: var(--fill); color: var(--on-accent); width: 56px; height: 56px; }
+main button.fab:active { transform: scale(0.92); opacity: 1; }
+:where(main, .screen) > .filters select { background-color: var(--surface); }
+dialog[open] { animation: pop 0.2s ease-out; }
+.screen { display: contents; }
+.screen > * { animation: appear 0.2s ease-out; }
+.screen > .fab { animation: none; }
+@keyframes sheet { from { transform: translateY(100%); } }
+@keyframes pop { from { opacity: 0; transform: scale(1.08); } }
+@keyframes appear { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+/* Шапка внутри отчёта: назад и название. */
+header.topbar { place-items: center stretch; grid-template-columns: var(--bar) 1fr var(--bar); pointer-events: auto; }
+header.topbar h1 { font-size: 1.0625rem; font-weight: 600; text-align: center; letter-spacing: 0; }
+header.topbar button { display: grid; place-items: center; height: var(--bar); border: 0; background: none; color: var(--accent); cursor: pointer; }
+main.inner { padding-top: calc(env(safe-area-inset-top) + var(--bar) + 16px); }
+/* Без названия остаётся только полоса под часами и батареей. */
+.topbar.bare { height: env(safe-area-inset-top); border: 0; }
+h1.sr + * { margin-top: -12px; }
+header.topbar h1 { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }

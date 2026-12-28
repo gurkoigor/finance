@@ -1,0 +1,90 @@
+/* Главная: баланс, месяц, категории, последние операции. */
+/* Общий баланс — единственный крупный цветной блок */
+.hero { border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: 4px; }
+.hero :where(p) { font-size: 0.875rem; color: var(--muted); }
+.hero .total { color: var(--text); font-weight: 700; line-height: 1.15; }
+.widget { display: flex; flex-direction: column; gap: 12px; }
+.recent { gap: 4px; }
+.recent > .card { padding: 0; border: 0; }
+main button.banner { background: var(--banner); display: flex; justify-content: space-between; align-items: center; margin-top: 8px; color: var(--accent); }
+main button.sync-banner { width: 100%; border: 0; background: color-mix(in srgb, #d95926 30%, var(--surface)); color: var(--text); font-weight: 600; }
+/* Группы и списки */
+.card, .hero { border: 0; }
+.widget h2 { font-size: 1.0625rem; font-weight: 600; }
+/* Общий баланс — крупно прямо на фоне, как на первом экране банка. */
+.hero { background: none; padding: 0 4px 4px; }
+.hero p.title { color: var(--muted); font-size: 0.9375rem; font-weight: 500; }
+.hero p.title .glyph { display: none; }
+.hero .total { font-size: 2.75rem; letter-spacing: -0.03em; }
+/* ---- Главный экран ---- */
+.widget { padding: 18px 16px; }
+.rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 18px 6px; margin: 0; padding: 0; }
+.card .rings li { display: block; min-height: 0; padding: 0; border: 0; }
+main .rings button { display: grid; justify-items: center; gap: 2px; width: 100%; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; font-weight: 400; --tone: var(--positive); }
+main .rings button.bad { --tone: var(--danger); }
+.ring { position: relative; display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 4px; }
+.ring > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-width: 3.5; transform: rotate(-90deg); }
+.ring circle { stroke: var(--track); }
+.ring circle + circle { stroke: var(--tone); stroke-linecap: round; }
+.ring .glyph { width: 26px; height: 26px; }
+.rings .caption { font-size: 0.8125rem; color: var(--muted); }
+.rings strong { font-size: 0.9375rem; white-space: nowrap; }
+main .rings button.bad strong { color: var(--danger); }
+.rings small { font-size: 0.75rem; }
+main section.hero { gap: 2px; }
+/* Линии и кольца — не текст: в светлой теме оранжевый ярче, чтобы не выглядеть коричневым. */
+main .rings button.warn { --tone: light-dark(#d98200, #ff9f0a); }
+.rings .caption { -webkit-line-clamp: 1; word-break: break-all; }
+/* Компактная сводка месяца на главной: вся карточка — кнопка. */
+main button.month-card { display: grid; gap: 8px; width: 100%; min-height: 0; background: var(--surface); border: 0; border-radius: var(--radius); text-align: left; font-weight: 400; }
+.month-card .row-head { display: flex; justify-content: space-between; align-items: center; }
+.month-card .row-head .glyph { width: 18px; height: 18px; }
+.month-card .figure { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.month-card .figure strong { letter-spacing: -0.02em; line-height: 1.1; }
+.month-card.warn { --tone: light-dark(#d98200, #ff9f0a); }
+.month-card.bad { --tone: var(--danger); }
+.month-card.bad .figure strong { color: var(--danger); }
+@media (min-width: 720px) {
+  main:has(.month-card) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+  main:has(.month-card) > .sync-banner, main:has(.month-card) > .screen > .widget { grid-column: 1 / -1; }
+}
+/* Главная: баланс — главный визуальный якорь, месячный бюджет — соседний ответ. */
+main .hero.featured {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  align-content: center;
+  padding: 18px;
+  border: 0;
+  color: #fff;
+  background: linear-gradient(130deg, light-dark(#0759ba, #123b70), light-dark(#1685e8, #164e8a));
+  box-shadow: 0 10px 24px light-dark(rgb(0 74 157 / 0.16), rgb(0 0 0 / 0.28));
+}
+main .hero.featured::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 190px;
+  aspect-ratio: 1;
+  right: -66px;
+  top: -72px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 50%;
+  box-shadow: 0 0 0 24px rgb(255 255 255 / 0.045), 0 0 0 52px rgb(255 255 255 / 0.035);
+}
+main .hero.featured > * { position: relative; }
+main .hero.featured .title,
+main .hero.featured > p:not(.total) { color: rgb(255 255 255 / 0.78); }
+main .hero.featured .title { font-size: 0.875rem; font-weight: 600; }
+main .hero.featured .title .glyph { display: block; color: #fff; }
+main .hero.featured .total { margin-top: 6px; color: #fff; font-size: clamp(2.15rem, 9vw, 2.8rem); letter-spacing: -0.045em; line-height: 1.08; }
+main button.month-card {
+  align-content: center;
+  padding: 16px;
+  box-shadow: 0 6px 20px light-dark(rgb(24 35 55 / 0.05), rgb(0 0 0 / 0.18));
+}
+.month-card .figure strong { font-size: clamp(1.5rem, 7vw, 2rem); }
+.widget, .month-card { box-shadow: 0 3px 14px light-dark(rgb(24 35 55 / 0.045), rgb(0 0 0 / 0.15)); }
+.recent { padding: 16px; }
+.recent > .card { box-shadow: none; }
+.recent > .title { margin-bottom: 2px; }

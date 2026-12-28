@@ -12,11 +12,15 @@ const MESSAGES: Partial<Record<SyncStatus['kind'], string>> = {
 /** Синхронизирует при открытии, возврате в приложение и после изменений. Возвращает текст тревоги. */
 export function useSync(data: unknown): string | undefined {
   useEffect(() => {
-    // Пока открыта форма, данные под ней не подменяются.
+    let timer = 0
     const run = () => {
-      if (document.visibilityState === 'visible' && !document.querySelector('.entry, .picker')) void runSync()
+      clearTimeout(timer)
+      if (document.visibilityState !== 'visible') return
+      // Пока открыта форма, данные под ней не подменяются: попробуем позже.
+      if (document.querySelector('.entry, .picker')) timer = window.setTimeout(run, 3000)
+      else void runSync()
     }
-    const timer = setTimeout(run, 3000)
+    timer = window.setTimeout(run, 3000)
     document.addEventListener('visibilitychange', run)
     addEventListener('online', run)
     return () => {

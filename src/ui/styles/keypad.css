@@ -1,0 +1,52 @@
+/* Клавиатура и ввод суммы на весь экран. */
+/* Клавиатура суммы: выезжает снизу, высота анимируется, поля формы плавно занимают место. */
+.keypad-sheet { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.32s cubic-bezier(0.32, 0.72, 0, 1); }
+.keypad-sheet[data-open='true'] { grid-template-rows: 1fr; }
+.keypad-clip { min-height: 0; overflow: hidden; }
+.keypad {
+  display: grid;
+  grid-template-columns: 0.8fr 1fr 1fr 1fr 1fr;
+  gap: 7px;
+  padding: 10px 8px calc(env(safe-area-inset-bottom) + 10px);
+  border-radius: 22px 22px 0 0;
+  background: light-dark(#dfe1e8, #1c1c1e);
+  user-select: none;
+  touch-action: manipulation;
+}
+main .keypad button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: clamp(54px, 9dvh, 80px);
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: light-dark(#ffffff, #3a3a3c);
+  box-shadow: 0 1px 0 light-dark(rgb(24 35 55 / 0.22), rgb(0 0 0 / 0.5));
+  font-size: 1.875rem;
+  font-weight: 500;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.18s;
+}
+main .keypad button:active { transform: scale(0.92); background: light-dark(#cfe3fb, #58585c); transition-duration: 0.04s; }
+main .keypad button.op { background: light-dark(#eef0f5, #2a2a2d); color: var(--accent); }
+main .keypad button.erase, main .keypad button.accept { grid-column: 5; }
+main .keypad button.erase { grid-row: 1 / span 2; background: light-dark(#eef0f5, #2a2a2d); }
+main .keypad button.accept { grid-row: 3 / span 2; background: var(--fill); color: var(--on-accent); }
+main .keypad button.accept:active { background: var(--accent); }
+.keypad .glyph { width: 28px; height: 28px; }
+.keypad .accept .glyph { width: 34px; height: 34px; }
+/* Шаг ввода суммы: на экране только она и клавиатура. Длинная сумма уменьшается, чтобы поместиться. */
+.typing header { border-bottom-color: transparent; }
+.typing .operation-fields { padding-bottom: 0; }
+.typing .operation-fields > :not(.hero-entry) { display: none; }
+.typing .hero-entry { flex: 1; align-content: center; gap: 12px; padding: 0 24px; text-align: center; }
+.typing .hero-entry .row { flex-direction: column; align-items: center; gap: 12px; }
+main .entry.typing input.amount-input { flex: none; width: 100%; min-height: 84px; font-size: clamp(1.75rem, calc((min(100vw, 32rem) - 48px) / (var(--length) * 0.64)), 4.5rem); letter-spacing: -0.03em; text-align: center; }
+main .entry.typing input.amount-input:focus-visible { box-shadow: none; }
+.typing .hint { min-height: 1.5rem; }
+.typing footer .error { text-align: center; padding-bottom: 8px; }
+main .entry.typing input.fresh { border-radius: 16px; background: light-dark(rgb(0 98 204 / 0.12), rgb(64 156 255 / 0.22)); }
+.fresh::selection { background: transparent; }
+main .entry button.left { justify-self: center; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--surface); color: var(--accent); font-weight: 600; }
+.entry.amount-step header > strong { margin: 0; }
+.amount-step .keypad { animation: sheet 0.32s cubic-bezier(0.32, 0.72, 0, 1); }

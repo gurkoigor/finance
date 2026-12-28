@@ -86,6 +86,30 @@ export function monthTotals(month: Month, operations: Operation[]) {
   return totals
 }
 
+export interface Flow { income: number; expense: number }
+
+/** То же по всем месяцам сразу, за один проход; месяцев без доходов и расходов в ответе нет. */
+export function totalsByMonth(operations: Operation[]): Map<Month, Flow> {
+  const result = new Map<Month, Flow>()
+  for (const op of operations) {
+    if (op.kind === 'transfer') continue
+    const month = op.date.slice(0, 7)
+    const totals = result.get(month) ?? { income: 0, expense: 0 }
+    for (const part of op.parts) totals[op.kind] += part.baseAmount
+    result.set(month, totals)
+  }
+  return result
+}
+
+/** Сколько на одном счёте в основной валюте. native — курса единственной валюты нет, показать можно только в ней. */
+export function accountTotal(own: Map<Currency, number>, baseCurrency: Currency, table?: RateTable) {
+  const { total, missing } = totalBalance(new Map([['', own]]), baseCurrency, table)
+  const native = missing.length > 0 && own.size === 1
+  return native
+    ? { amount: own.get(missing[0])!, currency: missing[0], missing, native }
+    : { amount: total, currency: baseCurrency, missing, native }
+}
+
 /** Самые крупные категории расходов (или доходов) месяца; всё, что не вошло в limit, — в rest. */
 export function topCategories(period: string, operations: Operation[], limit = 4, kind: 'expense' | 'income' = 'expense') {
   const sums = new Map<string, number>()

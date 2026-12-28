@@ -70,6 +70,7 @@ const TABLES: Record<keyof BackupData, [title: string, check: Check]> = {
     legs: list(shape({ accountId: filled, currency: filled, amount: int })),
     parts: list(shape({
       categoryId: text, budgetId: optional(text), amount: int, originalAmount: optional(int), baseAmount: int,
+      entered: optional(shape({ currency: filled, amount: int })),
     })),
     original: optional(shape({ currency: filled, amount: int })),
   })],

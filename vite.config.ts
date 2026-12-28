@@ -20,6 +20,22 @@ const cspPlugin: Plugin = {
   ],
 }
 
+// В каждом значке Phosphor лежат шесть начертаний, а тонкие два приложению не нужны.
+const slimIcons: Plugin = {
+  name: 'slim-icons',
+  apply: 'build',
+  enforce: 'pre',
+  transform(code, id) {
+    if (!/phosphor-icons\/react\/dist\/defs\//.test(id)) return
+    return {
+      code: code
+        .replace(/\[\s*"light",[\s\S]*?\],\s*(?=\[\s*"regular")/, '')
+        .replace(/,\s*\[\s*"thin",[\s\S]*?\]\s*(?=\]\))/, ''),
+      map: null,
+    }
+  },
+}
+
 export default defineConfig({
   base: './',
   // Временные туннели для проверки с телефона вне домашней сети.
@@ -29,6 +45,7 @@ export default defineConfig({
   plugins: [
     react(),
     cspPlugin,
+    slimIcons,
     VitePWA({
       registerType: 'autoUpdate',
       // Регистрация из main.tsx: новая версия включается и перезагружает страницу сама.

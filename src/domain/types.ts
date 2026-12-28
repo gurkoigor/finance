@@ -71,6 +71,8 @@ export interface Part {
   amount: number
   /** Та же часть в валюте чека, если она отличается от валюты счёта. */
   originalAmount?: number
+  /** Как ввели, если валюта части не совпадает с валютой суммы. */
+  entered?: { currency: Currency; amount: number }
   /** Та же часть в основной валюте на дату операции. */
   baseAmount: number
 }

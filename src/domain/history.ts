@@ -1,4 +1,4 @@
-import { accountBalances, monthTotals, totalBalance } from './ledger'
+import { accountBalances, totalBalance, totalsByMonth } from './ledger'
 import { convertWith } from './rates'
 import type { Account, Currency, Month, Operation, RateTable } from './types'
 
@@ -61,32 +61,47 @@ export function balanceHistory(input: {
     : first]))
   const began = [...start.values()].reduce((min, m) => (m < min ? m : min), current)
 
+  // Месяцы идут по порядку, поэтому остатки копятся: каждая операция учитывается один раз.
+  const byMonth = new Map<Month, Operation[]>()
+  for (const o of own) {
+    const list = byMonth.get(o.date.slice(0, 7))
+    if (list) list.push(o)
+    else byMonth.set(o.date.slice(0, 7), [o])
+  }
+  const queue = [...byMonth.keys()].sort()
+  const running = accountBalances(accounts, [])
   const balanceAt = (month: Month) => {
+    while (queue.length && queue[0] <= month)
+      for (const op of byMonth.get(queue.shift()!)!)
+        for (const leg of op.legs) {
+          const byCurrency = running.get(leg.accountId)
+          byCurrency?.set(leg.currency, (byCurrency.get(leg.currency) ?? 0) + leg.amount)
+        }
     if (month < began) return { balance: null, noRate: false }
-    const { total, missing } = totalBalance(
-      accountBalances(accounts.filter((a) => start.get(a.id)! <= month), own.filter((o) => o.date.slice(0, 7) <= month)),
-      base, ratesFor(month))
+    const opened = new Map([...running].filter(([id]) => start.get(id)! <= month))
+    const { total, missing } = totalBalance(opened, base, ratesFor(month))
     return missing.length ? { balance: null, noRate: true } : { balance: total, noRate: false }
   }
 
   const inBase = (amount: number, currency: Currency, month: Month) =>
     convertWith(ratesFor(month), amount, currency, base) ?? 0
 
+  const flows = totalsByMonth(own)
   let previous = balanceAt(lastMonths(months[0], 2)[0]).balance
   return months.map((month) => {
     const { balance, noRate } = balanceAt(month)
     let change: BalanceMonth['change'] = null
     if (balance !== null && previous !== null) {
-      const totals = monthTotals(month, own)
-      const flow = totals.income - totals.expense
+      const totals = flows.get(month)
+      const flow = totals ? totals.income - totals.expense : 0
       let opening = 0
       for (const a of accounts)
         if (start.get(a.id) === month)
           for (const c of a.currencies) opening += inBase(a.opening[c] ?? 0, c, month)
       let transfers = 0
       if (partial)
-        for (const o of own)
-          if (o.kind === 'transfer' && o.date.startsWith(month))
+        for (const o of byMonth.get(month) ?? [])
+          if (o.kind === 'transfer')
             for (const l of o.legs) if (ids.has(l.accountId)) transfers += inBase(l.amount, l.currency, month)
       const total = balance - previous
       change = { total, flow, opening, transfers, exchange: total - flow - opening - transfers }
@@ -98,10 +113,10 @@ export function balanceHistory(input: {
 
 /** Доходы и расходы по месяцам; null — в этом месяце их не было. */
 export function flowHistory(operations: Operation[], months: Month[]) {
-  const totals = months.map((m) => monthTotals(m, operations))
+  const totals = totalsByMonth(operations)
   return {
-    income: totals.map((t) => t.income || null),
-    expense: totals.map((t) => t.expense || null),
+    income: months.map((m) => totals.get(m)?.income || null),
+    expense: months.map((m) => totals.get(m)?.expense || null),
   }
 }
 

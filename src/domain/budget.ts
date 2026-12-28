@@ -1,25 +1,17 @@
-import { monthTotals } from './ledger'
+import { monthTotals, totalsByMonth } from './ledger'
 import type { Category, CategoryPlan, Month, MonthPlan, Operation } from './types'
 
-/** Расходы месяца по категориям в основной валюте; пустой ключ — без категории. */
-export function monthSpending(month: Month, operations: Operation[]): Map<string, number> {
+/** Сумма месяца по категориям в основной валюте; пустой ключ — без категории. */
+function monthByCategory(kind: Category['kind'], month: Month, operations: Operation[]): Map<string, number> {
   const result = new Map<string, number>()
   for (const op of operations) {
-    if (op.kind !== 'expense' || op.date.slice(0, 7) !== month) continue
+    if (op.kind !== kind || op.date.slice(0, 7) !== month) continue
     for (const part of op.parts) result.set(part.categoryId, (result.get(part.categoryId) ?? 0) + part.baseAmount)
   }
   return result
 }
-
-/** Доходы месяца по категориям в основной валюте; пустой ключ — без категории. */
-export function monthIncome(month: Month, operations: Operation[]): Map<string, number> {
-  const result = new Map<string, number>()
-  for (const op of operations) {
-    if (op.kind !== 'income' || op.date.slice(0, 7) !== month) continue
-    for (const part of op.parts) result.set(part.categoryId, (result.get(part.categoryId) ?? 0) + part.baseAmount)
-  }
-  return result
-}
+export const monthSpending = (month: Month, operations: Operation[]) => monthByCategory('expense', month, operations)
+export const monthIncome = (month: Month, operations: Operation[]) => monthByCategory('income', month, operations)
 
 export interface CategoryRow {
   categoryId: string
@@ -92,11 +84,8 @@ export function monthForecast(input: {
 
 /** Накопления по прошедшим месяцам, где были доходы или расходы; новые сверху. */
 export function savingsHistory(currentMonth: Month, operations: Operation[]) {
-  const months = new Set(
-    operations.filter((o) => o.kind !== 'transfer').map((o) => o.date.slice(0, 7)).filter((m) => m < currentMonth),
-  )
-  return [...months].sort().reverse().map((month) => {
-    const { income, expense } = monthTotals(month, operations)
-    return { month, savings: income - expense }
-  })
+  return [...totalsByMonth(operations)]
+    .filter(([month]) => month < currentMonth)
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([month, { income, expense }]) => ({ month, savings: income - expense }))
 }

@@ -1,0 +1,173 @@
+/*
+ * Системная палитра телефона (Apple HIG). У каждого цвета одно значение:
+ * синий — действия и баланс, зелёный — доходы и накопления, оранжевый — расходы,
+ * красный — перерасход и удаление. Оттенки подобраны под контраст текста не ниже 4,5:1.
+ */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f2f2f7, #000000);
+  --surface: light-dark(#ffffff, #1c1c1e);
+  --field: light-dark(#ececf1, #2c2c2e);
+  --control: light-dark(#8e8e93, #636366);
+  --line: light-dark(#d8d8dc, #38383a);
+  --text: light-dark(#000000, #ffffff);
+  --muted: light-dark(#5b5b60, #a5a5ac);
+  --accent: light-dark(#0062cc, #409cff);
+  --fill: #0071e3;
+  --track: light-dark(#e3e3e8, #3a3a3c);
+  --on-accent: #ffffff;
+  --banner: light-dark(#e3efff, #0b2a4f);
+  --positive: light-dark(#1d7a36, #30d158);
+  --danger: light-dark(#c4281c, #ff6961);
+  --warning: light-dark(#9a5600, #ff9f0a);
+  --meter-main: light-dark(#a9d0ff, #0a4f99);
+  --meter-good: light-dark(#a8e6b8, #1c6b33);
+  --meter-bad: light-dark(#ffc2a8, #9c3f12);
+  --thumb: light-dark(#ffffff, #636366);
+  --radius: 14px;
+  --gap: 16px;
+  --bar: 44px;
+  font: 16px/1.35 -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; }
+:where(ul) { list-style: none; }
+main { max-width: 32rem; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 92px); display: flex; flex-direction: column; gap: var(--gap); }
+h1 { margin-bottom: 4px; }
+h2 { font-size: 1.0625rem; }
+small { display: block; font-size: 0.8125rem; }
+.muted { color: var(--muted); }
+.error { color: var(--danger); }
+.plus { color: var(--positive); }
+/* Поля и кнопки */
+:where(input, select, main button) { min-height: 46px; border: 0; border-radius: 12px; font: inherit; color: var(--text); }
+:where(input, select) { width: 100%; min-width: 0; padding: 0 14px; border: 1px solid var(--control); background-color: var(--field); -webkit-appearance: none; appearance: none; }
+:where(select) {
+  padding-right: 34px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(-45deg, transparent 50%, var(--muted) 50%);
+  background-position: right 18px center, right 13px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+:where(main button) { padding: 0 16px; min-width: 46px; background: var(--field); font-weight: 600; cursor: pointer; }
+input[aria-invalid='true'] { outline: 2px solid var(--danger); }
+main button.primary { background: var(--fill); color: var(--on-accent); min-height: 52px; }
+main button.danger { background: transparent; color: var(--danger); }
+main button.quiet { min-height: 36px; min-width: 0; padding: 0 10px; background: transparent; color: var(--accent); font-size: 0.9375rem; }
+label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 0.8125rem; }
+label :where(input, select) { font-size: 1rem; }
+input.big, select.big { min-height: 60px; font-size: 1.625rem; font-weight: 600; }
+/* Карточки и списки */
+.card { background: var(--surface); border: 1px solid var(--line); padding: 4px 16px; }
+.card li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; }
+.card li + li { border-top: 1px solid var(--line); }
+.amounts { display: grid; text-align: right; white-space: nowrap; }
+.head { min-height: 24px; }
+.head button.quiet { margin: -6px -10px -6px 0; }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.head h2 { flex: 1; min-width: 0; }
+dl { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; padding-top: 10px; border-top: 1px solid var(--line); }
+dt { color: var(--muted); }
+dd { text-align: right; }
+/* Формы */
+.row { display: flex; align-items: center; gap: 8px; }
+.row > input { flex: 1; }
+.row > select { width: 45%; }
+.row > strong { min-width: 3.5rem; }
+.row > button { flex: none; }
+.segmented { display: grid; grid-template-columns: repeat(3, 1fr); }
+main .segmented button { background: transparent; }
+/* Виджеты главной */
+:root {
+  --series-1: light-dark(#257de0, #3987e5);
+  --series-2: light-dark(#e2601c, #d95926);
+  --series-3: light-dark(#00956f, #199e70);
+  --series-4: light-dark(#b97a00, #c98500);
+}
+.tile { flex: none; display: grid; place-items: center; color: var(--text); font-weight: 700; }
+.what { overflow-wrap: anywhere; }
+.amounts { flex: none; font-weight: 600; }
+.amounts small { font-weight: 400; }
+/* Значки и выбор категории */
+.glyph { width: 22px; height: 22px; flex: none; }
+.caption { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.section-head { margin-top: 12px; }
+/* Чёткость: поверхности различаются цветом, а не серыми рамками. */
+body { -webkit-font-smoothing: antialiased; }
+:where(input, select), main input, main select { border-color: transparent; }
+::placeholder { color: var(--muted); opacity: 0.7; }
+h1, h2 { font-weight: 700; }
+.title { display: flex; align-items: center; gap: 8px; }
+.title .glyph { width: 20px; height: 20px; }
+.with-icon { display: flex; align-items: center; justify-content: center; gap: 8px; }
+main button.info { flex: none; display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; margin: -6px 0; padding: 0; border: 0; background: none; color: var(--muted); font-size: 1.25rem; }
+.filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.filters select { min-width: 0; min-height: 40px; font-size: 0.9375rem; }
+.segmented.kinds { display: grid; grid-template-columns: repeat(4, auto); gap: 2px; }
+main .segmented.kinds button { min-width: 0; padding: 0 4px; font-size: 0.875rem; }
+/* ---- Поведение как у приложения ---- */
+html { -webkit-text-size-adjust: 100%; }
+body { overscroll-behavior-y: contain; }
+button { touch-action: manipulation; }
+button:active:not(:disabled) { opacity: 0.55; }
+main button { transition: opacity 0.15s, transform 0.15s; }
+/* Шапка: крупный заголовок уезжает, вместо него остаётся маленький на размытой полосе. */
+h1 { font-size: 2.125rem; letter-spacing: -0.022em; margin: 0; }
+main { padding-top: calc(env(safe-area-inset-top) + 28px); }
+main button.primary { border-radius: var(--radius); }
+.card li + li { border-top-width: 0.5px; }
+.tile { width: 38px; height: 38px; background: var(--field); }
+.title .glyph { color: var(--accent); }
+/* Переключатели и выбор */
+.segmented { background: var(--field); border: 0; border-radius: 10px; padding: 2px; gap: 0; }
+main .segmented button { min-height: 34px; border-radius: 8px; color: var(--text); font-weight: 500; font-size: 0.875rem; }
+main .segmented button[aria-pressed='true'] { background: var(--thumb); color: var(--text); font-weight: 600; box-shadow: 0 2px 6px rgb(0 0 0 / 0.18); }
+.card .filters select { background-color: var(--field); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.caption { white-space: normal; text-align: center; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.segmented.two { grid-template-columns: repeat(2, 1fr); }
+main .segmented.two button { min-width: 0; padding: 0 4px; white-space: nowrap; }
+@media (min-width: 720px) {
+  main { max-width: 46rem; }
+}
+/* Общая система поверхностей: одинаковый ритм для всех разделов. */
+.card {
+  border-radius: 18px;
+  box-shadow: 0 3px 14px light-dark(rgb(24 35 55 / 0.045), rgb(0 0 0 / 0.15));
+}
+.card li { min-height: 60px; }
+.card li + li { border-top-color: color-mix(in srgb, var(--line) 75%, transparent); }
+.tile { border-radius: 12px; }
+.empty-state {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: clamp(20px, 5vw, 30px);
+  border: 1px solid color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: 22px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--banner) 60%, var(--surface)), var(--surface) 72%);
+}
+.empty-art {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 4px;
+  border-radius: 18px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--fill) 14%, var(--surface));
+}
+.empty-art svg { width: 30px; height: 30px; }
+.empty-state h2 { font-size: 1.375rem; letter-spacing: -0.02em; }
+.empty-state p { max-width: 34rem; line-height: 1.5; }
+.empty-state > button { width: 100%; margin-top: 4px; }
+main:has(.empty-state) { max-width: 42rem; }
+/* Строка-кнопка, форма и подписи к суммам: общие для нескольких разделов. */
+main button.account { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 0; padding: 0; background: none; text-align: left; font-weight: 400; }
+main button.account > span:first-child { display: grid; min-width: 0; }
+:where(main, .screen, .operations-layout) > section:not(.card), main form { display: flex; flex-direction: column; gap: var(--gap); }
+.legend { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 0; }
+.legend div { display: grid; gap: 2px; }
+.legend dt { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.8125rem; }
+.legend dt i { width: 10px; height: 10px; border-radius: 3px; }
+.legend dd { margin: 0; padding: 0; border: 0; text-align: left; font-size: 1.0625rem; font-weight: 700; font-variant-numeric: tabular-nums; }
