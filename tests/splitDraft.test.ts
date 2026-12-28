@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { emptyRow, readSplit, rowsOf, splitParts } from '../src/domain/splitDraft'
 import type { Operation, RateTable } from '../src/domain/types'
 
-const rates: RateTable = { base: 'USD', date: '2026-12-01', rates: { PLN: 4 }, source: 'manual' }
+const rates: RateTable = { base: 'USD', date: '2026-12-01', rates: { PLN: 4 }, source: 'frankfurter' }
 const input = { total: 10000, currency: 'USD', date: '2026-12-01', rates }
 const name = (id: string) => id || 'Без категории'
 const row = (categoryId: string, text: string, currency = '') => ({ ...emptyRow(), categoryId, text, currency })

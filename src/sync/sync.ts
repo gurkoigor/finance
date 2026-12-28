@@ -28,6 +28,7 @@ async function fingerprint(json: string): Promise<string> {
     rates: [],
     // Пустой список не меняет отпечаток: иначе после обновления оба устройства «изменились» бы разом.
     goals: data.goals.length ? data.goals : undefined,
+    // manualRates больше не нужны, но без них отпечаток сменился бы на всех устройствах сразу и вышел бы конфликт.
     settings: data.settings.filter((s) => (s as { key: string }).key === 'baseCurrency'
       || (s as { key: string }).key === 'manualRates'),
   }

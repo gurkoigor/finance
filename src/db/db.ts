@@ -5,6 +5,7 @@ import type {
 } from '../domain/types'
 
 export interface Setting {
+  /** manualRates — курсы, которые раньше вводили вручную: больше не используются, но встречаются в старых данных. */
   key: 'baseCurrency' | 'manualRates' | 'ratesFetchedAt' | 'latestRates' | 'lastBackupAt'
   value: string
 }

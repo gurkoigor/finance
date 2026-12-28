@@ -8,7 +8,7 @@ const row = (id: number, date: string, account: string, type: string, side: stri
 const BANK = 'BANK_ACCOUNTS'
 const file = (...rows: string[]) => [HEAD,
   row(1, '2026-01-01', 'Bank', BANK, 'DEBIT', '1000.00'), row(1, '2026-01-01', 'Initial balance', 'EQUITY', 'CREDIT', '1000.00'), ...rows].join('\n')
-const rates = { date: '', base: 'USD', source: 'manual' as const, rates: { PLN: 4, EUR: 0.8 } }
+const rates = { date: '', base: 'USD', source: 'frankfurter' as const, rates: { PLN: 4, EUR: 0.8 } }
 const run = (...rows: string[]) =>
   convertSaldo(parseSaldo(file(...rows)), { base: 'USD', accounts: [], categories: [], ratesFor: () => ({ rates, approx: false }) })
 

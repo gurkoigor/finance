@@ -4,8 +4,6 @@ import type { Currency, IsoDate, RateTable } from './types'
 /** Все таблицы запрашиваются к USD: сервис не узнаёт ни суммы, ни вашу основную валюту. */
 export const RATES_BASE = 'USD'
 
-export type ManualRates = Record<Currency, number>
-
 const valid = (rate: unknown): rate is number => typeof rate === 'number' && Number.isFinite(rate) && rate > 0
 
 async function getJson(url: string, fetchFn: typeof fetch): Promise<unknown> {
@@ -101,15 +99,4 @@ export function convertWith(
   const a = rateOf(table, from)
   const b = rateOf(table, to)
   return a && b ? convertAmount(amount, from, to, a, b) : null
-}
-
-/** Ручные курсы (единиц валюты за 1 USD) важнее загруженных. */
-export function effectiveRates(table: RateTable | undefined, manual: ManualRates): RateTable | undefined {
-  if (!table && !Object.keys(manual).length) return undefined
-  return {
-    date: table?.date ?? '',
-    base: RATES_BASE,
-    source: table?.source ?? 'manual',
-    rates: { ...table?.rates, ...manual },
-  }
 }

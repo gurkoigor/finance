@@ -1,5 +1,5 @@
 import { convertSaldo, isFromSaldo, OLD_CATEGORY, parseSaldo, type SaldoData } from '../domain/saldo'
-import { convertWith, effectiveRates, fetchRateHistory, RATES_BASE, type ManualRates } from '../domain/rates'
+import { convertWith, fetchRateHistory, RATES_BASE } from '../domain/rates'
 import { latestRates } from './actions'
 import type { FinanceDb } from './db'
 
@@ -14,8 +14,7 @@ export interface SaldoFile extends SaldoData {
 export async function readSaldo(db: FinanceDb, source: string): Promise<SaldoFile> {
   const rows = parseSaldo(source)
   const base = (await db.settings.get('baseCurrency'))?.value ?? 'USD'
-  const manual: ManualRates = JSON.parse((await db.settings.get('manualRates'))?.value ?? '{}')
-  const current = effectiveRates(await latestRates(db), manual)
+  const current = await latestRates(db)
   const dates = rows.map((r) => r.date).sort()
   const quotes = [...new Set([base, ...rows.map((r) => r.currency)])].filter((c) => c !== RATES_BASE)
   // Без сети суммы пересчитываются по последнему известному курсу.
@@ -38,7 +37,7 @@ export async function readSaldo(db: FinanceDb, source: string): Promise<SaldoFil
  * больше нет, отложенное остаётся в самой цели.
  */
 export async function importSaldo(db: FinanceDb, data: SaldoFile): Promise<void> {
-  const rates = effectiveRates(await latestRates(db), JSON.parse((await db.settings.get('manualRates'))?.value ?? '{}') as ManualRates)
+  const rates = await latestRates(db)
   await db.transaction('rw', [db.accounts, db.operations, db.categories, db.goals, db.categoryPlans, db.months, db.allocations], async () => {
     if (data.first)
       for (const table of [db.categories, db.goals, db.categoryPlans, db.months, db.allocations]) await table.clear()

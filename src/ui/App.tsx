@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { latestRates, refreshRates } from '../db/actions'
 import { db } from '../db/db'
 import { lastUsedAccount, type CategorySlice } from '../domain/history'
-import { effectiveRates, type ManualRates } from '../domain/rates'
 import { AddButton } from './shared/AddButton'
 import { useFreshDay } from './useFreshDay'
 import { useSync } from './useSync'
@@ -84,7 +83,6 @@ export function App() {
     plans: await db.categoryPlans.toArray(),
     months: await db.months.toArray(),
     base: (await db.settings.get('baseCurrency'))?.value ?? 'USD',
-    manual: JSON.parse((await db.settings.get('manualRates'))?.value ?? '{}') as ManualRates,
     latest: await latestRates(db),
   }))
 
@@ -106,10 +104,9 @@ export function App() {
   const attention = useSync(data)
   const [adding, setAdding] = useState(false)
 
-  const rates = useMemo(() => data && effectiveRates(data.latest, data.manual), [data])
   const lastAccountId = useMemo(() => data && lastUsedAccount(data.operations, data.accounts), [data])
   if (!data) return null
-  const { accounts, operations, categories, plans, months, base, manual } = data
+  const { accounts, operations, categories, plans, months, base, latest: rates } = data
   const title = report ? REPORTS[report]
     : slice ? categories.find((c) => c.id === slice.categoryId)?.name ?? REST
     : account?.name
@@ -136,14 +133,14 @@ export function App() {
         <div className="screen" key={`${tab}/${report ?? account?.id ?? (slice && sliceToHash(slice))}`}>
           {tab === 'Главная' && (
             <DashboardScreen accounts={accounts} operations={operations} categories={categories}
-              plans={plans} months={months} base={base} rates={rates} manual={manual} onAddAccount={() => setTab('Счета')}
+              plans={plans} months={months} base={base} rates={rates} onAddAccount={() => setTab('Счета')}
               onOpenBudgets={() => openReport('budget')} onOpenBreakdown={() => openReport('breakdown')} />
           )}
           {tab === 'Счета' && (account ? (
             <AccountDetail account={account} accounts={accounts} operations={operations} categories={categories}
-              base={base} rates={rates} manual={manual} />
+              base={base} rates={rates} />
           ) : (
-            <AccountsScreen accounts={accounts} operations={operations} base={base} rates={rates} manual={manual}
+            <AccountsScreen accounts={accounts} operations={operations} base={base} rates={rates}
               onOpen={(id) => open('Счета', id)} />
           ))}
           {tab === 'Операции' && (slice ? (
@@ -154,10 +151,10 @@ export function App() {
           ))}
           {tab === 'Отчёты' && (
             <ReportsScreen report={report} onOpen={openReport} onOpenCategory={openCategory} plans={plans} months={months} operations={operations}
-              categories={categories} accounts={accounts} base={base} rates={rates} manual={manual} />
+              categories={categories} accounts={accounts} base={base} rates={rates} />
           )}
           {tab === 'Настройки' && (
-            <SettingsScreen categories={categories} base={base} currencies={accounts.flatMap((a) => a.currencies)} rates={rates} manual={manual} />
+            <SettingsScreen categories={categories} base={base} currencies={accounts.flatMap((a) => a.currencies)} rates={rates} />
           )}
         </div>
         {adding && (

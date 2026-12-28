@@ -116,7 +116,7 @@ export interface RateTable {
   base: Currency
   /** Сколько единиц валюты в одной единице base. */
   rates: Record<Currency, number>
-  source: 'frankfurter' | 'currency-api' | 'manual'
+  source: 'frankfurter' | 'currency-api'
 }
 
 export interface Goal {

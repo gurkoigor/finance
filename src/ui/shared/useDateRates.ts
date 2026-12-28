@@ -5,7 +5,7 @@ import type { RateTable } from '../../domain/types'
 import { today } from './dates'
 
 /**
- * Курсы для даты операции. Сегодняшние — те же, что в общем балансе (с ручными);
+ * Курсы для даты операции. Сегодняшние — те же, что в общем балансе;
  * прошлые загружаются, а без сети берутся текущие с пометкой approx.
  */
 export function useDateRates(date: string, needed: string[], current?: RateTable) {

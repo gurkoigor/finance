@@ -34,7 +34,7 @@ it('сначала части счёта, остальное — целям на
 
 it('пометка в чужой валюте считается по курсу, без курса суммы нет', () => {
   const op = { ...transfer('1', 100_000), goals: [{ goalId: 'g', accountId: 'b', currency: 'EUR', amount: 10_000 }] }
-  const rates = { date: '2026-12-27', base: 'USD', source: 'manual' as const, rates: { EUR: 0.5 } }
+  const rates = { date: '2026-12-27', base: 'USD', source: 'frankfurter' as const, rates: { EUR: 0.5 } }
   expect([partSaved(goal, [op], rates), partSaved(goal, [op], undefined)]).toEqual([30_000, null])
 })
 

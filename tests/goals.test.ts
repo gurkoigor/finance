@@ -18,7 +18,7 @@ describe('цели', () => {
   })
   it('берёт остаток привязанного счёта по курсу', () => {
     const balances = new Map([['a', new Map([['EUR', 50_000]])]])
-    const rates = { date: '2026-12-27', base: 'USD', source: 'manual' as const, rates: { EUR: 0.5 } }
+    const rates = { date: '2026-12-27', base: 'USD', source: 'frankfurter' as const, rates: { EUR: 0.5 } }
     expect(goalProgress({ ...goal, accountId: 'a' }, balances, rates, '2026-12').saved).toBe(100_000)
     expect(goalProgress({ ...goal, accountId: 'a' }, balances, undefined, '2026-12').saved).toBeNull()
   })
@@ -29,7 +29,7 @@ describe('цели', () => {
       { ...goal, id: 'soon', target: 100_000, currency: 'EUR', deadline: '2027-03', accountId: 'a', order: 2 },
       { ...goal, id: 'other', saved: 5, order: 3 },
     ]
-    const rates = { date: '2026-12-27', base: 'USD', source: 'manual' as const, rates: { EUR: 0.5 } }
+    const rates = { date: '2026-12-27', base: 'USD', source: 'frankfurter' as const, rates: { EUR: 0.5 } }
     const saved = (usd: number, table?: typeof rates) => ['soon', 'late', 'someday', 'other'].map((id) =>
       goalProgress(goals.find((g) => g.id === id)!, new Map([['a', new Map([['USD', usd]])]]), table, '2026-12', goals).saved)
     // 100 000 евроцентов — это 200 000 центов.

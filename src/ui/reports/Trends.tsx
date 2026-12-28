@@ -2,7 +2,6 @@ import { ChartLineUpIcon, TrendDownIcon, TrendUpIcon } from '@phosphor-icons/rea
 import { Fragment, useState } from 'react'
 import { balanceHistory, flowHistory, lastMonths, periodMonths, PERIODS, type Period } from '../../domain/history'
 import { selectOperations } from '../../domain/period'
-import type { ManualRates } from '../../domain/rates'
 import type { Account, Category, Month, Operation, RateTable } from '../../domain/types'
 import { formatMonth, thisMonth } from '../shared/dates'
 import { InfoButton } from '../shared/InfoButton'
@@ -17,7 +16,6 @@ interface Props {
   operations: Operation[]
   base: string
   rates?: RateTable
-  manual: ManualRates
 }
 
 const percent = (share: number) =>
@@ -28,7 +26,7 @@ const sum = (values: (number | null)[]) => values.reduce<number>((total, v) => t
 const signed = (amount: number, base: string) => `${amount > 0 ? '+' : ''}${shortMoney(amount, base)}`
 
 /** Отчёт по месяцам: капитал (как растёт баланс) или динамика (сколько приходит и уходит). */
-export function Trends({ view, accounts, categories, operations, base, rates, manual }: Props & { view: 'balance' | 'flow' }) {
+export function Trends({ view, accounts, categories, operations, base, rates }: Props & { view: 'balance' | 'flow' }) {
   const [period, setPeriod] = useState<Period>('6')
   const [accountIds, setAccountIds] = useState<string[] | null>(null)
   const [categoryIds, setCategoryIds] = useState<string[] | null>(null)
@@ -41,7 +39,7 @@ export function Trends({ view, accounts, categories, operations, base, rates, ma
   const chosen = accounts.filter((a) => !accountIds || accountIds.includes(a.id))
   // Месяц перед окном нужен, чтобы посчитать изменение за первый из них.
   const history = [lastMonths(months[0], 2)[0], ...months]
-  const { ratesFor, loading } = useMonthRates(history, [base, ...chosen.flatMap((a) => a.currencies)], manual, rates)
+  const { ratesFor, loading } = useMonthRates(history, [base, ...chosen.flatMap((a) => a.currencies)], rates)
   const points = balanceHistory({
     accounts: chosen, allAccounts: accounts, operations, base, months, ratesFor,
   })

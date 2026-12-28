@@ -39,7 +39,7 @@ describe('по месяцам', () => {
   it('остатки — по курсу конца месяца, разница показана как курсовая', () => {
     const eur: Account = { ...account('e', 0), currencies: ['EUR'], opening: { EUR: 100_000 } }
     const rate: Record<string, number> = { '2026-10': 1 / 1.05, '2026-11': 1 / 1.05, '2026-12': 1 / 1.1 }
-    const result = run([eur], (m) => (rate[m] ? { date: m, base: 'USD', source: 'manual', rates: { EUR: rate[m] } } : undefined),
+    const result = run([eur], (m) => (rate[m] ? { date: m, base: 'USD', source: 'frankfurter', rates: { EUR: rate[m] } } : undefined),
       [eur], [operation('2026-10-01', 'income', 'x', 1)])
     expect(result.map((p) => p.balance)).toEqual([null, 105_000, 105_000, 110_000])
     expect(result[3].change).toMatchObject({ total: 5_000, flow: 0, exchange: 5_000 })

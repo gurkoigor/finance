@@ -2,7 +2,6 @@ import { categoryRows, monthForecast, plannedSum } from '../../domain/budget'
 import { ClockCounterClockwiseIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { monthTotals } from '../../domain/ledger'
-import type { ManualRates } from '../../domain/rates'
 import type { CategoryPlan, MonthPlan, Operation } from '../../domain/types'
 import { BalanceCard } from './BalanceCard'
 import { CategoryRings } from './CategoryRings'
@@ -16,13 +15,12 @@ interface Props extends FormData {
   operations: Operation[]
   plans: CategoryPlan[]
   months: MonthPlan[]
-  manual: ManualRates
   onAddAccount: () => void
   onOpenBudgets: () => void
   onOpenBreakdown: () => void
 }
 
-export function DashboardScreen({ operations, plans, months, manual, onAddAccount, onOpenBudgets, onOpenBreakdown, ...data }: Props) {
+export function DashboardScreen({ operations, plans, months, onAddAccount, onOpenBudgets, onOpenBreakdown, ...data }: Props) {
   const [editing, setEditing] = useState<Operation | null>(null)
   const { accounts, categories, base, rates } = data
 
@@ -47,7 +45,7 @@ export function DashboardScreen({ operations, plans, months, manual, onAddAccoun
 
   return (
     <>
-      <BalanceCard accounts={accounts} operations={operations} base={base} rates={rates} manual={manual} featured />
+      <BalanceCard accounts={accounts} operations={operations} base={base} rates={rates} featured />
       {/* Одна карточка: сколько осталось всего и из чего это складывается. */}
       <section className="card widget month">
         <MonthCard planned={forecast.limit} spent={expense} base={base} onOpen={onOpenBudgets} />

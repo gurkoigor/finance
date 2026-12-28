@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { filterOperations } from '../../domain/history'
 import { accountBalances, accountTotal, investedIn, profitOf } from '../../domain/ledger'
-import type { ManualRates } from '../../domain/rates'
 import type { Account, Operation } from '../../domain/types'
 import { groupOf, isMoney } from '../../domain/accountGroups'
 import { AccountForm } from './AccountForm'
@@ -12,10 +11,9 @@ import { newestFirst, OperationDays } from '../operations/OperationList'
 import { shortMoney } from '../shared/shortMoney'
 
 /** Страница счёта: сколько на нём всего, из каких валют это складывается и все его операции. */
-export function AccountDetail({ account, operations, manual, ...data }: FormData & {
+export function AccountDetail({ account, operations, ...data }: FormData & {
   account: Account
   operations: Operation[]
-  manual: ManualRates
 }) {
   const [editing, setEditing] = useState<Operation | 'account' | 'balance' | null>(null)
   const { accounts, categories, base, rates } = data
@@ -24,7 +22,6 @@ export function AccountDetail({ account, operations, manual, ...data }: FormData
   const { amount: total, currency, missing, native } = accountTotal(own, base, rates)
   const currencies = [...own.keys()]
   const foreign = currencies.filter((c) => c !== base)
-  const byHand = foreign.length > 0 ? currencies.concat(base).filter((c, i, all) => manual[c] && all.indexOf(c) === i) : []
   const put = accountTotal(investedIn(account, operations), base, rates)
   // Без курса или после закрытия сравнивать нечего.
   const invest = groupOf(account) === 'invest' && !account.archived && !missing.length && !put.missing.length
@@ -42,7 +39,6 @@ export function AccountDetail({ account, operations, manual, ...data }: FormData
         </div>
         {missing.length > 0 && <p><strong>{native ? 'Нет курса' : `Без учёта ${missing.join(', ')}: нет курса`}</strong></p>}
         {foreign.length > 0 && !native && rates?.date && <p>По курсу на {formatDate(rates.date)}</p>}
-        {byHand.length > 0 && <p>Вручную: {byHand.join(', ')}</p>}
       </section>
 
       {foreign.length > 0 && !native && (

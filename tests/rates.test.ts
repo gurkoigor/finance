@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { deleteAccount, latestRates, newId, refreshRates, saveAccount, setBaseCurrency, setManualRate } from '../src/db/actions'
+import { deleteAccount, latestRates, newId, refreshRates, saveAccount, setBaseCurrency } from '../src/db/actions'
 import { FinanceDb } from '../src/db/db'
-import { effectiveRates, fetchRates } from '../src/domain/rates'
+import { fetchRates } from '../src/domain/rates'
 import type { Account } from '../src/domain/types'
 
 const json = (body: unknown) => new Response(JSON.stringify(body))
@@ -40,10 +40,6 @@ describe('курсы', () => {
     expect(table.source).toBe('currency-api')
     expect(table.rates).toEqual({ UAH: 44, BTC: 0.00001 })
   })
-  it('ручной курс важнее загруженного', () => {
-    expect(effectiveRates(undefined, {})).toBeUndefined()
-    expect(effectiveRates(undefined, { UAH: 40 })?.rates).toEqual({ UAH: 40 })
-  })
 })
 
 describe('счета', () => {
@@ -75,15 +71,6 @@ describe('счета', () => {
       expect((await latestRates(db))?.date).toBe(date)
     }
     vi.unstubAllGlobals()
-    await db.delete()
-  })
-
-  it('сохраняет и удаляет ручной курс', async () => {
-    const db = new FinanceDb('manual')
-    await setManualRate(db, 'UAH', 41.5)
-    expect((await db.settings.get('manualRates'))?.value).toBe('{"UAH":41.5}')
-    await setManualRate(db, 'UAH', null)
-    expect((await db.settings.get('manualRates'))?.value).toBe('{}')
     await db.delete()
   })
 })

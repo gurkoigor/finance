@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import { exportBackup, importBackup } from '../src/db/backup'
-import { saveAccount, setCategoryPlan, setMonthAmount, setManualRate } from '../src/db/actions'
+import { saveAccount, setCategoryPlan, setMonthAmount } from '../src/db/actions'
 import { FinanceDb } from '../src/db/db'
 import { parseBackup } from '../src/domain/backup'
 
@@ -15,7 +15,8 @@ async function filled(name: string) {
   })
   await setCategoryPlan(db, 'category-0', '2026-12', 1000)
   await setMonthAmount(db, '2026-12', 'expectedIncome', 5000)
-  await setManualRate(db, 'UAH', 44.5)
+  // Ручных курсов больше нет, но копии с ними должны открываться.
+  await db.settings.put({ key: 'manualRates', value: '{"UAH":44.5}' })
   return db
 }
 

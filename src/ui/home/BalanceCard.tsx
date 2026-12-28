@@ -1,7 +1,6 @@
 import { WalletIcon } from '@phosphor-icons/react'
 import { inBalance } from '../../domain/accountGroups'
 import { accountBalances, totalBalance } from '../../domain/ledger'
-import type { ManualRates } from '../../domain/rates'
 import type { Account, Operation, RateTable } from '../../domain/types'
 import { formatDate } from '../shared/dates'
 import { shortMoney } from '../shared/shortMoney'
@@ -11,17 +10,15 @@ interface Props {
   operations: Operation[]
   base: string
   rates?: RateTable
-  manual: ManualRates
   featured?: boolean
 }
 
 /** Общий баланс по счетам вне архива: обычно банки и наличные, см. inBalance. */
-export function BalanceCard({ accounts, operations, base, rates, manual, featured = false }: Props) {
+export function BalanceCard({ accounts, operations, base, rates, featured = false }: Props) {
   const active = accounts.filter((a) => !a.archived && inBalance(a))
   const balances = accountBalances(active, operations)
   const { total, missing } = totalBalance(balances, base, rates)
   const foreign = active.flatMap((a) => a.currencies).filter((c) => c !== base)
-  const byHand = [...new Set([...foreign, base])].filter((c) => manual[c])
 
   return (
     <section className={`hero${featured ? ' featured' : ''}`}>
@@ -29,7 +26,6 @@ export function BalanceCard({ accounts, operations, base, rates, manual, feature
       <p className="total">{shortMoney(total, base)}</p>
       {missing.length > 0 && <p><strong>Без учёта {missing.join(', ')}: нет курса</strong></p>}
       {foreign.length > 0 && rates?.date && <p>По курсу на {formatDate(rates.date)}</p>}
-      {foreign.length > 0 && byHand.length > 0 && <p>Вручную: {byHand.join(', ')}</p>}
     </section>
   )
 }

@@ -2,15 +2,14 @@ import { useEffect, useState } from 'react'
 import { ratesOn } from '../../db/actions'
 import { db } from '../../db/db'
 import { monthEnd } from '../../domain/history'
-import { RATES_BASE, type ManualRates } from '../../domain/rates'
 import type { Currency, Month, RateTable } from '../../domain/types'
 
 /**
  * Курсы на конец прошлых месяцев (загружаются один раз и остаются на устройстве),
- * для текущего — те же, что в общем балансе. Ручной курс — только когда рыночного нет.
+ * для текущего — те же, что в общем балансе.
  */
 export function useMonthRates(
-  months: Month[], needed: Currency[], manual: ManualRates, current?: RateTable,
+  months: Month[], needed: Currency[], current?: RateTable,
 ) {
   const past = months.slice(0, -1)
   const currencies = [...new Set(needed)].sort()
@@ -32,8 +31,7 @@ export function useMonthRates(
 
   const ratesFor = (month: Month): RateTable | undefined => {
     if (month === months.at(-1)) return current
-    const table = loaded?.tables.get(month)
-    return table && { ...table, base: RATES_BASE, rates: { ...manual, ...table.rates } }
+    return loaded?.tables.get(month)
   }
   return { ratesFor, loading: loaded?.key !== key }
 }

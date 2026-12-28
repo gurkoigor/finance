@@ -50,7 +50,7 @@ describe('операции и остатки', () => {
   it('считает остатки по валютам и общий баланс', () => {
     const balances = accountBalances([card], [op({}), exchange])
     expect(Object.fromEntries(balances.get('card')!)).toEqual({ UAH: 51658, USD: 1000 })
-    const table = { date: '2026-12-15', base: 'USD', rates: { UAH: 45.342 }, source: 'manual' as const }
+    const table = { date: '2026-12-15', base: 'USD', rates: { UAH: 45.342 }, source: 'frankfurter' as const }
     expect(totalBalance(balances, 'UAH', table)).toEqual({ total: 97000, missing: [] })
     expect(totalBalance(balances, 'UAH')).toEqual({ total: 51658, missing: ['USD'] })
   })

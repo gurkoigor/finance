@@ -2,7 +2,6 @@ import {
   BatteryMediumIcon, CaretRightIcon, ChartBarIcon, ChartLineUpIcon, ChartPieSliceIcon, type Icon,
 } from '@phosphor-icons/react'
 import type { ComponentProps } from 'react'
-import type { ManualRates } from '../../domain/rates'
 import { Breakdown } from './Breakdown'
 import { BudgetsScreen } from './BudgetsScreen'
 import { Trends } from './Trends'
@@ -22,7 +21,6 @@ const GROUPS: [string, Report[]][] = [
 
 type Props = ComponentProps<typeof BudgetsScreen> & ComponentProps<typeof Breakdown> & Omit<ComponentProps<typeof Trends>, 'view'> & {
   report?: Report
-  manual: ManualRates
   onOpen: (report: Report) => void
 }
 

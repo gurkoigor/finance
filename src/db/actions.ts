@@ -1,7 +1,7 @@
 import { isMoney } from '../domain/accountGroups'
 import { buildOperation } from '../domain/entry'
 import { accountBalances } from '../domain/ledger'
-import { fetchRates, RATES_BASE, type ManualRates } from '../domain/rates'
+import { fetchRates, RATES_BASE } from '../domain/rates'
 import type { Account, Category, Goal, Currency, IsoDate, Month, RateTable } from '../domain/types'
 import { removeCategory, type FinanceDb } from './db'
 
@@ -65,16 +65,6 @@ export async function setBaseCurrency(db: FinanceDb, currency: Currency): Promis
     )
       throw new Error('Основную валюту можно менять, пока нет операций и планов бюджета')
     await db.settings.put({ key: 'baseCurrency', value: currency })
-  })
-}
-
-export async function setManualRate(db: FinanceDb, currency: Currency, rate: number | null): Promise<void> {
-  await db.transaction('rw', db.settings, async () => {
-    const manual: ManualRates = JSON.parse((await db.settings.get('manualRates'))?.value ?? '{}')
-    if (rate === null) delete manual[currency]
-    else if (rate > 0 && Number.isFinite(rate)) manual[currency] = rate
-    else throw new Error('Курс должен быть больше нуля')
-    await db.settings.put({ key: 'manualRates', value: JSON.stringify(manual) })
   })
 }
 

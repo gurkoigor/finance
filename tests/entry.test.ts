@@ -5,7 +5,7 @@ import { amountToInput, parseAmount } from '../src/domain/money'
 import type { Account, RateTable } from '../src/domain/types'
 
 const card: Account = { id: 'a', name: 'Карта', currencies: ['UAH', 'USD'], opening: {}, order: 0, archived: false }
-const rates: RateTable = { date: '2026-12-20', base: 'USD', rates: { UAH: 40, EUR: 0.8 }, source: 'manual' }
+const rates: RateTable = { date: '2026-12-20', base: 'USD', rates: { UAH: 40, EUR: 0.8 }, source: 'frankfurter' }
 const common = { id: 'o', date: '2026-12-20', note: ' чек ', createdAt: 1 }
 
 const purchase: Draft = {

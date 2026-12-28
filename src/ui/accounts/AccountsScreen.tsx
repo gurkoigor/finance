@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { groupOf, inBalance, isDebt, isMoney } from '../../domain/accountGroups'
 import { accountBalances, accountTotal, totalBalance } from '../../domain/ledger'
 import { shortMoney } from '../shared/shortMoney'
-import type { ManualRates } from '../../domain/rates'
 import type { Account, Operation, RateTable } from '../../domain/types'
 import { AccountForm } from './AccountForm'
 import { BalanceCard } from '../home/BalanceCard'
@@ -18,11 +17,10 @@ interface Props {
   operations: Operation[]
   base: string
   rates?: RateTable
-  manual: ManualRates
   onOpen: (accountId: string) => void
 }
 
-export function AccountsScreen({ accounts, operations, base, rates, manual, onOpen }: Props) {
+export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Props) {
   const [adding, setAdding] = useState(false)
   /** Свёрнутые группы запоминаются на этом устройстве. */
   const [closed, setClosed] = useState<string[]>(() => (localStorage.getItem(CLOSED_KEY) ?? '').split(',').filter(Boolean))
@@ -87,7 +85,7 @@ export function AccountsScreen({ accounts, operations, base, rates, manual, onOp
   return (
     <div className="accounts-layout">
       {active.length > 0 ? (
-        <BalanceCard accounts={accounts} operations={operations} base={base} rates={rates} manual={manual} />
+        <BalanceCard accounts={accounts} operations={operations} base={base} rates={rates} />
       ) : (
         <EmptyState title="Счетов пока нет" text="Добавьте первый счёт, чтобы записывать операции и видеть общий баланс."
           action="Добавить счёт" onAction={() => setAdding(true)} />
