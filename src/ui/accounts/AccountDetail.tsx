@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import { filterOperations } from '../../domain/history'
-import { accountBalances, accountTotal, investedIn, paidBalances, profitOf, propertyOperations, propertyTotals } from '../../domain/ledger'
+import { accountBalances, accountTotal, mainBalances, paidBalances, profitOf, propertyOperations, propertyTotals } from '../../domain/ledger'
 import type { Account, Operation } from '../../domain/types'
-import { groupOf, isMoney } from '../../domain/accountGroups'
+import { groupOf } from '../../domain/accountGroups'
 import { AccountForm } from './AccountForm'
-import { BalanceForm } from './BalanceForm'
+import { WorthForm } from './WorthForm'
 import { formatDate } from '../shared/dates'
 import { OperationForm, type FormData } from '../operations/OperationForm'
 import { newestFirst, OperationDays, PlannedOperations } from '../operations/OperationList'
@@ -15,22 +15,24 @@ export function AccountDetail({ account, operations, planned = [], ...data }: Fo
   account: Account
   operations: Operation[]
 }) {
-  const [editing, setEditing] = useState<Operation | 'account' | 'balance' | null>(null)
+  const [editing, setEditing] = useState<Operation | 'account' | 'worth' | null>(null)
   const { accounts, categories, base, rates } = data
 
   const waiting = useMemo(() => propertyOperations(account.id, planned), [planned, account.id])
-  const own = accountBalances([account], operations).get(account.id)!
+  const own = mainBalances([account], operations).get(account.id)!
   const { amount: total, currency, missing, native } = accountTotal(own, base, rates)
   const currencies = [...own.keys()]
   const foreign = currencies.filter((c) => c !== base)
   const property = groupOf(account) === 'property'
+  const investing = groupOf(account) === 'invest'
+  const worth = accountTotal(accountBalances([account], operations).get(account.id)!, base, rates).amount
   const totals = property ? propertyTotals(account, operations, base, rates) : null
   // Только уплаченное и так видно вверху.
   const cost = totals && (totals.expenses || totals.received) ? totals : null
-  const put = accountTotal(property ? paidBalances([account], operations).get(account.id)! : investedIn(account, operations), base, rates)
+  const put = accountTotal(paidBalances([account], operations).get(account.id)!, base, rates)
   // Без курса или после закрытия сравнивать нечего.
-  const invest = (property || groupOf(account) === 'invest') && !account.archived && !missing.length && !put.missing.length
-    ? { put: put.amount, ...profitOf(total, put.amount, property ? 0 : account.tax) } : null
+  const invest = (property || investing) && !account.archived && !missing.length && !put.missing.length
+    ? { put: put.amount, ...profitOf(worth, put.amount, property ? 0 : account.tax) } : null
   const list = useMemo(
     () => (property ? propertyOperations(account.id, operations)
       : filterOperations(operations, { kind: 'all', accountId: account.id, month: '' })).sort(newestFirst),
@@ -82,9 +84,10 @@ export function AccountDetail({ account, operations, planned = [], ...data }: Fo
         </ul>
       )}
 
-      {invest && (invest.profit !== 0 || !property) && (
+      {invest && invest.profit !== 0 && (
         <ul className="card currencies" aria-label="Вложения">
-          {!cost && <li><span>{property ? 'Уплачено' : 'Вложено'}</span><span className="amounts">{shortMoney(invest.put, base)}</span></li>}
+          {property ? !cost && <li><span>Уплачено</span><span className="amounts">{shortMoney(invest.put, base)}</span></li>
+            : <li><span>Сейчас стоит</span><span className="amounts">{shortMoney(worth, base)}</span></li>}
           {invest.profit !== 0 && (
             <li>
               <span>{property ? (invest.profit > 0 ? 'Подорожало' : 'Подешевело') : invest.profit > 0 ? 'Прибыль' : 'Убыток'}</span>
@@ -107,10 +110,8 @@ export function AccountDetail({ account, operations, planned = [], ...data }: Fo
         </ul>
       )}
 
-      {!account.archived && (
-        <button type="button" className="fix-balance" onClick={() => setEditing('balance')}>
-          {isMoney(account) ? 'Исправить остаток' : 'Обновить сумму'}
-        </button>
+      {(property || investing) && !account.archived && (
+        <button type="button" className="fix-balance" onClick={() => setEditing('worth')}>Обновить стоимость</button>
       )}
 
       <PlannedOperations operations={waiting} accounts={accounts} categories={categories} within={account.id} onOpen={setEditing} />
@@ -118,9 +119,9 @@ export function AccountDetail({ account, operations, planned = [], ...data }: Fo
         ? <OperationDays operations={list} accounts={accounts} categories={categories} within={account.id} onOpen={setEditing} />
         : !waiting.length && <p className="muted">Операций по этому счёту пока нет.</p>}
 
-      {editing === 'account' && <AccountForm account={account} operations={operations} order={account.order} defaultCurrency={base} onDone={() => setEditing(null)} />}
-      {editing === 'balance' && <BalanceForm account={account} operations={operations} planned={waiting.filter((o) => o.legs.some((l) => l.accountId === account.id))} base={base} rates={rates} onDone={() => setEditing(null)} />}
-      {editing && editing !== 'account' && editing !== 'balance' && <OperationForm {...data} operations={operations} planned={planned} operation={editing} onDone={() => setEditing(null)} />}
+      {editing === 'account' && <AccountForm account={account} operations={operations} planned={waiting.filter((o) => o.legs.some((l) => l.accountId === account.id))} rates={rates} order={account.order} defaultCurrency={base} onDone={() => setEditing(null)} />}
+      {editing === 'worth' && <WorthForm account={account} operations={operations} base={base} rates={rates} onDone={() => setEditing(null)} />}
+      {editing && editing !== 'account' && editing !== 'worth' && <OperationForm {...data} operations={operations} planned={planned} operation={editing} onDone={() => setEditing(null)} />}
     </div>
   )
 }

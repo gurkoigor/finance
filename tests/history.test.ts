@@ -31,7 +31,7 @@ describe('по месяцам', () => {
   it('баланс на конец месяца, до первой операции пусто', () => {
     const result = run(accounts)
     expect(result.map((p) => p.balance)).toEqual([null, 600, 600, 450])
-    expect(result[3].change).toEqual({ total: -150, flow: -150, opening: 0, transfers: 0, fixes: 0, exchange: 0 })
+    expect(result[3].change).toEqual({ total: -150, flow: -150, opening: 0, transfers: 0, fixes: 0, corrections: 0, exchange: 0 })
   })
   it('по одному счёту переводы показаны отдельно от курса', () => {
     expect(run([accounts[1]])[3].change).toMatchObject({ total: 60, flow: 50, transfers: 10, exchange: 0 })

@@ -1,13 +1,14 @@
 import { CaretRightIcon, XIcon } from '@phosphor-icons/react'
 import { useState, type FormEvent } from 'react'
-import { archiveAccount, deleteAccount, newId, saveAccount } from '../../db/actions'
+import { archiveAccount, deleteAccount, newId, updateAccount } from '../../db/actions'
 import { db } from '../../db/db'
 import { amountToInput, parseAmount } from '../../domain/money'
 import { groupOf, isMoney } from '../../domain/accountGroups'
-import { accountBalances } from '../../domain/ledger'
-import type { Account, AccountGroup, Operation } from '../../domain/types'
+import { accountBalances, paidBalances } from '../../domain/ledger'
+import type { Account, AccountGroup, Operation, RateTable } from '../../domain/types'
 import { COMMON_CURRENCIES } from '../shared/currencies'
 import { shortMoney } from '../shared/shortMoney'
+import { dayTitle } from '../shared/dates'
 import { useBackClose } from '../shared/useBackClose'
 import { GroupIcon, GroupPicker, GROUPS } from './groups'
 
@@ -17,6 +18,9 @@ interface Props {
   account?: Account
   /** Операции — для готового счёта: по ним видно остаток и можно ли удалить. */
   operations?: Operation[]
+  /** Операции счёта с будущей датой: их деньги могли уже прийти. */
+  planned?: Operation[]
+  rates?: RateTable
   order: number
   defaultCurrency: string
   onDone: () => void
@@ -33,17 +37,23 @@ export function AccountForm(props: Props) {
     : <GroupPicker onPick={setGroup} onClose={props.onDone} />
 }
 
-function AccountFields({ account, operations = [], order, defaultCurrency, onDone, initialGroup }: Props & { initialGroup: AccountGroup }) {
+function AccountFields({ account, operations = [], planned = [], rates, order, defaultCurrency, onDone, initialGroup }: Props & { initialGroup: AccountGroup }) {
   useBackClose(onDone)
   const [name, setName] = useState(account?.name ?? '')
   const [group, setGroup] = useState(initialGroup)
   const [picking, setPicking] = useState(false)
+  /** По счёту уже есть операции: правим сумму на сегодня, разница станет записью. Иначе — начальную. */
+  const live = !!account && !account.archived && initialGroup !== 'property'
+    && operations.some((o) => o.legs.some((l) => l.accountId === account.id))
+  const now = account && accountBalances([account], operations).get(account.id)!
+  const own = live && initialGroup === 'invest' ? paidBalances([account], operations).get(account.id)! : now
+  const sums: Record<string, number> = live ? Object.fromEntries(own!) : account?.opening ?? {}
   /** Долг вводится без минуса: в счёт он запишется отрицательным. */
   const [owe, setOwe] = useState(
-    initialGroup === 'loan' || (initialGroup === 'debt' && Object.values(account?.opening ?? {}).some((v) => v < 0)))
+    initialGroup === 'loan' || (initialGroup === 'debt' && Object.values(Object.values(sums).some(Boolean) ? sums : account?.opening ?? {}).some((v) => v < 0)))
   const [rows, setRows] = useState(
     (account?.currencies ?? [defaultCurrency]).map((c) => {
-      const text = toInput(account?.opening[c] ?? 0, c)
+      const text = toInput(sums[c] ?? 0, c)
       return { currency: c, opening: owe ? flip(text) : text }
     }),
   )
@@ -84,12 +94,16 @@ function AccountFields({ account, operations = [], order, defaultCurrency, onDon
   }
 
   const save = (archived: boolean) => {
-    const opening: Record<string, number> = {}
+    const typed: Record<string, number> = {}
     for (const row of rows) {
       const amount = row.opening.trim() ? parseAmount(row.opening, row.currency) : 0
       if (amount === null) return setError(`Неверный остаток ${row.currency}`)
-      opening[row.currency] = owe && amount ? -amount : amount
+      typed[row.currency] = owe && amount ? -amount : amount
     }
+    // У счёта с операциями начальная сумма остаётся прежней: прошлые месяцы не меняются.
+    const opening = live ? Object.fromEntries(rows.map((r) => [r.currency, account.opening[r.currency] ?? 0])) : typed
+    const actual = live && group === initialGroup
+      ? Object.fromEntries(Object.entries(typed).filter(([c, amount]) => amount !== (sums[c] ?? 0))) : {}
     const percent = group === 'invest' && tax.trim() ? Number(tax.trim().replace(',', '.')) : 0
     if (!(percent >= 0 && percent <= 100)) return setError('Налог — от 0 до 100 %')
     const next: Account = {
@@ -104,7 +118,8 @@ function AccountFields({ account, operations = [], order, defaultCurrency, onDon
       ...(percent ? { tax: percent } : {}),
     }
     if (counted !== undefined && counted !== isMoney(next)) next.inBalance = counted
-    if (!archived || account?.archived) return void run(() => saveAccount(db, next))
+    if (!archived || account?.archived) return void run(() => updateAccount(db, next, actual, { base: defaultCurrency, rates }))
+    if (Object.keys(actual).length) return setError('Сначала сохраните новую сумму, потом убирайте счёт в архив')
     const left = [...accountBalances([next], operations).get(next.id)!].filter(([, amount]) => amount)
       .map(([currency, amount]) => shortMoney(amount, currency)).join(', ')
     if (left && !confirm(`На счёте осталось ${left}. Если эти деньги у вас, сначала переведите их на другой счёт. `
@@ -114,6 +129,20 @@ function AccountFields({ account, operations = [], order, defaultCurrency, onDon
   const submit = (event: FormEvent) => {
     event.preventDefault()
     save(account?.archived ?? false)
+  }
+
+  /** На сколько введённая сумма отличается от той, что сейчас на счёте. */
+  const diffOf = (row: { currency: string; opening: string }) => {
+    const amount = live && group === initialGroup ? parseAmount(row.opening.trim() || '0', row.currency) : null
+    return amount === null ? 0 : (owe ? -amount : amount) - (sums[row.currency] ?? 0)
+  }
+  const changed = rows.some((r) => diffOf(r) !== 0)
+  const explain = (diff: number, currency: string) => {
+    const signed = `${diff > 0 ? '+' : ''}${shortMoney(diff, currency)}`
+    if (group === 'invest') return `Запишется корректировка ${signed}, не доход и не расход`
+    if (isDebt(group)) return `Было ${shortMoney(Math.abs(sums[currency] ?? 0), currency)}. В доходы и расходы разница не попадёт`
+    return diff < 0 ? `Запишется расход ${shortMoney(-diff, currency)}, в «Прочее»`
+      : `Запишется возврат ${shortMoney(diff, currency)}, расходы уменьшатся. Забытый доход лучше записать через «+»`
   }
 
   return (
@@ -155,24 +184,37 @@ function AccountFields({ account, operations = [], order, defaultCurrency, onDon
           </div>
         )}
 
-        <h2>{GROUPS[group].amount}</h2>
-        {rows.map((r) => (
-          <div className="row" key={r.currency}>
-            <strong>{r.currency}</strong>
-            <input
-              aria-label={`Начальный остаток ${r.currency}`}
-              inputMode="decimal"
-              placeholder="0"
-              value={r.opening}
-              onChange={(e) => update(r.currency, e.target.value)}
-            />
-            {/* На цифровой клавиатуре телефона нет минуса. */}
-            {!isDebt(group) && group !== 'property' && <button type="button" aria-label={`Сменить знак ${r.currency}`}
-              onClick={() => update(r.currency, r.opening.startsWith('-') ? r.opening.slice(1) : `-${r.opening}`)}>±</button>}
-            <button type="button" aria-label={`Убрать ${r.currency}`}
-              onClick={() => setRows(rows.filter((x) => x !== r))}><XIcon className="glyph" weight="bold" /></button>
+        <h2>{!live ? account && group === 'property' ? 'Заплатили до начала учёта' : GROUPS[group].amount
+          : isDebt(group) ? GROUPS[group].amount : group === 'invest' ? 'Сколько вложено' : 'Сейчас на счёте'}</h2>
+        {live && group !== initialGroup ? <p className="muted">Вид счёта изменён. Сохраните, потом можно будет исправить сумму.</p> : rows.map((r) => (
+          <div className="fix-row" key={r.currency}>
+            <div className="row">
+              <strong>{r.currency}</strong>
+              <input
+                aria-label={`${live ? 'Остаток' : 'Начальный остаток'} ${r.currency}`}
+                inputMode="decimal"
+                placeholder="0"
+                value={r.opening}
+                onChange={(e) => update(r.currency, e.target.value)}
+              />
+              {/* На цифровой клавиатуре телефона нет минуса. */}
+              {!isDebt(group) && group !== 'property' && <button type="button" aria-label={`Сменить знак ${r.currency}`}
+                onClick={() => update(r.currency, flip(r.opening))}>±</button>}
+              <button type="button" aria-label={`Убрать ${r.currency}`}
+                onClick={() => setRows(rows.filter((x) => x !== r))}><XIcon className="glyph" weight="bold" /></button>
+            </div>
+            {diffOf(r) !== 0 && <small className="muted">{explain(diffOf(r), r.currency)}</small>}
           </div>
         ))}
+        {changed && group === 'invest' && [...now!].some(([c, amount]) => amount !== own!.get(c)) && (
+          <p className="muted">Текущая стоимость останется прежней.</p>
+        )}
+        {changed && planned.length > 0 && (
+          <p className="error">
+            Есть операции, которые ещё не учтены: {planned.map((o) => `${dayTitle(o.date)} ${o.legs.filter((l) => l.accountId === account!.id)
+              .map((l) => `${l.amount > 0 ? '+' : ''}${shortMoney(l.amount, l.currency)}`).join(', ')}`).join('; ')}. Не вносите их сюда, иначе посчитаются дважды.
+          </p>
+        )}
 
         <label>
           Добавить валюту

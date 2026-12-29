@@ -1,7 +1,7 @@
 import { CaretDownIcon, CaretRightIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { groupOf, inBalance, isDebt, isMoney } from '../../domain/accountGroups'
-import { accountBalances, accountTotal, totalBalance } from '../../domain/ledger'
+import { accountBalances, accountTotal, mainBalances, totalBalance } from '../../domain/ledger'
 import { shortMoney } from '../shared/shortMoney'
 import type { Account, Operation, RateTable } from '../../domain/types'
 import { AccountForm } from './AccountForm'
@@ -30,11 +30,13 @@ export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Pr
     setClosed(next)
   }
 
-  const balances = accountBalances(accounts, operations)
+  const balances = mainBalances(accounts, operations)
+  const worth = accountBalances(accounts, operations)
   const active = accounts.filter((a) => !a.archived)
   const archived = accounts.filter((a) => a.archived)
   const card = (a: Account) => {
     const { amount, currency, missing, native } = accountTotal(balances.get(a.id)!, base, rates)
+    const now = accountTotal(worth.get(a.id)!, base, rates).amount
     return (
       <li key={a.id}>
         <button className="account operation" onClick={() => onOpen(a.id)}>
@@ -47,6 +49,7 @@ export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Pr
           </span>
           <span className="amounts">
             {shortMoney(amount, currency)}
+            {!a.archived && now !== amount && <small className="muted">сейчас {shortMoney(now, currency)}</small>}
             {missing.length > 0 && <small className="muted">{native ? 'нет курса' : `без ${missing.join(', ')}`}</small>}
           </span>
           <CaretRightIcon className="glyph caret" aria-hidden="true" />

@@ -55,6 +55,7 @@ export function Trends({ view, accounts, categories, operations, base, rates }: 
     ['Доходы − расходы', change.flow],
     ['Курсовая разница', change.exchange],
     ['Изменение стоимости', change.fixes],
+    ['Корректировка вложений', change.corrections],
     ['Новые счета', change.opening],
     // Бывает, только когда выбраны не все счета: деньги не потрачены, а лежат на другом счёте.
     [change.transfers < 0 ? 'Переведено на другие счета' : 'Пришло с других счетов', change.transfers],

@@ -1,5 +1,6 @@
+import { groupOf } from './accountGroups'
 import { inPeriod } from './period'
-import { accountBalances, totalBalance, totalsByMonth } from './ledger'
+import { accountBalances, isEstimate, totalBalance, totalsByMonth } from './ledger'
 import { convertWith } from './rates'
 import type { Account, Currency, IsoDate, Month, Operation, RateTable } from './types'
 
@@ -31,8 +32,10 @@ export interface BalanceMonth {
     transfers: number
     /** Всё остальное: переоценка валют по курсу конца месяца и разница курсов при обмене. */
     exchange: number
-    /** Новая сумма инвестиций и долгов. */
+    /** Новая оценка инвестиций и имущества, новая сумма долгов. */
     fixes: number
+    /** Исправлено, сколько вложено в инвестиции. */
+    corrections: number
   }
 }
 
@@ -52,6 +55,7 @@ export function balanceHistory(input: {
   const { accounts, allAccounts, operations, base, months, ratesFor } = input
   const current = months.at(-1)!
   const ids = new Set(accounts.map((a) => a.id))
+  const byId = new Map(accounts.map((a) => [a.id, a]))
   const partial = accounts.length < allAccounts.length
   const own = operations.filter((o) => o.legs.some((l) => ids.has(l.accountId)))
   const earliest = (list: Operation[], fallback: Month) =>
@@ -107,10 +111,16 @@ export function balanceHistory(input: {
           if (o.kind === 'transfer')
             for (const l of o.legs) if (ids.has(l.accountId)) transfers += inBase(l.amount, l.currency, month)
       let fixes = 0
-      for (const o of byMonth.get(month) ?? [])
-        if (o.kind === 'fix') fixes += inBase(o.legs[0].amount, o.legs[0].currency, month)
+      let corrections = 0
+      for (const o of byMonth.get(month) ?? []) {
+        if (o.kind !== 'fix') continue
+        const amount = inBase(o.legs[0].amount, o.legs[0].currency, month)
+        const account = byId.get(o.legs[0].accountId)
+        if (account && groupOf(account) === 'invest' && !isEstimate(o, account)) corrections += amount
+        else fixes += amount
+      }
       const total = balance - previous
-      change = { total, flow, opening, transfers, fixes, exchange: total - flow - opening - transfers - fixes }
+      change = { total, flow, opening, transfers, fixes, corrections, exchange: total - flow - opening - transfers - fixes - corrections }
     }
     previous = balance
     return { balance, noRate, change }

@@ -15,7 +15,7 @@ import type { Account, Category, Goal, GoalMark, Leg, Operation, RateTable } fro
 import { AmountField, caretToEnd } from './AmountField'
 import { COMMON_CURRENCIES } from '../shared/currencies'
 import { dayTitle, today } from '../shared/dates'
-import { FixDetail } from '../accounts/BalanceForm'
+import { FixDetail } from '../accounts/WorthForm'
 import { Keypad } from './Keypad'
 import { Pick } from './Pick'
 import { SplitRows, type OpenStep } from './SplitRows'

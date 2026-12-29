@@ -72,14 +72,36 @@ export function shortage(
   return after < 0 && after < balance(operations) ? { available, after } : null
 }
 
-/** Сколько вложено: начальный остаток и переводы туда и обратно. Остальное на счёте — прибыль или убыток. */
-export const investedIn = (account: Account, operations: Operation[]): Map<Currency, number> =>
-  accountBalances([account], operations.filter((o) => o.kind === 'transfer')).get(account.id)!
+/**
+ * Оценка: сколько имущество или инвестиции стоят сейчас. Денег на счёте от неё не прибавилось, она видна только
+ * в капитале. Поправки инвестиций из Saldo — корректировки, как и у обычных счетов.
+ */
+export function isEstimate(op: Operation, account?: Account): boolean {
+  if (op.kind !== 'fix' || !account) return false
+  const group = groupOf(account)
+  return group === 'property' || (group === 'invest' && !op.correction && !op.id.startsWith('saldo-'))
+}
 
-/** Остатки, где имущество — по уплаченному: новая оценка не значит, что внесли больше. */
+/** Остатки без оценок: начальная сумма, операции и корректировки. */
 export function paidBalances(accounts: Account[], operations: Operation[]): Balances {
-  const property = new Set(accounts.filter((a) => groupOf(a) === 'property' && !a.archived).map((a) => a.id))
-  return accountBalances(accounts, operations.filter((o) => o.kind !== 'fix' || !property.has(o.legs[0].accountId)))
+  const byId = new Map(accounts.filter((a) => !a.archived).map((a) => [a.id, a]))
+  return accountBalances(accounts, operations.filter((o) => !isEstimate(o, byId.get(o.legs[0].accountId))))
+}
+
+/**
+ * Основные суммы счетов: инвестиции — сколько вложено, остальное — сколько есть. Вывели вместе с прибылью
+ * больше, чем вложили, — вложенного не осталось, а не стало меньше нуля.
+ */
+export function mainBalances(accounts: Account[], operations: Operation[]): Balances {
+  const result = accountBalances(accounts, operations)
+  const paid = paidBalances(accounts, operations)
+  for (const a of accounts) {
+    if (groupOf(a) !== 'invest') continue
+    const now = result.get(a.id)!
+    result.set(a.id, new Map([...paid.get(a.id)!].map(([c, amount]) =>
+      [c, amount < 0 ? Math.min(0, now.get(c)!) : amount])))
+  }
+  return result
 }
 
 /** Операции имущества: движения по его счёту и всё, что к нему относится; комиссии — после linkFees. */

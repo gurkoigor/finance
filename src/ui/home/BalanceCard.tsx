@@ -1,6 +1,6 @@
 import { EyeIcon, EyeSlashIcon, WalletIcon } from '@phosphor-icons/react'
 import { inBalance } from '../../domain/accountGroups'
-import { accountBalances, totalBalance } from '../../domain/ledger'
+import { mainBalances, totalBalance } from '../../domain/ledger'
 import type { Account, Operation, RateTable } from '../../domain/types'
 import { formatDate } from '../shared/dates'
 import { hideSums, useSumsHidden } from '../shared/hiddenSums'
@@ -17,7 +17,7 @@ interface Props {
 /** Общий баланс по счетам вне архива: обычно банки и наличные, см. inBalance. */
 export function BalanceCard({ accounts, operations, base, rates, featured = false }: Props) {
   const active = accounts.filter((a) => !a.archived && inBalance(a))
-  const balances = accountBalances(active, operations)
+  const balances = mainBalances(active, operations)
   const { total, missing } = totalBalance(balances, base, rates)
   const hidden = useSumsHidden()
   const foreign = active.flatMap((a) => a.currencies).filter((c) => c !== base)

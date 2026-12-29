@@ -1,8 +1,8 @@
-import { isMoney } from '../domain/accountGroups'
+import { groupOf, isMoney } from '../domain/accountGroups'
 import { buildOperation } from '../domain/entry'
 import { keepSources, sourcesOf } from '../domain/goals'
 import { splitPlanned } from '../domain/history'
-import { accountBalances } from '../domain/ledger'
+import { accountBalances, paidBalances } from '../domain/ledger'
 import { fetchRates, RATES_BASE } from '../domain/rates'
 import type { Account, Category, Goal, Currency, IsoDate, Month, Operation, RateTable } from '../domain/types'
 import { removeCategory, type FinanceDb } from './db'
@@ -163,15 +163,20 @@ export async function deleteCategory(db: FinanceDb, id: string): Promise<void> {
 
 /**
  * Записывает разницу между настоящим остатком и тем, что получается по операциям.
- * На карте или в наличных это забытая трата (или возврат), она идёт в бюджет; у инвестиций и долгов — просто новая сумма.
+ * На карте или в наличных это забытая трата (или возврат), она идёт в бюджет; у долгов — просто новая сумма.
+ * У инвестиций это корректировка вложенного, а с estimate — оценка, сколько они стоят сейчас: одна другую не меняет.
  */
 export async function fixBalance(
-  db: FinanceDb, accountId: string, actual: Record<Currency, number>, context: { base: Currency; rates?: RateTable },
+  db: FinanceDb, accountId: string, actual: Record<Currency, number>,
+  { estimate = false, ...context }: { base: Currency; rates?: RateTable; estimate?: boolean },
 ): Promise<void> {
   await db.transaction('rw', db.accounts, db.operations, async () => {
     const account = await db.accounts.get(accountId)
     if (!account) throw new Error('Счёт не найден')
-    const own = accountBalances([account], (await happened(db)).operations).get(accountId)!
+    const { operations } = await happened(db)
+    const now = accountBalances([account], operations).get(accountId)!
+    const correction = groupOf(account) === 'invest' && !estimate
+    const own = correction ? paidBalances([account], operations).get(accountId)! : now
     for (const [currency, value] of Object.entries(actual)) {
       const amount = value - (own.get(currency) ?? 0)
       if (!amount) continue
@@ -181,8 +186,24 @@ export async function fixBalance(
             ...common, kind: 'expense', refund: amount > 0, note: 'Исправление остатка',
             leg: { accountId, currency, amount: Math.abs(amount) }, parts: [{ categoryId: '', amount: Math.abs(amount) }],
           }, { ...context, approx: false })
-        : { ...common, kind: 'fix', note: '', legs: [{ accountId, currency, amount }], parts: [], rateApprox: false })
+        : { ...common, kind: 'fix', note: '', legs: [{ accountId, currency, amount }], parts: [], rateApprox: false,
+            ...(correction ? { correction } : {}) })
+      // Оценка уже была: она остаётся, какой её ввели, и удаляется вместе с корректировкой.
+      if (correction && now.get(currency) !== own.get(currency)) await db.saveOperation({
+        ...common, id: feeId(common.id), feeOf: common.id, kind: 'fix', note: 'Стоимость осталась прежней',
+        legs: [{ accountId, currency, amount: -amount }], parts: [], rateApprox: false,
+      })
     }
+  })
+}
+
+/** Сохраняет счёт и, если ввели другой остаток, записывает разницу: либо всё вместе, либо ничего. */
+export async function updateAccount(
+  db: FinanceDb, account: Account, actual: Record<Currency, number>, context: { base: Currency; rates?: RateTable },
+): Promise<void> {
+  await db.transaction('rw', db.accounts, db.operations, async () => {
+    await saveAccount(db, account)
+    await fixBalance(db, account.id, actual, context)
   })
 }
 

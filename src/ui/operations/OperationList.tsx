@@ -1,6 +1,7 @@
 import { ArrowsLeftRightIcon, EqualsIcon } from '@phosphor-icons/react'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { isRefund } from '../../domain/ledger'
+import { isEstimate, isRefund } from '../../domain/ledger'
+import { groupOf } from '../../domain/accountGroups'
 import { flowTotals } from '../../domain/history'
 import type { Account, Category, Operation } from '../../domain/types'
 import { CategoryIcon, iconOf, REST } from '../shared/CategoryIcon'
@@ -20,10 +21,14 @@ interface Props {
 
 export const newestFirst = (a: Operation, b: Operation) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt
 
+/** Как назвать запись о новой сумме на счёте. */
+export const fixTitle = (op: Operation, account?: Account) =>
+  isEstimate(op, account) ? 'Новая стоимость' : account && groupOf(account) === 'invest' ? 'Корректировка' : 'Новая сумма'
+
 export const OperationList = memo(function OperationList({ operations, accounts, categories, withDate, within, onOpen }: Props) {
-  const accountNames = useMemo(() => new Map(accounts.map((a) => [a.id, a.name])), [accounts])
+  const accountOf = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts])
   const byId = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
-  const account = (id: string) => accountNames.get(id) ?? '—'
+  const account = (id: string) => accountOf.get(id)?.name ?? '—'
   const category = (id: string) => byId.get(id)?.name ?? REST
 
   const title = (op: Operation) => [...new Set(op.parts.map((p) => category(p.categoryId)))].join(', ')
@@ -63,7 +68,7 @@ export const OperationList = memo(function OperationList({ operations, accounts,
             {op.kind === 'transfer' ? route(op) : (
               <>
                 <span className="what">
-                  {op.kind === 'fix' ? 'Новая сумма' : title(op)}
+                  {op.kind === 'fix' ? fixTitle(op, accountOf.get(op.legs[0].accountId)) : title(op)}
                   <small className="muted">
                     {[isRefund(op) ? 'Возврат' : '', withDate ? dayTitle(op.date) : '', within === op.legs[0].accountId ? '' : account(op.legs[0].accountId),
                       op.property && op.property !== within ? account(op.property) : '', op.note].filter(Boolean).join(' · ')}
