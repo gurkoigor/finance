@@ -18,7 +18,8 @@ interface Props {
   total: { currency: string; left: number }
   date: string
   rates?: RateTable
-  onAccept: (text: string, currency: string) => void
+  /** exact — сколько это в валюте суммы, если человек решил сам, а не по курсу. */
+  onAccept: (text: string, currency: string, exact?: number) => void
   onClose: () => void
 }
 
@@ -46,10 +47,17 @@ export function AmountStep({ title, currencies, total, date, onAccept, onClose, 
     setError('')
   }
   const equals = () => amount !== null && change(amountToInput(amount, currency))
-  const accept = () => {
+  const accept = (exact?: number) => {
     if (text && amount === null) return setError('Проверьте сумму')
-    onAccept(amount === null ? '' : amountToInput(amount, currency), currency)
+    onAccept(amount === null ? '' : amountToInput(amount, currency), currency, exact)
   }
+  const foreign = currency !== total.currency
+  const inTotal = foreign ? converted : amount
+  const after = inTotal === null ? null : total.left - inTotal
+  const hint = [
+    converted !== null && `≈ ${formatAmount(converted, total.currency)}${approx ? ' по примерному курсу' : ''}`,
+    after !== null && after > 0 && `остаток ${formatAmount(after, total.currency)}`,
+  ].filter(Boolean).join(' · ')
 
   return (
     // Фокус здесь не должен открывать клавиатуру общей суммы под этим экраном.
@@ -61,20 +69,28 @@ export function AmountStep({ title, currencies, total, date, onAccept, onClose, 
       <div className="entry-body operation-fields">
         <AmountField ref={input} text={text} amount={amount} fresh={fresh}
           currency={currency} currencies={currencies} currencyLabel="Валюта части"
-          hint={converted !== null && `≈ ${formatAmount(converted, total.currency)}${approx ? ' по примерному курсу' : ''}`}
+          hint={hint}
           onText={change} onCurrency={(c) => { setCurrency(c); setError('') }}
-          onPress={() => setFresh(false)} onEnter={accept}>
-          {total.left > 0 && (
+          onPress={() => setFresh(false)} onEnter={() => accept()}>
+          {after !== null && after < 0 && (
+            <p className="error" role="status">Больше суммы на {formatAmount(-after, total.currency)}</p>
+          )}
+          {total.left > 0 && after !== 0 && (
             <button type="button" className="left" onPointerDown={(e) => e.preventDefault()}
-              onClick={() => { setCurrency(total.currency); change(amountToInput(total.left, total.currency)) }}>
-              Весь остаток: {formatAmount(total.left, total.currency)}
+              onClick={() => {
+                // Банк посчитал по своему курсу: сумма в чужой валюте остаётся, а равна она всему остатку.
+                if (foreign && amount) return accept(total.left)
+                setCurrency(total.currency)
+                change(amountToInput(total.left, total.currency))
+              }}>
+              {foreign && amount ? 'Это ровно' : 'Вся сумма:'} {formatAmount(total.left, total.currency)}
             </button>
           )}
         </AmountField>
       </div>
       <footer>
         {error && <p className="error" role="alert">{error}</p>}
-        <Keypad open fresh={fresh} value={text} onChange={change} onEquals={equals} onAccept={accept} />
+        <Keypad open fresh={fresh} value={text} onChange={change} onEquals={equals} onAccept={() => accept()} />
       </footer>
     </div>
   )

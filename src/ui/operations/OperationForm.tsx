@@ -179,10 +179,8 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
   const other = manual ?? (suggested === null ? '' : amountToInput(suggested, otherCurrency))
 
   const split = readSplit(rows, { total: amount ?? 0, currency: entryCurrency, date, rates })
-  const buildParts = (total: number) => {
-    const parts = rows.length > 1
-      ? splitParts(split, entryCurrency, (id) => available.find((c) => c.id === id)?.name ?? REST)
-      : [{ categoryId: rows[0].categoryId, amount: total }]
+  const buildParts = () => {
+    const parts = splitParts(split, entryCurrency, (id) => available.find((c) => c.id === id)?.name ?? REST)
     // Категория другого вида остаётся после переключения «Расход — Доход»; пустая строка — «Прочее».
     return parts.map((p) => (available.some((c) => c.id === p.categoryId) ? p : { ...p, categoryId: '' }))
   }
@@ -284,7 +282,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
               refund,
               leg: { ...from, amount: otherAmount },
               original: converting ? { currency: entryCurrency, amount } : undefined,
-              parts: buildParts(amount),
+              parts: buildParts(),
             }
       if (!goals) throw new Error('Загружаю цели, повторите через секунду')
       const operation = buildOperation(draft, { base, rates, approx, previous: existing })

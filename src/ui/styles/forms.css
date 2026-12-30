@@ -76,6 +76,8 @@ main .entry .pick input.plain { width: 100%; min-width: 0; min-height: 28px; pad
 .part { display: flex; align-items: center; }
 main .entry .part button.pick { flex: 1; width: auto; min-width: 0; }
 main .entry .part button.share { flex: none; min-width: 7.25rem; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--field); font-size: 1rem; font-weight: 600; text-align: right; white-space: nowrap; }
+main .entry .part button.share.rest { margin-right: 12px; font-weight: 500; }
+main .entry .part button.share.aligned { margin-right: 44px; color: var(--muted); }
 .balance { display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 16px; font-weight: 600; }
 .balance .glyph { flex: none; width: 22px; height: 22px; margin: 0 8px; }
 .balance:not(.error) .glyph { color: light-dark(#c77700, #ffb340); }
