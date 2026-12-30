@@ -28,6 +28,12 @@ main button.group-head { display: flex; align-items: center; gap: 12px; width: 1
 .nested > li::before { content: ""; position: absolute; top: 0; left: 66px; right: 0; border-top: 0.5px solid var(--line); }
 main .nested > li > button.account { justify-content: flex-start; width: 100%; gap: 8px; min-height: 48px; padding: 6px 16px 6px 66px; border-radius: 0; font-size: 1rem; }
 .nested .what { font-weight: 500; }
+/* Под значком группы: зелёная точка — счёт входит в общий баланс, пустой кружок — нет. */
+.nested .counted { position: absolute; left: 30px; top: 50%; width: 10px; height: 10px; box-sizing: border-box; border: 1.5px solid var(--muted); border-radius: 50%; transform: translateY(-50%); }
+.nested .counted.on { border: 0; background: light-dark(#1f9d45, #30d158); }
+/* Та же точка в карточке баланса, мягко мигает. */
+.live-dot { flex: none; width: 10px; height: 10px; margin-left: 2px; border-radius: 50%; background: #4be37a; animation: live 2s ease-out infinite; }
+@keyframes live { from { box-shadow: 0 0 0 0 rgb(75 227 122 / 0.7); } 70%, to { box-shadow: 0 0 0 8px rgb(75 227 122 / 0); } }
 main .nested > li > button:active:not(:disabled) { opacity: 1; background: var(--field); }
 main .nested > li > button:focus-visible { outline-offset: -2px; }
 .nested .amounts { font-size: 0.9375rem; font-weight: 500; }

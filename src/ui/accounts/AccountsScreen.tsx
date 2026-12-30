@@ -35,7 +35,8 @@ export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Pr
   const worth = accountBalances(accounts, operations)
   const active = accounts.filter((a) => !a.archived)
   const archived = accounts.filter((a) => a.archived)
-  /** nested — внутри группы: значок уже стоит в её шапке. */
+  const allCounted = active.every(inBalance)
+  /** nested — внутри группы: значок вида стоит в её шапке, а у счёта — точка: зелёная, если он входит в общий баланс. */
   const card = (a: Account, nested = false) => {
     const { amount, currency, missing, native } = accountTotal(balances.get(a.id)!, base, rates)
     const now = accountTotal(worth.get(a.id)!, base, rates).amount
@@ -43,12 +44,8 @@ export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Pr
       <li key={a.id}>
         <button className="account operation" onClick={() => onOpen(a.id)}>
           {!nested && <span className="tile" aria-hidden="true"><GroupIcon group={groupOf(a)} /></span>}
-          <span className="what">
-            {a.name}
-            {!a.archived && inBalance(a) !== isMoney(a) && (
-              <small className="muted">{inBalance(a) ? 'в общем балансе' : 'не в общем балансе'}</small>
-            )}
-          </span>
+          {nested && <i className={inBalance(a) ? 'counted on' : 'counted'} role="img" aria-label={inBalance(a) ? 'В общем балансе' : 'Не в общем балансе'} />}
+          <span className="what">{a.name}</span>
           <span className="amounts">
             {shortMoney(amount, currency)}
             {!a.archived && now !== amount && <small className="muted">сейчас {shortMoney(now, currency)}</small>}
@@ -68,6 +65,8 @@ export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Pr
     { group: 'property', title: GROUPS.property.title, list: active.filter((a) => groupOf(a) === 'property') },
     { group: 'debts', title: 'Кредиты и долги', list: active.filter(isDebt) },
   ].filter((g) => g.list.length > 0)
+  /** Одну группу подписывать незачем, если все её счета входят в общий баланс. */
+  const grouped = groups.length > 1 || !(allCounted && active.every(isMoney))
   const sumOf = (list: Account[]) => totalBalance(new Map(list.map((a) => [a.id, balances.get(a.id)!])), base, rates)
   const all = sumOf(active)
   const section = ({ group, title, list }: (typeof groups)[number]) => {
@@ -92,7 +91,7 @@ export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Pr
   return (
     <div className="accounts-layout">
       {active.length > 0 ? (
-        <BalanceCard accounts={accounts} operations={operations} base={base} rates={rates} />
+        <BalanceCard accounts={accounts} operations={operations} base={base} rates={rates} marked={grouped} />
       ) : (
         <EmptyState title="Счетов пока нет" text="Добавьте первый счёт, чтобы записывать операции и видеть общий баланс."
           action="Добавить счёт" onAction={() => setAdding(true)} />
@@ -103,7 +102,7 @@ export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Pr
             <h2>
               Счета
               {/* Когда все счета входят в общий баланс, эта сумма уже стоит в карточке. */}
-              {!active.every(inBalance) && (
+              {!allCounted && (
                 <span className="all-sum">
                   <span className="sr">всего </span>{shortMoney(all.total, base)}{all.missing.length > 0 && ` без ${all.missing.join(', ')}`}
                 </span>
@@ -111,8 +110,7 @@ export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Pr
             </h2>
             <PlusButton label="Добавить счёт" onClick={() => setAdding(true)} />
           </div>
-          {/* Одну группу подписывать незачем. */}
-          {groups.length > 1 || !active.every(isMoney) ? groups.map(section) : <ul className="full accounts-list">{active.map((a) => card(a))}</ul>}
+          {grouped ? groups.map(section) : <ul className="full accounts-list">{active.map((a) => card(a))}</ul>}
         </section>
       )}
       {accounts.length > 0 && <GoalsSection accounts={accounts} operations={operations} base={base} rates={rates} />}
