@@ -81,23 +81,25 @@ export function Breakdown({ operations, accounts, categories, base, onOpenCatego
 
   return (
     <>
-      <div className="segmented two" role="group" aria-label="Что показывать">
-        {(['expense', 'income'] as const).map((k) => (
-          <button key={k} type="button" aria-pressed={kind === k} onClick={() => k !== kind && change({ kind: k, categories: null })}>
-            {k === 'expense' ? 'Расходы' : 'Доходы'}
-          </button>
-        ))}
-      </div>
-      <div className="segmented periods" role="group" aria-label="Период">
-        {(Object.keys(SCOPES) as (keyof typeof SCOPES)[]).map((key) => (
-          <button key={key} type="button" aria-pressed={key === scope} onClick={() => change({ scope: key })}>{SCOPES[key]}</button>
-        ))}
-      </div>
-      <div className="filters">
-        <MultiFilter title="Счета" all="Все счета" groups={accountFilter(accounts, true)} value={view.accounts}
-          onChange={(ids) => change({ accounts: ids })} />
-        <MultiFilter title="Категории" all="Все категории" value={view.categories} onChange={(ids) => change({ categories: ids })}
-          groups={[{ title: '', items: [restFilter, ...categoryFilter(categories, kind).items] }]} />
+      <div className="controls">
+        <div className="segmented two" role="group" aria-label="Что показывать">
+          {(['expense', 'income'] as const).map((k) => (
+            <button key={k} type="button" aria-pressed={kind === k} onClick={() => k !== kind && change({ kind: k, categories: null })}>
+              {k === 'expense' ? 'Расходы' : 'Доходы'}
+            </button>
+          ))}
+        </div>
+        <div className="segmented periods" role="group" aria-label="Период">
+          {(Object.keys(SCOPES) as (keyof typeof SCOPES)[]).map((key) => (
+            <button key={key} type="button" aria-pressed={key === scope} onClick={() => change({ scope: key })}>{SCOPES[key]}</button>
+          ))}
+        </div>
+        <div className="filters">
+          <MultiFilter title="Счета" all="Все счета" groups={accountFilter(accounts, true)} value={view.accounts}
+            onChange={(ids) => change({ accounts: ids })} />
+          <MultiFilter title="Категории" all="Все категории" value={view.categories} onChange={(ids) => change({ categories: ids })}
+            groups={[{ title: '', items: [restFilter, ...categoryFilter(categories, kind).items] }]} />
+        </div>
       </div>
       {step && <MonthSwitch month={month} step={STEP[step]} label={periodName(period)} onChange={(m) => change({ month: m })} />}
       {scope === 'dates' && (
@@ -140,7 +142,7 @@ export function Breakdown({ operations, accounts, categories, base, onOpenCatego
             </figure>
             {bars}
           </section>
-          <ul className="card shares">
+          <ul className="full shares">
             {top.map((c, i) => {
               const category = categories.find((x) => x.id === c.categoryId)
               return (

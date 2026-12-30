@@ -1,9 +1,10 @@
-import { ArrowsDownUpIcon, ArrowsLeftRightIcon, ArrowUUpLeftIcon, CalendarBlankIcon, ClockIcon, CoinsIcon, CreditCardIcon, FlagIcon, HouseLineIcon, NotePencilIcon, ReceiptIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
+import { ArrowsDownUpIcon, ArrowsLeftRightIcon, ArrowUUpLeftIcon, CalendarBlankIcon, ClockIcon, CoinsIcon, FlagIcon, HouseLineIcon, NotePencilIcon, ReceiptIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { deleteOperation, newId, saveWithFee } from '../../db/actions'
 import { db } from '../../db/db'
 import { groupOf } from '../../domain/accountGroups'
+import { GroupIcon } from '../accounts/groups'
 import { accountBalances, withheldFee, isRefund, shortage, totalBalance } from '../../domain/ledger'
 import { evaluateAmount } from '../../domain/calc'
 import { buildOperation, type Draft } from '../../domain/entry'
@@ -504,7 +505,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
           </>
         ) : (
           <div className="entry-card">
-            <Pick icon={<CreditCardIcon className="glyph" weight="fill" />} label={kind === 'expense' && !refund ? 'Со счёта' : 'На счёт'}>
+            <Pick icon={<GroupIcon group={groupOf(account)} />} label={kind === 'expense' && !refund ? 'Со счёта' : 'На счёт'}>
               <select value={account.id}
                 onChange={(e) => {
                   setAccountId(e.target.value)

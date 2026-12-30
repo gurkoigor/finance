@@ -55,7 +55,7 @@ export function Trends({ view, accounts, categories, operations, base, rates }: 
     ['Доходы − расходы', change.flow],
     ['Курсовая разница', change.exchange],
     ['Изменение стоимости', change.fixes],
-    ['Корректировка вложений', change.corrections],
+    ['Корректировка счетов', change.corrections],
     ['Новые счета', change.opening],
     // Бывает, только когда выбраны не все счета: деньги не потрачены, а лежат на другом счёте.
     [change.transfers < 0 ? 'Переведено на другие счета' : 'Пришло с других счетов', change.transfers],
@@ -66,17 +66,7 @@ export function Trends({ view, accounts, categories, operations, base, rates }: 
 
   return (
     <>
-    <section className="card widget">
-      {view === 'balance' && (
-        <div className="head">
-          <p className="muted">Сколько было на счетах</p>
-          <InfoButton title="Баланс по месяцам">
-            <p>Карты, наличные, инвестиции и имущество за вычетом долгов. В общий баланс на главной входят только счета, у которых это включено, обычно карты и наличные.</p>
-            <p>Остатки на конец месяца по курсу на этот день, текущий месяц — по сегодняшнему.</p>
-            <p>Доходы и расходы — по курсу на дату операции. Курсовая разница — то, что изменилось из-за курса, включая разницу при обмене валют.</p>
-          </InfoButton>
-        </div>
-      )}
+    <div className="controls">
       <div className="segmented periods" role="group" aria-label="Период">
         {(Object.keys(PERIODS) as Period[]).map((key) => (
           <button key={key} type="button" aria-pressed={key === period} onClick={() => setPeriod(key)}>{PERIODS[key]}</button>
@@ -95,10 +85,21 @@ export function Trends({ view, accounts, categories, operations, base, rates }: 
           </>
         )}
       </div>
+    </div>
+    <section className="card widget">
+      {view === 'balance' && (
+        <div className="head">
+          <p className="muted">{formatMonth(month)}</p>
+          <InfoButton title="Баланс по месяцам">
+            <p>Карты, наличные, инвестиции и имущество за вычетом долгов. В общий баланс на главной входят только счета, у которых это включено, обычно карты и наличные.</p>
+            <p>Остатки на конец месяца по курсу на этот день, текущий месяц — по сегодняшнему.</p>
+            <p>Доходы и расходы — по курсу на дату операции. Курсовая разница — то, что изменилось из-за курса, включая разницу при обмене валют.</p>
+          </InfoButton>
+        </div>
+      )}
       {view === 'balance' ? (
         <>
           <div>
-            <p className="muted">{formatMonth(month)}</p>
             <p className="chart-value">{now === null ? (loading ? '…' : '—') : shortMoney(now, base)}</p>
             {!loading && noRate && <p className="muted">Нет курса на конец месяца. Он загрузится при подключении к сети.</p>}
             {change && (
@@ -143,9 +144,9 @@ export function Trends({ view, accounts, categories, operations, base, rates }: 
         </>
       )}
     </section>
-    {(view === 'balance' || hasFlow) && <ul className="card history">
+    {(view === 'balance' || hasFlow) && <ul className="full history">
       {view === 'flow' && months.length > 1 && (
-        <li>
+        <li className="sum">
           <span>
             Всего за период
             <small className="muted">{shortMoney(sum(flow.income), base)} − {shortMoney(sum(flow.expense), base)}</small>
@@ -156,7 +157,7 @@ export function Trends({ view, accounts, categories, operations, base, rates }: 
         </li>
       )}
       {view === 'balance' && known.length > 1 && (
-        <li>
+        <li className="sum">
           <span>
             Рост за период
             <small className="muted">{shortMoney(known[0], base)} → {shortMoney(known.at(-1)!, base)}</small>

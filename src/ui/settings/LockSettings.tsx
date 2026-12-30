@@ -31,7 +31,6 @@ export function LockSettings() {
 
   return (
     <section>
-      <h2>Вход в приложение</h2>
       <div className="card group">
         {!canLock() ? (
           <p className="muted">PIN и отпечаток работают только по защищённому адресу (https).</p>

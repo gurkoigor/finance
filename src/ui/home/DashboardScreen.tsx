@@ -1,5 +1,4 @@
 import { categoryRows, monthForecast, plannedSum } from '../../domain/budget'
-import { ClockCounterClockwiseIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { monthTotals } from '../../domain/ledger'
 import type { CategorySlice } from '../../domain/history'
@@ -56,12 +55,12 @@ export function DashboardScreen({ operations, plans, months, onAddAccount, onOpe
             onOpen={(categoryId, also) => onOpenCategory({ kind: 'expense', period: month, categoryId, also })} />
         )}
       </section>
-      <section className="card widget recent">
-        <h2 className="title"><ClockCounterClockwiseIcon className="glyph" weight="bold" />Последние операции</h2>
+      <section className="recent">
+        <h2 className="title">Последние операции</h2>
         {recent.length === 0 ? (
           <p className="muted">Нажмите «+», чтобы добавить первую операцию.</p>
         ) : (
-          <OperationList operations={recent} accounts={accounts} categories={categories} withDate onOpen={setEditing} />
+          <OperationList operations={recent} accounts={accounts} categories={categories} withDate full onOpen={setEditing} />
         )}
       </section>
 

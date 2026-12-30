@@ -83,7 +83,7 @@ export function FixDetail({ operation, account, onDone }: { operation: Operation
   useBackClose(onDone)
   const [leg] = operation.legs
   return (
-    <div className="entry">
+    <form className="entry" onSubmit={(e) => e.preventDefault()}>
       <header>
         <button type="button" className="close" aria-label="Закрыть" onClick={onDone}><XIcon className="glyph" /></button>
         <strong>{fixTitle(operation, account)}</strong>
@@ -97,6 +97,6 @@ export function FixDetail({ operation, account, onDone }: { operation: Operation
           Удалить
         </button>
       </div>
-    </div>
+    </form>
   )
 }

@@ -1,17 +1,15 @@
 /* Главная: баланс, месяц, категории, последние операции. */
 /* Общий баланс — единственный крупный цветной блок */
-.hero { border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: 4px; }
+.hero { border: 1px solid var(--line); border-radius: var(--block); display: grid; gap: 4px; }
 .hero :where(p) { font-size: 0.875rem; color: var(--muted); }
 .hero .total { color: var(--text); font-weight: 700; line-height: 1.15; }
 .widget { display: flex; flex-direction: column; gap: 12px; }
-.recent { gap: 4px; }
-.recent > .card { padding: 0; border: 0; }
 main button.sync-banner { width: 100%; border: 0; background: color-mix(in srgb, #d95926 30%, var(--surface)); color: var(--text); font-weight: 600; }
 /* Группы и списки */
 .card, .hero { border: 0; }
 .widget h2 { font-size: 1.0625rem; font-weight: 600; }
 /* Общий баланс — крупно прямо на фоне, как на первом экране банка. */
-.hero { background: none; padding: 0 4px 4px; }
+.hero { background: none; padding: 0 0 4px; }
 .hero p.title { color: var(--muted); font-size: 0.9375rem; font-weight: 500; }
 .hero p.title .glyph { display: none; }
 .hero .total { font-size: 2.75rem; letter-spacing: -0.03em; }
@@ -44,7 +42,7 @@ main button.month-card { display: grid; gap: 8px; width: 100%; min-height: 0; pa
 .month-card.bad .figure strong { color: var(--danger); }
 @media (min-width: 720px) {
   main:has(.month-card) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
-  main:has(.month-card) > .sync-banner, main:has(.month-card) > .screen > .widget:not(.month) { grid-column: 1 / -1; }
+  main:has(.month-card) > .sync-banner, main:has(.month-card) > .screen > .recent { grid-column: 1 / -1; }
 }
 /* Главная: баланс — главный визуальный якорь, месячный бюджет — соседний ответ. */
 main .hero.featured {
@@ -85,6 +83,6 @@ main .hero.featured > .open-accounts:active { background: rgb(255 255 255 / 0.08
 main .hero.featured > .open-accounts:focus-visible { outline-color: #fff; outline-offset: -4px; }
 .month-card .figure strong { font-size: clamp(1.5rem, 7vw, 2rem); }
 .widget { box-shadow: 0 3px 14px light-dark(rgb(24 35 55 / 0.045), rgb(0 0 0 / 0.15)); }
-.recent { padding: 16px; }
-.recent > .card { box-shadow: none; }
-.recent > .title { margin-bottom: 2px; }
+/* Последние операции: блок во всю ширину, а не карточка. */
+main section.recent { gap: 8px; }
+main .recent > .title { margin: 8px 0 0; }

@@ -80,7 +80,6 @@ export function SyncSettings() {
 
   return (
     <section>
-      <h2>Синхронизация с Dropbox</h2>
       <div className="card group">
         {!DROPBOX_APP_KEY ? (
           <p className="muted">Ещё не настроено: нужен App key приложения Dropbox.</p>

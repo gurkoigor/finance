@@ -109,7 +109,7 @@ export function BudgetsScreen({ plans, months, operations, categories, base, onO
       {(expenses.length > 0 || forecast.rest.planned > 0) && (
         <>
           <h2 className="group-title">Расходы</h2>
-          <ul className="card budget-list">
+          <ul className="full budget-list">
             {planned.map((r) => (
               <BudgetRow key={r.categoryId} name={find(r.categoryId)?.name ?? REST} base={base}
                 icon={<CategoryIcon name={iconOf(find(r.categoryId))} />} actual={r.spent} planned={r.planned}
@@ -126,7 +126,7 @@ export function BudgetsScreen({ plans, months, operations, categories, base, onO
       {shownIncome.length > 0 && (
         <>
           <h2 className="group-title">Доходы</h2>
-          <ul className="card budget-list">
+          <ul className="full budget-list">
             {shownIncome.map((id) => (
               <BudgetRow key={id} name={find(id)?.name ?? REST} base={base} income
                 icon={<CategoryIcon name={iconOf(find(id))} />} actual={received.get(id) ?? 0} planned={plannedFor(id)}

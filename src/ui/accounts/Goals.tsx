@@ -1,17 +1,18 @@
-import { CheckCircleIcon, FlagIcon, XIcon } from '@phosphor-icons/react'
+import { ChartLineUpIcon, CheckCircleIcon, XIcon } from '@phosphor-icons/react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type FormEvent } from 'react'
-import { deleteGoal, newId, saveGoal } from '../../db/actions'
+import { deleteGoal, newId, saveGoal, setGoalAhead } from '../../db/actions'
 import { db } from '../../db/db'
 import { groupOf } from '../../domain/accountGroups'
-import { byDeadline, goalProgress, markedFor, partSaved, queueOf, sourcesOf, withSources } from '../../domain/goals'
+import { byDeadline, goalProgress, markedFor, partSaved, queueOf, sourcesOf, withAll, withSources } from '../../domain/goals'
 import { paidBalances, potentialBalances } from '../../domain/ledger'
 import { amountToInput, parseAmount } from '../../domain/money'
 import type { Account, Goal, GoalSource, Operation, RateTable } from '../../domain/types'
 import { COMMON_CURRENCIES } from '../shared/currencies'
 import { formatMonth, thisMonth } from '../shared/dates'
-import { aboutMoney, shortMoney } from '../shared/shortMoney'
+import { aboutMoney, wholeMoney } from '../shared/shortMoney'
 import { useBackClose } from '../shared/useBackClose'
+import { HUES } from './groups'
 
 interface Data {
   accounts: Account[]
@@ -23,60 +24,99 @@ interface Data {
 /** Карточки целей: сколько накоплено из скольки и сколько откладывать в месяц. */
 function GoalList({ goals, accounts, operations, base, rates, potential, onOpen }: Data & {
   goals: Goal[]
-  /** Считать инвестиции по текущей стоимости; без него — сколько вложено. */
-  potential?: ReturnType<typeof potentialBalances>
+  /** Счета, как если бы инвестиции вывели сейчас: по текущей стоимости за вычетом налога. */
+  potential: ReturnType<typeof potentialBalances>
   onOpen: (goal: Goal) => void
 }) {
-  const balances = potential?.balances ?? paidBalances(accounts, operations)
+  const balances = paidBalances(accounts, operations)
   const month = thisMonth()
 
   return (
-    <ul className="goals">
+    <ul className="full goals">
       {[...goals].sort(byDeadline).map((goal) => {
-        const p = goalProgress(goal, balances, rates, month, goals, operations, potential?.growth)
-        const money = (amount: number) => shortMoney(amount, goal.currency)
+        const fact = goalProgress(goal, balances, rates, month, goals, operations)
+        const ahead = goalProgress(goal, potential.balances, rates, month, goals, operations, potential.growth)
+        // Выбирать есть из чего, только когда среди счетов цели есть инвестиционный.
+        const invests = fact.shares.some((s) => accounts.some((a) => a.id === s.accountId && !a.archived && groupOf(a) === 'invest'))
+        const p = invests && goal.ahead ? ahead : fact
+        const money = (amount: number) => wholeMoney(amount, goal.currency)
         // Цель в другой валюте: рядом — примерно в основной.
         const about = (amount: number | null) => aboutMoney(amount, goal.currency, base, rates)
-        const nameOf = (id: string) => `«${accounts.find((a) => a.id === id)?.name ?? '—'}»`
+        const accountOf = (id: string) => accounts.find((a) => a.id === id)
+        const nameOf = (id: string) => accountOf(id)?.name ?? '—'
         const queues = p.shares.filter((s) => !s.part).map((s) => queueOf(goal, goals, s.accountId)).filter((q) => q.length > 1)
         const before = queues.map((q) => q[q.indexOf(goal) - 1]).find(Boolean)
-        const several = p.shares.length > 1
-        const note = [
-          p.overdue && 'срок прошёл',
-          p.perMonth !== null && `по ${money(p.perMonth)}${about(p.perMonth) && ` (${about(p.perMonth)})`} в месяц`,
-          goal.deadline && `к сроку: ${formatMonth(goal.deadline).toLowerCase()}`,
-          p.shares.length === 1 && `${p.shares[0].part ? 'часть счёта' : 'счёт'} ${nameOf(p.shares[0].accountId)}`,
+        /** Счёт не пуст, но его целиком забрала цель, которая раньше в очереди. */
+        const takenBy = (accountId: string) => {
+          const first = queueOf(goal, goals, accountId)[0]
+          if (first.id === goal.id) return undefined
+          const own = goalProgress(first, balances, rates, month, goals, operations).shares
+          return (own.find((s) => s.accountId === accountId)?.amount ?? 0) > 0 ? first : undefined
+        }
+        const when = [
+          goal.deadline && (p.overdue ? `срок прошёл, ${formatMonth(goal.deadline).toLowerCase()}` : formatMonth(goal.deadline).toLowerCase()),
           queues.length > 0 && (before ? `после цели «${before.name}»` : 'первая в очереди'),
-        ].filter(Boolean).join(' · ')
+        ].filter(Boolean).join(', ')
+        // Полоска сложена из счетов. Накоплено больше цели — делим её между ними целиком.
+        const parts = p.shares.length ? p.shares : [{ accountId: '', amount: p.saved }]
+        const whole = Math.max(goal.target, parts.reduce((sum, s) => sum + Math.max(0, s.amount ?? 0), 0))
+        const hueOf = (id: string) => (accountOf(id) ? HUES[groupOf(accountOf(id)!)] : 'green')
         return (
-          <li key={goal.id}>
-            <button type="button" className="budget-row good" onClick={() => onOpen(goal)}>
-              <span className="tile" aria-hidden="true">
-                {p.done ? <CheckCircleIcon className="glyph plus" weight="fill" /> : <FlagIcon className="glyph" weight="fill" />}
+          <li key={goal.id} className={`goal-card${invests ? (goal.ahead ? ' invests ahead' : ' invests') : ''}`}>
+            <button type="button" className="goal-open" onClick={() => onOpen(goal)}>
+              <span className="goal-top">
+                <strong>{goal.name}</strong>
+                {p.done && <CheckCircleIcon className="glyph plus" weight="fill" role="img" aria-label="Цель достигнута" />}
               </span>
-              <span className="what">
-                {goal.name}
-                <small className="muted">{p.saved === null ? 'нет курса' : money(p.saved)} из {money(goal.target)}</small>
-                {about(p.saved) && <small className="muted">{about(p.saved)} из {about(goal.target).slice(2)}</small>}
+              <span className="goal-sum">
+                <strong>{p.saved === null ? 'нет курса' : money(p.saved)}</strong>
+                <span className="muted">из {money(goal.target)}</span>
               </span>
-              <span className="left">
-                <strong>{p.done ? '100%' : money(p.left)}</strong>
-                <small className="muted">{p.done ? 'достигнута' : 'осталось'}</small>
-                {!p.done && about(p.saved) && <small className="muted">{about(p.left)}</small>}
+              {about(p.saved) && <small className="muted">{about(p.saved)} из {about(goal.target).slice(2)}</small>}
+              <span className="goal-bar" aria-hidden="true">
+                {parts.filter((s) => (s.amount ?? 0) > 0).map((s) => (
+                  <i key={s.accountId} data-hue={hueOf(s.accountId)} style={{ width: `${(s.amount! / whole) * 100}%` }} />
+                ))}
               </span>
-              <span className="track" aria-hidden="true"><i style={{ width: `${p.share * 100}%` }} /></span>
-              {several && (
-                <small className="note shares">
+              {p.shares.length > 0 && (
+                <span className="goal-accounts">
                   {p.shares.map((s) => (
-                    <span key={s.accountId}>{nameOf(s.accountId)} {s.amount === null ? 'нет курса' : money(s.amount)} {about(s.amount) && <span className="muted">{about(s.amount)}</span>}</span>
+                    <span key={s.accountId}>
+                      <i data-hue={hueOf(s.accountId)} aria-hidden="true" />
+                      {nameOf(s.accountId)}
+                      {!s.part && s.amount === 0 && takenBy(s.accountId)
+                        ? <span className="muted">весь в цели «{takenBy(s.accountId)!.name}»</span>
+                        : p.shares.length > 1 && <span className="muted">{s.amount === null ? 'нет курса' : money(s.amount)}</span>}
+                      {p.shares.length === 1 && s.part && <span className="muted">часть счёта</span>}
+                    </span>
                   ))}
-                </small>
+                </span>
               )}
               {p.shares.filter((s) => s.short).map((s) => (
-                <small className="note error" key={s.accountId}>На счёте {nameOf(s.accountId)} меньше, чем отложено на цели</small>
+                <small className="error" key={s.accountId}>На счёте «{nameOf(s.accountId)}» меньше, чем отложено на цели</small>
               ))}
-              {note && <small className={`note ${p.overdue ? 'error' : 'muted'}`}>{note}</small>}
+              {(!p.done || when) && (
+                <span className="goal-plan">
+                  {!p.done && (p.perMonth !== null
+                    ? <span>по {money(p.perMonth)} в месяц{about(p.perMonth) && <span className="muted"> {about(p.perMonth)}</span>}</span>
+                    : p.saved !== null && <span>осталось {money(p.left)}{about(p.left) && <span className="muted"> {about(p.left)}</span>}</span>)}
+                  {when && <span className={p.overdue ? 'error' : 'muted'}>{when}</span>}
+                </span>
+              )}
             </button>
+            {/* «Часть счёта» без суммы: деньги на счёте есть, а в цели ноль. */}
+            {fact.shares.filter((s) => s.part && s.amount === 0).map((s) => (
+              <button type="button" className="quiet take-all" key={s.accountId} onClick={() => void saveGoal(db, withAll(goal, s.accountId))}>
+                Засчитать весь счёт «{nameOf(s.accountId)}»
+              </button>
+            ))}
+            {invests && (
+              <button type="button" className="goal-mode" aria-pressed={!!goal.ahead} aria-label={`Потенциал цели «${goal.name}»`}
+                onClick={() => void setGoalAhead(db, goal.id, !goal.ahead)}>
+                <ChartLineUpIcon className="glyph" weight="bold" aria-hidden="true" />
+                {goal.ahead && 'Потенциал'}
+              </button>
+            )}
           </li>
         )
       })}
@@ -117,8 +157,8 @@ function GoalForm({ goal, goals, accounts, operations, base, rates, onDone }: Da
     a.id === own || (!sources.some((s) => s.accountId === a.id) && (!a.archived || initial.some((s) => s.accountId === a.id))))
   const pickSource = (index: number, id: string) => {
     if (!id) return setSources(sources.filter((_, i) => i !== index))
-    // На инвестиционном счёте обычно лежит не только на цель.
-    const row = { accountId: id, part: groupOf(accounts.find((a) => a.id === id)!) === 'invest', text: '' }
+    // Весь счёт — у любого вида: с частью, где сумму не вписали, цель молча показывала бы ноль.
+    const row = { accountId: id, part: false, text: '' }
     setSources(index < sources.length ? sources.map((s, i) => (i === index ? row : s)) : [...sources, row])
     setError('')
   }
@@ -133,6 +173,7 @@ function GoalForm({ goal, goals, accounts, operations, base, rates, onDone }: Da
       id: goal?.id ?? newId(), name, currency, target: amount, saved: have,
       deadline: deadline || undefined,
       order: goal?.order ?? Date.now(),
+      ...(goal?.ahead ? { ahead: true } : {}),
     }
     try {
       const next = withSources(plain, sources.map(({ accountId, part, text }): GoalSource => {
@@ -194,6 +235,7 @@ function GoalForm({ goal, goals, accounts, operations, base, rates, onDone }: Da
             {source?.part && (
               <label>Уже отложено на нём
                 <input inputMode="decimal" placeholder="0" value={source.text} onChange={(e) => change(i, { text: e.target.value })} />
+                {!source.text.trim() && 'Пока 0: впишите, сколько на счёте уже отложено на эту цель'}
               </label>
             )}
           </div>
@@ -211,8 +253,8 @@ function GoalForm({ goal, goals, accounts, operations, base, rates, onDone }: Da
         )}
         {neighbours.length > 0 && (
           <p className="muted">
-            {wholes.size > 1 ? 'На эти счета' : 'На этот счёт'} копится и {neighbours.map((g) => `«${g.name}»`).join(', ')}. Деньги сначала идут в цель с более ранним
-            сроком, остальное — в следующую. Цель без срока — последняя.
+            Счёт общий с {neighbours.map((g) => `«${g.name}»`).join(', ')}: сначала деньги идут в цель с более ранним сроком.
+            Чтобы разделить их, выберите «Часть счёта» и впишите сумму.
           </p>
         )}
         {!sources.length && (
@@ -235,31 +277,20 @@ function GoalForm({ goal, goals, accounts, operations, base, rates, onDone }: Da
 export function GoalsSection({ accounts, operations, base, rates }: Data) {
   const goals = useLiveQuery(() => db.goals.orderBy('order').toArray())
   const [editing, setEditing] = useState<Goal | 'new' | null>(null)
-  const [ahead, setAhead] = useState(false)
   if (!goals) return null
   const potential = potentialBalances(accounts, operations, base, rates)
-  // Пока стоимость инвестиций в целях не отличается от вложенного, переключать нечего.
-  const differs = goals.some((g) => sourcesOf(g).some((s) => potential.growth.has(s.accountId)))
 
   return (
     <>
       <section className="goals-section">
         <div className="head section-head">
           <h2>Цели</h2>
-          {differs && (
-            <div className="segmented two" role="group" aria-label="Как считать инвестиции">
-              <button type="button" aria-pressed={!ahead} onClick={() => setAhead(false)}>Факт</button>
-              <button type="button" aria-pressed={ahead} onClick={() => setAhead(true)}>Потенциал</button>
-            </div>
-          )}
           <button type="button" className="quiet" onClick={() => setEditing('new')}>Добавить</button>
         </div>
-        <div className="card">
-          {goals.length > 0
+        {goals.length > 0
             ? <GoalList goals={goals} accounts={accounts} operations={operations} base={base} rates={rates}
-                potential={differs && ahead ? potential : undefined} onOpen={setEditing} />
-            : <p className="muted">Укажите сумму и срок — приложение подскажет, сколько откладывать в месяц.</p>}
-        </div>
+                potential={potential} onOpen={setEditing} />
+            : <p className="card muted">Укажите сумму и срок — приложение подскажет, сколько откладывать в месяц.</p>}
       </section>
       {editing && (
         <GoalForm goal={editing === 'new' ? undefined : editing} goals={goals} accounts={accounts}

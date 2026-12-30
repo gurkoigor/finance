@@ -24,6 +24,12 @@ export function exchangeRate(sent: number, from: string, got: number, to: string
 export const shortMoney = (amount: number, currency: string) =>
   sumsHidden() ? `${amount < 0 ? '−' : ''}∗∗∗∗\u00a0${signOf(currency)}` : plainMoney(amount, currency)
 
+/** Без копеек: для крупных сумм, которые смотрят, а не сверяют. У криптовалют дробная часть важна, её не трогаем. */
+export function wholeMoney(amount: number, currency: string): string {
+  const unit = decimalsOf(currency) === 2 ? 100 : 1
+  return shortMoney(Math.round(amount / unit) * unit || 0, currency)
+}
+
 /** Примерно в основной валюте, без копеек: «≈ 1 200 $». Пусто, если валюта та же или нет курса. */
 export function aboutMoney(amount: number | null, currency: string, base: string, rates?: RateTable): string {
   const value = amount === null || currency === base ? null : convertWith(rates, amount, currency, base)

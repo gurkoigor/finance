@@ -93,7 +93,7 @@ function FilterSheet({ title, groups, checked, onApply, onClose }: {
           const own = g.items.map((i) => i.id)
           const on = own.filter((id) => ids.has(id)).length
           return (
-            <section className="card" key={g.title}>
+            <section key={g.title}>
               {groups.length > 1 && (
                 <label className="filter-group">
                   <strong>{g.title}{g.note && <small className="muted">{g.note}</small>}</strong>
@@ -101,13 +101,15 @@ function FilterSheet({ title, groups, checked, onApply, onClose }: {
                     onChange={(e) => toggle(own, e.target.checked)} />
                 </label>
               )}
-              {g.items.map((i) => (
-                <label key={i.id}>
-                  <span className="tile" aria-hidden="true">{i.icon}</span>
-                  <span>{i.name}</span>
-                  <input type="checkbox" checked={ids.has(i.id)} onChange={(e) => toggle([i.id], e.target.checked)} />
-                </label>
-              ))}
+              <div className="full">
+                {g.items.map((i) => (
+                  <label key={i.id}>
+                    <span className="tile" aria-hidden="true">{i.icon}</span>
+                    <span>{i.name}</span>
+                    <input type="checkbox" checked={ids.has(i.id)} onChange={(e) => toggle([i.id], e.target.checked)} />
+                  </label>
+                ))}
+              </div>
             </section>
           )
         })}

@@ -50,7 +50,7 @@ export function AccountDetail({ account, operations, planned = [], ...data }: Fo
       </section>
 
       {foreign.length > 0 && !native && (
-        <ul className="card currencies" aria-label="Валюты счёта">
+        <ul className="full history currencies" aria-label="Валюты счёта">
           {currencies.map((c) => {
             const amount = own.get(c)!
             const inBase = accountTotal(new Map([[c, amount]]), base, rates)
@@ -70,7 +70,7 @@ export function AccountDetail({ account, operations, planned = [], ...data }: Fo
       )}
 
       {cost && (
-        <ul className="card currencies" aria-label="Во сколько обошлось">
+        <ul className="full history currencies" aria-label="Во сколько обошлось">
           <li><span>Уплачено</span><span className="amounts">{shortMoney(cost.put, base)}</span></li>
           {cost.expenses !== 0 && <li><span>Расходы</span><span className="amounts">{shortMoney(cost.expenses, base)}</span></li>}
           {cost.expenses !== 0 && <li><span>Всего потрачено</span><span className="amounts">{shortMoney(cost.spent, base)}</span></li>}
@@ -85,7 +85,7 @@ export function AccountDetail({ account, operations, planned = [], ...data }: Fo
       )}
 
       {invest && invest.profit !== 0 && (
-        <ul className="card currencies" aria-label="Вложения">
+        <ul className="full history currencies" aria-label="Вложения">
           {property ? !cost && <li><span>Уплачено</span><span className="amounts">{shortMoney(invest.put, base)}</span></li>
             : <li><span>Сейчас стоит</span><span className="amounts">{shortMoney(worth, base)}</span></li>}
           {invest.profit !== 0 && (

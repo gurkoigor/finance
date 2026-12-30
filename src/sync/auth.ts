@@ -72,7 +72,7 @@ export function takeRedirect(): Promise<Token | { error: string }> | null {
   const result = readRedirect(location.search, localStorage.getItem(PENDING_KEY))
   if (!result) return null
   const uri = redirectUri()
-  history.replaceState(null, '', `${location.pathname}#settings`)
+  history.replaceState(null, '', `${location.pathname}#settings/sync`)
   localStorage.removeItem(PENDING_KEY)
   if ('error' in result) return Promise.resolve(result)
   return requestToken(

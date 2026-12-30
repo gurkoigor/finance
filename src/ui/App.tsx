@@ -15,7 +15,7 @@ import { DashboardScreen } from './home/DashboardScreen'
 import { OperationForm } from './operations/OperationForm'
 import { CategoryOperations } from './operations/CategoryOperations'
 import { OperationsScreen } from './operations/OperationsScreen'
-import { SettingsScreen } from './settings/SettingsScreen'
+import { SETTINGS, SettingsScreen, type Setting } from './settings/SettingsScreen'
 import { REST } from './shared/CategoryIcon'
 import { useSumsHidden } from './shared/hiddenSums'
 
@@ -33,14 +33,15 @@ const SLUGS: Record<Tab, string> = {
 const sliceToHash = ({ kind, period, categoryId, also = [], accounts }: CategorySlice) =>
   [kind, period || 'all', [categoryId || 'none', ...also].join(','), ...(accounts ? [accounts.join(',')] : [])].join('/')
 
-/** Адрес вида #reports/budget, #accounts/<id> или #operations/expense/2026-12/<категория>/<счета>: раздел и что в нём открыто. */
-function fromHash(): { tab: Tab; report?: Report; accountId?: string; slice?: CategorySlice } {
+/** Адрес вида #reports/budget, #settings/sync, #accounts/<id> или #operations/expense/2026-12/<категория>/<счета>: раздел и что в нём открыто. */
+function fromHash(): { tab: Tab; report?: Report; setting?: Setting; accountId?: string; slice?: CategorySlice } {
   const [slug, sub, period, picked, only] = location.hash.slice(1).split('/')
   const [categoryId, ...also] = (picked ?? '').split(',')
   const tab = TABS.find((t) => SLUGS[t] === slug) ?? 'Главная'
   return {
     tab,
     report: tab === 'Отчёты' && sub in REPORTS ? (sub as Report) : undefined,
+    setting: tab === 'Настройки' && sub in SETTINGS ? (sub as Setting) : undefined,
     accountId: tab === 'Счета' && sub ? sub : undefined,
     slice: tab === 'Операции' && categoryId && (sub === 'expense' || sub === 'income')
       ? { kind: sub, period: period === 'all' ? '' : period, categoryId: categoryId === 'none' ? '' : categoryId, also, accounts: only ? only.split(',') : null }
@@ -54,10 +55,10 @@ function TabIcon({ tab, active }: { tab: Tab; active: boolean }) {
 }
 
 export function App() {
-  const [{ tab, report, accountId, slice }, setRoute] = useState(fromHash)
+  const [{ tab, report, setting, accountId, slice }, setRoute] = useState(fromHash)
   const setTab = (next: Tab) => {
     // Повторное нажатие на раздел поднимает наверх, как в обычных приложениях.
-    scrollTo({ top: 0, behavior: next === tab && !report && !accountId && !slice ? 'smooth' : 'instant' })
+    scrollTo({ top: 0, behavior: next === tab && !report && !setting && !accountId && !slice ? 'smooth' : 'instant' })
     history.replaceState(null, '', `#${SLUGS[next]}`)
     setRoute({ tab: next })
   }
@@ -69,6 +70,7 @@ export function App() {
   }
   const openCategory = (next: CategorySlice) => open('Операции', sliceToHash(next))
   const openReport = (next: Report) => open('Отчёты', next)
+  const openSetting = (next: Setting) => open('Настройки', next)
   const back = () => (history.state?.inside ? history.back() : setTab(tab))
   useEffect(() => {
     const sync = () => setRoute(fromHash())
@@ -114,6 +116,7 @@ export function App() {
   const { operations, planned } = split
   const { accounts, categories, plans, months, base, latest: rates } = data
   const title = report ? REPORTS[report]
+    : setting ? SETTINGS[setting]
     : slice ? categories.find((c) => c.id === slice.categoryId)?.name ?? REST
     : account?.name
   // «+» только там, где операции записывают; в остальных разделах меню во всю ширину.
@@ -134,10 +137,10 @@ export function App() {
       <main className={title !== undefined ? 'inner' : undefined}>
         {title === undefined && <h1 className="sr">{tab}</h1>}
         {attention && tab !== 'Настройки' && (
-          <button className="sync-banner" onClick={() => setTab('Настройки')}>{attention}</button>
+          <button className="sync-banner" onClick={() => openSetting('sync')}>{attention}</button>
         )}
         {/* Скрытие сумм в ключе: списки, которые помнят прошлый вид, рисуются заново. */}
-        <div className="screen" key={`${sumsHidden}/${tab}/${report ?? account?.id ?? (slice && sliceToHash(slice))}`}>
+        <div className="screen" key={`${sumsHidden}/${tab}/${report ?? setting ?? account?.id ?? (slice && sliceToHash(slice))}`}>
           {tab === 'Главная' && (
             <DashboardScreen accounts={accounts} operations={operations} categories={categories}
               plans={plans} months={months} base={base} rates={rates} onAddAccount={() => setTab('Счета')}
@@ -161,7 +164,7 @@ export function App() {
               categories={categories} accounts={accounts} base={base} rates={rates} />
           )}
           {tab === 'Настройки' && (
-            <SettingsScreen categories={categories} base={base} currencies={accounts.flatMap((a) => a.currencies)} rates={rates} />
+            <SettingsScreen setting={setting} onOpen={openSetting} categories={categories} base={base} currencies={accounts.flatMap((a) => a.currencies)} rates={rates} />
           )}
         </div>
         {adding && (

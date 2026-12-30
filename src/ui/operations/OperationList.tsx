@@ -1,7 +1,7 @@
 import { ArrowsLeftRightIcon, EqualsIcon } from '@phosphor-icons/react'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { isEstimate, isRefund } from '../../domain/ledger'
-import { groupOf } from '../../domain/accountGroups'
+import { groupOf, isMoney } from '../../domain/accountGroups'
 import { flowTotals } from '../../domain/history'
 import type { Account, Category, Operation } from '../../domain/types'
 import { CategoryIcon, iconOf, REST } from '../shared/CategoryIcon'
@@ -16,6 +16,8 @@ interface Props {
   withDate?: boolean
   /** Счёт, на странице которого показан список: его название в строках не повторяется. */
   within?: string
+  /** Во всю ширину экрана, без карточки: для длинных списков. */
+  full?: boolean
   onOpen: (operation: Operation) => void
 }
 
@@ -23,9 +25,9 @@ export const newestFirst = (a: Operation, b: Operation) => b.date.localeCompare(
 
 /** Как назвать запись о новой сумме на счёте. */
 export const fixTitle = (op: Operation, account?: Account) =>
-  isEstimate(op, account) ? 'Новая стоимость' : account && groupOf(account) === 'invest' ? 'Корректировка' : 'Новая сумма'
+  isEstimate(op, account) ? 'Новая стоимость' : account && (isMoney(account) || groupOf(account) === 'invest') ? 'Корректировка' : 'Новая сумма'
 
-export const OperationList = memo(function OperationList({ operations, accounts, categories, withDate, within, onOpen }: Props) {
+export const OperationList = memo(function OperationList({ operations, accounts, categories, withDate, within, full, onOpen }: Props) {
   const accountOf = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts])
   const byId = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
   const account = (id: string) => accountOf.get(id)?.name ?? '—'
@@ -57,12 +59,12 @@ export const OperationList = memo(function OperationList({ operations, accounts,
   }
 
   return (
-    <ul className="card">
+    <ul className={full ? 'full' : 'card'}>
       {operations.map((op) => (
         <li key={op.id}>
           <button className={`account operation ${isRefund(op) ? 'income' : op.kind}`} onClick={() => onOpen(op)}>
             <span className="tile" aria-hidden="true">
-              {op.kind === 'transfer' ? <ArrowsLeftRightIcon className="glyph" />
+              {op.kind === 'transfer' ? <ArrowsLeftRightIcon className="glyph" weight="bold" data-hue="blue" />
                 : op.kind === 'fix' ? <EqualsIcon className="glyph" weight="bold" /> : <CategoryIcon name={iconOf(byId.get(op.parts[0]?.categoryId))} />}
             </span>
             {op.kind === 'transfer' ? route(op) : (
@@ -89,20 +91,15 @@ export const OperationList = memo(function OperationList({ operations, accounts,
   )
 })
 
-const plural = new Intl.PluralRules('ru')
-const COUNT_WORDS: Record<Intl.LDMLPluralRule, string> = {
-  zero: 'операций', one: 'операция', two: 'операции', few: 'операции', many: 'операций', other: 'операций',
-}
-
 /** Операции с будущей датой: видны, но пока нигде не посчитаны. */
-export function PlannedOperations({ operations, ...list }: Omit<Props, 'withDate'>) {
+export function PlannedOperations({ operations, ...list }: Omit<Props, 'withDate' | 'full'>) {
   if (!operations.length) return null
   return (
     <section className="planned">
       <h2 className="day">
         <span className="day-label">Ждут своей даты<small>Пока не учтены в балансе и отчётах</small></span>
       </h2>
-      <OperationList operations={operations} {...list} withDate />
+      <OperationList operations={operations} {...list} withDate full />
     </section>
   )
 }
@@ -111,7 +108,7 @@ export function PlannedOperations({ operations, ...list }: Omit<Props, 'withDate
 const PAGE = 30
 
 /** Операции по дням. С base в заголовке дня есть итог: доходы минус расходы. Список уже отсортирован. */
-export function OperationDays({ operations, base, ...list }: Omit<Props, 'withDate'> & { base?: string }) {
+export function OperationDays({ operations, base, ...list }: Omit<Props, 'withDate' | 'full'> & { base?: string }) {
   const days = useMemo(() => {
     const result: { day: string; own: Operation[]; net: number }[] = []
     for (const op of operations)
@@ -141,13 +138,10 @@ export function OperationDays({ operations, base, ...list }: Omit<Props, 'withDa
       {days.slice(0, shown).map(({ day, own, net }) => (
         <section key={day}>
           <h2 className="day">
-            <span className="day-label">
-              {dayTitle(day)}
-              <small>{own.length} {COUNT_WORDS[plural.select(own.length)]}</small>
-            </span>
+            <span className="day-label">{dayTitle(day)}</span>
             {base && net !== 0 && <span>{net > 0 && '+'}{shortMoney(net, base)}</span>}
           </h2>
-          <OperationList operations={own} {...list} />
+          <OperationList operations={own} {...list} full />
         </section>
       ))}
       {more && <div ref={end} />}

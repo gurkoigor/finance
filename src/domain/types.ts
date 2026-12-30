@@ -154,5 +154,7 @@ export interface Goal {
   saved: number
   /** Остальные счета цели; первый — в accountId, part и saved. */
   more?: GoalSource[]
+  /** Показывать прогресс по текущей стоимости инвестиций, а не по вложенному. */
+  ahead?: boolean
   order: number
 }

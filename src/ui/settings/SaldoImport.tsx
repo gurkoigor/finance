@@ -44,7 +44,6 @@ export function SaldoImport() {
 
   return (
     <section>
-      <h2>Перенос из Saldo</h2>
       <div className="card group">
         <p className="muted">Файл CSV из Saldo читается на этом устройстве и никуда не отправляется.</p>
         <label className="file with-icon">

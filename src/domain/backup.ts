@@ -87,7 +87,7 @@ const TABLES: Record<keyof BackupData, [title: string, check: Check]> = {
   months: ['ожидаемый доход', shape({ month, expectedIncome: count, expenseLimit: optional(count) })],
   goals: ['цели', shape({
     id: filled, name: filled, currency: filled, target: count, saved: int, order: int,
-    deadline: optional(month), accountId: optional(text), part: optional(flag),
+    deadline: optional(month), accountId: optional(text), part: optional(flag), ahead: optional(flag),
     more: optional(list(shape({ accountId: filled, part: optional(flag), saved: int }))),
   })],
   rates: ['курсы', rateTable],

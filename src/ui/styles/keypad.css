@@ -9,7 +9,7 @@
   gap: 7px;
   padding: 10px 8px calc(env(safe-area-inset-bottom) + 10px);
   border-radius: 22px 22px 0 0;
-  background: light-dark(#dfe1e8, #1c1c1e);
+  background: light-dark(#d9e1ec, #171b22);
   user-select: none;
   touch-action: manipulation;
 }
@@ -21,16 +21,16 @@ main .keypad button {
   padding: 0;
   border: 0;
   border-radius: 12px;
-  background: light-dark(#ffffff, #3a3a3c);
+  background: light-dark(#ffffff, #323a47);
   box-shadow: 0 1px 0 light-dark(rgb(24 35 55 / 0.22), rgb(0 0 0 / 0.5));
   font-size: 1.875rem;
   font-weight: 500;
   transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.18s;
 }
 main .keypad button:active { transform: scale(0.92); background: light-dark(#cfe3fb, #58585c); transition-duration: 0.04s; }
-main .keypad button.op { background: light-dark(#eef0f5, #2a2a2d); color: var(--accent); }
+main .keypad button.op { background: light-dark(#edf1f7, #222831); color: var(--accent); }
 main .keypad button.erase, main .keypad button.accept { grid-column: 5; }
-main .keypad button.erase { grid-row: 1 / span 2; background: light-dark(#eef0f5, #2a2a2d); }
+main .keypad button.erase { grid-row: 1 / span 2; background: light-dark(#edf1f7, #222831); }
 main .keypad button.accept { grid-row: 3 / span 2; background: var(--fill); color: var(--on-accent); }
 main .keypad button.accept:active { background: var(--accent); }
 .keypad .glyph { width: 28px; height: 28px; }

@@ -28,10 +28,18 @@ const BY_NAME: Record<string, string> = {
 export const iconOf = (category?: Category): string =>
   !category ? 'none' : (category.icon ?? BY_NAME[category.name] ?? 'box')
 
+/** Цвет плитки по значку: категория узнаётся раньше, чем прочитано название. «Прочее» и корректировки остаются серыми. */
+const HUES: Record<string, string> = {
+  cart: 'orange', food: 'orange', home: 'teal', repair: 'teal', car: 'indigo', chip: 'indigo', phone: 'indigo', plane: 'blue',
+  family: 'blue', doc: 'blue', health: 'pink', heart: 'pink', shirt: 'pink', gift: 'pink', tax: 'purple', ticket: 'purple',
+  music: 'purple', wallet: 'green', coins: 'green', sport: 'green', box: 'yellow', book: 'yellow', pet: 'yellow', work: 'yellow',
+  person: 'teal',
+}
+
 /** Знаки без замкнутой формы в заливке превращаются в квадрат, поэтому они жирным контуром. */
 const BOLD = new Set(['none', 'percent'])
 
 export function CategoryIcon({ name }: { name: string }) {
   const Glyph = ICONS[name] ?? PackageIcon
-  return <Glyph className="glyph" weight={BOLD.has(name) ? 'bold' : 'fill'} aria-hidden="true" />
+  return <Glyph className="glyph" weight={BOLD.has(name) ? 'bold' : 'fill'} data-hue={HUES[name]} aria-hidden="true" />
 }

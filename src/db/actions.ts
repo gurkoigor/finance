@@ -163,12 +163,13 @@ export async function deleteCategory(db: FinanceDb, id: string): Promise<void> {
 
 /**
  * Записывает разницу между настоящим остатком и тем, что получается по операциям.
- * На карте или в наличных это забытая трата (или возврат), она идёт в бюджет; у долгов — просто новая сумма.
+ * На карте или в наличных это корректировка: ни доход, ни расход. Со spent уменьшение — забытая трата, она идёт в бюджет.
+ * У долгов это просто новая сумма.
  * У инвестиций это корректировка вложенного, а с estimate — оценка, сколько они стоят сейчас: одна другую не меняет.
  */
 export async function fixBalance(
   db: FinanceDb, accountId: string, actual: Record<Currency, number>,
-  { estimate = false, ...context }: { base: Currency; rates?: RateTable; estimate?: boolean },
+  { estimate = false, spent = false, ...context }: { base: Currency; rates?: RateTable; estimate?: boolean; spent?: boolean },
 ): Promise<void> {
   await db.transaction('rw', db.accounts, db.operations, async () => {
     const account = await db.accounts.get(accountId)
@@ -181,10 +182,10 @@ export async function fixBalance(
       const amount = value - (own.get(currency) ?? 0)
       if (!amount) continue
       const common = { id: newId(), date: new Date().toLocaleDateString('sv-SE'), createdAt: Date.now() }
-      await db.saveOperation(isMoney(account)
+      await db.saveOperation(spent && amount < 0 && isMoney(account)
         ? buildOperation({
-            ...common, kind: 'expense', refund: amount > 0, note: 'Исправление остатка',
-            leg: { accountId, currency, amount: Math.abs(amount) }, parts: [{ categoryId: '', amount: Math.abs(amount) }],
+            ...common, kind: 'expense', note: 'Исправление остатка',
+            leg: { accountId, currency, amount: -amount }, parts: [{ categoryId: '', amount: -amount }],
           }, { ...context, approx: false })
         : { ...common, kind: 'fix', note: '', legs: [{ accountId, currency, amount }], parts: [], rateApprox: false,
             ...(correction ? { correction } : {}) })
@@ -199,7 +200,8 @@ export async function fixBalance(
 
 /** Сохраняет счёт и, если ввели другой остаток, записывает разницу: либо всё вместе, либо ничего. */
 export async function updateAccount(
-  db: FinanceDb, account: Account, actual: Record<Currency, number>, context: { base: Currency; rates?: RateTable },
+  db: FinanceDb, account: Account, actual: Record<Currency, number>,
+  context: { base: Currency; rates?: RateTable; spent?: boolean },
 ): Promise<void> {
   await db.transaction('rw', db.accounts, db.operations, async () => {
     await saveAccount(db, account)
@@ -256,6 +258,11 @@ export async function saveGoal(db: FinanceDb, goal: Goal): Promise<void> {
     throw new Error('Неверная сумма')
   if (new Set(sources.map((s) => s.accountId)).size < sources.length) throw new Error('Один счёт выбран дважды')
   await db.goals.put({ ...goal, name: goal.name.trim() })
+}
+
+/** Как считать цель: по вложенному или по текущей стоимости инвестиций. */
+export async function setGoalAhead(db: FinanceDb, id: string, ahead: boolean): Promise<void> {
+  await db.goals.update(id, { ahead: ahead || undefined })
 }
 
 export async function deleteGoal(db: FinanceDb, id: string): Promise<void> {

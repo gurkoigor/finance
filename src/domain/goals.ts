@@ -40,6 +40,10 @@ export function withSources({ accountId: _, part: __, more: ___, ...goal }: Goal
   return first ? { ...goal, ...first, ...(more.length ? { more } : {}) } : { ...goal, saved: Math.max(0, goal.saved) }
 }
 
+/** Та же цель, но этот счёт идёт на неё целиком, а не частью. */
+export const withAll = (goal: Goal, accountId: string): Goal =>
+  withSources(goal, sourcesOf(goal).map((s) => (s.accountId === accountId ? { accountId, saved: 0 } : s)))
+
 /** Убирает у цели счета, которых больше нет. */
 export const keepSources = (goal: Goal, exists: (accountId: string) => boolean): Goal =>
   sourcesOf(goal).every((s) => exists(s.accountId)) ? goal : withSources(goal, sourcesOf(goal).filter((s) => exists(s.accountId)))

@@ -13,9 +13,11 @@ export const GROUPS: Record<AccountGroup, { title: string; icon: Icon; example: 
   debt: { title: 'Долги', icon: HandCoinsIcon, example: 'Долг Андрея', amount: 'Сумма долга' },
 }
 
+export const HUES: Record<AccountGroup, string> = { bank: 'blue', cash: 'green', invest: 'purple', property: 'teal', loan: 'orange', debt: 'pink' }
+
 export function GroupIcon({ group }: { group: AccountGroup }) {
   const { icon: Glyph } = GROUPS[group]
-  return <Glyph className="glyph" weight="fill" aria-hidden="true" />
+  return <Glyph className="glyph" weight="fill" data-hue={HUES[group]} aria-hidden="true" />
 }
 
 /** Выбор вида счёта плитками, выезжает снизу. */

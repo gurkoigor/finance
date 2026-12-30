@@ -6,7 +6,7 @@ main button.operation { justify-content: flex-start; }
 .card li + li:has(> button.operation) { border-top: 0; }
 .card li + li:has(> button.operation)::before { content: ""; position: absolute; top: 0; right: -16px; left: 52px; border-top: 0.5px solid var(--line); }
 :where(main, .screen) > h2.day { position: sticky; z-index: 1; top: calc(env(safe-area-inset-top) + var(--bar)); margin: 0; }
-:where(main, .screen, .operations-layout) > section:not(.card) > h2.day { position: sticky; margin: 0 -16px; padding: 6px 32px; font-size: 0.8125rem; font-weight: 600; color: var(--muted); background: var(--bg); }
+:where(main, .screen, .operations-layout) > section:not(.card) > h2.day { position: sticky; margin: 0 calc(-1 * var(--edge)); padding: 6px calc(var(--edge) + 16px); font-size: 0.8125rem; font-weight: 600; color: var(--muted); background: var(--bg); }
 main section:has(> h2.day) { gap: 6px; }
 /* ---- Операции и переводы ---- */
 :where(main, .screen, .operations-layout) > section > h2.day { display: flex; justify-content: space-between; gap: 12px; }
@@ -17,13 +17,11 @@ main section:has(> h2.day) { gap: 6px; }
 .stop .name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .stop .sum { font-weight: 600; white-space: nowrap; }
 .stop:first-of-type .sum { color: var(--muted); }
-.recent .operation { min-height: 60px; }
 /* Верх операций: поиск, вид и фильтры лежат на фоне, края совпадают с карточками, высота одна. */
 .operations-layout > .operation-controls { display: grid; gap: 8px; }
-main .operation-controls :is(input, select) { width: 100%; min-width: 0; min-height: 40px; padding-inline: 16px; border-radius: 12px; background-color: var(--surface); font-size: 0.9375rem; }
-.operation-controls .segmented.kinds { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; min-height: 40px; border-radius: 12px; background: var(--track); }
-main .operation-controls .segmented button { min-height: 36px; border-radius: 10px; }
-.card.menu, .card.totals { box-shadow: 0 3px 14px light-dark(rgb(24 35 55 / 0.045), rgb(0 0 0 / 0.15)); }
+main .operation-controls :is(input, select) { width: 100%; min-width: 0; min-height: 44px; padding-inline: 16px; border-radius: 12px; background-color: var(--surface); font-size: 0.9375rem; }
+.operation-controls .segmented.kinds { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; min-height: 44px; border-radius: 12px; background: var(--track); }
+main .operation-controls .segmented button { min-height: 40px; border-radius: 10px; }
 @media (min-width: 720px) {
   main:has(.operation-controls), main:has(.account-detail) { max-width: 40rem; }
   .operation-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -45,14 +43,15 @@ main .operation-controls .segmented button { min-height: 36px; border-radius: 10
 }
 .empty-results .quiet { flex: none; }
 /* Длинные суммы переносятся на новую строку, а не выходят за карточку. */
-.totals { display: flex; flex-wrap: wrap; gap: 10px 8px; padding: 12px; }
+.totals { display: flex; flex-wrap: wrap; gap: 10px 8px; padding: 0; border: 0; }
 .totals div { flex: 1 1 0; min-width: max-content; justify-items: center; gap: 2px; }
+.totals div:first-child { justify-items: start; }
+.totals div:last-child:not(:first-child) { justify-items: end; }
 .totals dd { font-size: 1rem; white-space: nowrap; }
 .operations-layout > section:has(> .card) { min-width: 0; }
 .operations-layout h2.day { align-items: center; }
 .day-label { display: grid; gap: 1px; }
 .day-label small { color: var(--muted); font-size: 0.75rem; font-weight: 400; }
-.operation.expense .amounts > span:first-child { color: var(--warning); }
 .operation.income .amounts > span:first-child { color: var(--positive); }
 .operation.transfer .route .stop:last-child .sum { color: var(--accent); }
 main button.operation { border-radius: 13px; }
@@ -60,4 +59,4 @@ main button.operation { border-radius: 13px; }
 :where(main, .screen, .operations-layout) > section:not(.card) > h2.day { z-index: 1; top: env(safe-area-inset-top); }
 /* На странице счёта сверху шапка с названием: даты прилипают под неё. */
 main.inner .operations-layout > section > h2.day { top: calc(env(safe-area-inset-top) + var(--bar)); }
-.planned .card { opacity: 0.7; }
+.planned .full > li > button { opacity: 0.7; }

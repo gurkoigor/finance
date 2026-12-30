@@ -84,7 +84,7 @@ export function buildOperation(draft: Draft, { base, rates, approx, previous }: 
     baseTotal = convertWith(rates, leg.amount, leg.currency, base)
     rateApprox = approx
   }
-  if (baseTotal === null) throw new Error(`Нет курса ${leg.currency} → ${base}: задайте его в «Настройках»`)
+  if (baseTotal === null) throw new Error(`Нет курса ${leg.currency} → ${base}. Он загрузится при подключении к сети`)
 
   const weights = parts.map((p) => p.amount)
   const inAccount = allocate(leg.amount, weights)

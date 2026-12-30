@@ -68,7 +68,7 @@ export function OperationsScreen({ operations, planned = [], onAddAccount, onAdd
       </section>
 
       {filter.kind !== 'transfer' && sorted.length > 0 && (
-        <dl className="card legend totals">
+        <dl className="legend totals">
           {filter.kind !== 'expense' && <div><dt>Доходы</dt><dd className="plus">{shortMoney(totals.income, base)}</dd></div>}
           {filter.kind !== 'income' && <div><dt>Расходы</dt><dd>{shortMoney(totals.expense, base)}</dd></div>}
           {filter.kind === 'all' && (

@@ -1,4 +1,4 @@
-import { groupOf } from './accountGroups'
+import { groupOf, isMoney } from './accountGroups'
 import { inPeriod } from './period'
 import { accountBalances, isEstimate, totalBalance, totalsByMonth } from './ledger'
 import { convertWith } from './rates'
@@ -116,7 +116,7 @@ export function balanceHistory(input: {
         if (o.kind !== 'fix') continue
         const amount = inBase(o.legs[0].amount, o.legs[0].currency, month)
         const account = byId.get(o.legs[0].accountId)
-        if (account && groupOf(account) === 'invest' && !isEstimate(o, account)) corrections += amount
+        if (account && (isMoney(account) || groupOf(account) === 'invest') && !isEstimate(o, account)) corrections += amount
         else fixes += amount
       }
       const total = balance - previous

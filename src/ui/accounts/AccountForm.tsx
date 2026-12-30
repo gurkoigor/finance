@@ -70,6 +70,8 @@ function AccountFields({ account, operations = [], planned = [], rates, order, d
   const [tax, setTax] = useState(account?.tax ? String(account.tax).replace('.', ',') : '')
   /** Пока человек не трогал переключатель, он следует за видом счёта. */
   const [counted, setCounted] = useState(account?.inBalance)
+  /** Денег стало меньше: обычно это забытая трата, но можно просто поправить остаток. */
+  const [spent, setSpent] = useState(true)
   const [custom, setCustom] = useState('')
   const [error, setError] = useState('')
 
@@ -118,7 +120,7 @@ function AccountFields({ account, operations = [], planned = [], rates, order, d
       ...(percent ? { tax: percent } : {}),
     }
     if (counted !== undefined && counted !== isMoney(next)) next.inBalance = counted
-    if (!archived || account?.archived) return void run(() => updateAccount(db, next, actual, { base: defaultCurrency, rates }))
+    if (!archived || account?.archived) return void run(() => updateAccount(db, next, actual, { base: defaultCurrency, rates, spent: forgotten && spent }))
     if (Object.keys(actual).length) return setError('Сначала сохраните новую сумму, потом убирайте счёт в архив')
     const left = [...accountBalances([next], operations).get(next.id)!].filter(([, amount]) => amount)
       .map(([currency, amount]) => shortMoney(amount, currency)).join(', ')
@@ -137,12 +139,13 @@ function AccountFields({ account, operations = [], planned = [], rates, order, d
     return amount === null ? 0 : (owe ? -amount : amount) - (sums[row.currency] ?? 0)
   }
   const changed = rows.some((r) => diffOf(r) !== 0)
+  /** Прибавка или обмен одной валюты на другую расходом быть не могут. */
+  const forgotten = changed && (group === 'bank' || group === 'cash') && rows.every((r) => diffOf(r) <= 0)
   const explain = (diff: number, currency: string) => {
     const signed = `${diff > 0 ? '+' : ''}${shortMoney(diff, currency)}`
-    if (group === 'invest') return `Запишется корректировка ${signed}, не доход и не расход`
     if (isDebt(group)) return `Было ${shortMoney(Math.abs(sums[currency] ?? 0), currency)}. В доходы и расходы разница не попадёт`
-    return diff < 0 ? `Запишется расход ${shortMoney(-diff, currency)}, в «Прочее»`
-      : `Запишется возврат ${shortMoney(diff, currency)}, расходы уменьшатся. Забытый доход лучше записать через «+»`
+    return forgotten && spent ? `Запишется расход ${shortMoney(-diff, currency)}, в «Прочее»`
+      : `Запишется корректировка ${signed}, не доход и не расход`
   }
 
   return (
@@ -153,7 +156,7 @@ function AccountFields({ account, operations = [], planned = [], rates, order, d
       </header>
       <div className="entry-body goal-fields">
         <button type="button" className="group-row" onClick={() => setPicking(true)}>
-          <span className="tile"><GroupIcon group={group} /></span>
+          <span className="tile" aria-hidden="true"><GroupIcon group={group} /></span>
           <span>{GROUPS[group].title}</span>
           <CaretRightIcon className="glyph caret" aria-hidden="true" />
         </button>
@@ -206,6 +209,12 @@ function AccountFields({ account, operations = [], planned = [], rates, order, d
             {diffOf(r) !== 0 && <small className="muted">{explain(diffOf(r), r.currency)}</small>}
           </div>
         ))}
+        {forgotten && (
+          <label className="switch">
+            <span>Это забытый расход<small>Попадёт в бюджет месяца</small></span>
+            <input type="checkbox" role="switch" checked={spent} onChange={(e) => setSpent(e.target.checked)} />
+          </label>
+        )}
         {changed && group === 'invest' && [...now!].some(([c, amount]) => amount !== own!.get(c)) && (
           <p className="muted">Текущая стоимость останется прежней.</p>
         )}

@@ -1,29 +1,33 @@
 /*
- * Системная палитра телефона (Apple HIG). У каждого цвета одно значение:
- * синий — действия и баланс, зелёный — доходы и накопления, оранжевый — расходы,
- * красный — перерасход и удаление. Оттенки подобраны под контраст текста не ниже 4,5:1.
+ * Нейтральные цвета чуть синеватые — в тон карточке баланса. У каждого цвета одно значение:
+ * синий — действия и баланс, зелёный — доходы и накопления, оранжевый — план почти исчерпан,
+ * красный — перерасход и удаление. Обычный расход — цветом текста. Цветные плитки значков (lists.css) только помогают узнать категорию. Оттенки подобраны под контраст текста не ниже 4,5:1.
  */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f2f2f7, #000000);
-  --surface: light-dark(#ffffff, #1c1c1e);
-  --field: light-dark(#ececf1, #2c2c2e);
-  --control: light-dark(#8e8e93, #636366);
-  --line: light-dark(#d8d8dc, #38383a);
-  --text: light-dark(#000000, #ffffff);
-  --muted: light-dark(#5b5b60, #a5a5ac);
+  --bg: light-dark(#edf1f7, #000000);
+  --surface: light-dark(#ffffff, #171b22);
+  --field: light-dark(#e9eef5, #252b35);
+  --control: light-dark(#8390a1, #6b7686);
+  --line: light-dark(#d5dde8, #323a47);
+  --text: light-dark(#0c1728, #ffffff);
+  --muted: light-dark(#55606f, #a3adbb);
   --accent: light-dark(#0062cc, #409cff);
   --fill: #0071e3;
-  --track: light-dark(#e3e3e8, #3a3a3c);
+  --track: light-dark(#dbe3ed, #323a47);
   --on-accent: #ffffff;
   --banner: light-dark(#e3efff, #0b2a4f);
   --positive: light-dark(#1d7a36, #30d158);
   --danger: light-dark(#c4281c, #ff6961);
-  --warning: light-dark(#9a5600, #ff9f0a);
   --meter-main: light-dark(#a9d0ff, #0a4f99);
   --meter-good: light-dark(#a8e6b8, #1c6b33);
   --meter-bad: light-dark(#ffc2a8, #9c3f12);
-  --thumb: light-dark(#ffffff, #636366);
+  --thumb: light-dark(#ffffff, #596475);
+  /* Стрелка списков: один рисунок везде. */
+  --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%237a8696' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 5 7 9.5 11.5 5'/%3E%3C/svg%3E");
+  /* Один край и одно скругление на всех экранах: баланс, фильтры, графики и списки стоят ровно друг под другом. */
+  --edge: 12px;
+  --block: 18px;
   --radius: 14px;
   --gap: 16px;
   --bar: 44px;
@@ -32,7 +36,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; }
 :where(ul) { list-style: none; }
-main { max-width: 32rem; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 92px); display: flex; flex-direction: column; gap: var(--gap); }
+main { max-width: 32rem; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 20px) var(--edge) calc(env(safe-area-inset-bottom) + 92px); display: flex; flex-direction: column; gap: var(--gap); }
 h1 { margin-bottom: 4px; }
 h2 { font-size: 1.0625rem; }
 small { display: block; font-size: 0.8125rem; }
@@ -44,9 +48,9 @@ small { display: block; font-size: 0.8125rem; }
 :where(input, select) { width: 100%; min-width: 0; padding: 0 14px; border: 1px solid var(--control); background-color: var(--field); -webkit-appearance: none; appearance: none; }
 :where(select) {
   padding-right: 34px;
-  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(-45deg, transparent 50%, var(--muted) 50%);
-  background-position: right 18px center, right 13px center;
-  background-size: 5px 5px;
+  background-image: var(--caret);
+  background-position: right 12px center;
+  background-size: 14px 14px;
   background-repeat: no-repeat;
 }
 :where(main button) { padding: 0 16px; min-width: 46px; background: var(--field); font-weight: 600; cursor: pointer; }
@@ -90,7 +94,6 @@ main .segmented button { background: transparent; }
 /* Значки и выбор категории */
 .glyph { width: 22px; height: 22px; flex: none; }
 .caption { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.section-head { margin-top: 12px; }
 /* Чёткость: поверхности различаются цветом, а не серыми рамками. */
 body { -webkit-font-smoothing: antialiased; }
 :where(input, select), main input, main select { border-color: transparent; }
@@ -131,7 +134,7 @@ main .segmented.two button { min-width: 0; padding: 0 4px; white-space: nowrap; 
 }
 /* Общая система поверхностей: одинаковый ритм для всех разделов. */
 .card {
-  border-radius: 18px;
+  border-radius: var(--block);
   box-shadow: 0 3px 14px light-dark(rgb(24 35 55 / 0.045), rgb(0 0 0 / 0.15));
 }
 .card li { min-height: 60px; }

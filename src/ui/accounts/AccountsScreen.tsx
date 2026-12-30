@@ -67,15 +67,12 @@ export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Pr
     { group: 'debts', title: 'Кредиты и долги', list: active.filter(isDebt) },
   ].filter((g) => g.list.length > 0)
   const sumOf = (list: Account[]) => totalBalance(new Map(list.map((a) => [a.id, balances.get(a.id)!])), base, rates)
-  const everything = sumOf(active)
-  const kinds = new Set(active.map(groupOf))
-  const others = !kinds.has('property') ? 'Вместе с инвестициями'
-    : kinds.has('invest') ? 'С инвестициями и имуществом' : 'Вместе с имуществом'
+  const all = sumOf(active)
   const section = ({ group, title, list }: (typeof groups)[number]) => {
     const { total, missing } = sumOf(list)
     const open = !closed.includes(group)
     return (
-      <div className="card account-group" key={group}>
+      <div className="account-group" key={group}>
         <button type="button" className="group-head" aria-expanded={open} onClick={() => toggle(group)}>
           <CaretDownIcon className="glyph" weight="bold" aria-hidden="true" />
           <span>{title}</span>
@@ -84,7 +81,7 @@ export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Pr
             {missing.length > 0 && <small className="muted">без {missing.join(', ')}</small>}
           </span>
         </button>
-        {open && <ul className="accounts-list">{list.map(card)}</ul>}
+        {open && <ul className="full accounts-list">{list.map(card)}</ul>}
       </div>
     )
   }
@@ -100,28 +97,26 @@ export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Pr
       {active.length > 0 && (
         <section className="goals-section accounts-section">
           <div className="head">
-            <h2>Счета</h2>
+            <h2>
+              Счета
+              {/* Когда все счета входят в общий баланс, эта сумма уже стоит в карточке. */}
+              {!active.every(inBalance) && (
+                <span className="all-sum">
+                  <span className="sr">всего </span>{shortMoney(all.total, base)}{all.missing.length > 0 && ` без ${all.missing.join(', ')}`}
+                </span>
+              )}
+            </h2>
             <button className="quiet" onClick={() => setAdding(true)}>Добавить</button>
           </div>
           {/* Одну группу подписывать незачем. */}
-          {groups.length > 1 || !active.every(isMoney) ? groups.map(section) : <ul className="card accounts-list">{active.map(card)}</ul>}
-          {!active.every(inBalance) && (
-            <p className="everything">
-              <span>{active.some(isDebt) ? 'Всего с учётом долгов'
-                : active.some((a) => isMoney(a) && !inBalance(a)) ? 'Всего на счетах' : others}</span>
-              <span className="amounts">
-                {shortMoney(everything.total, base)}
-                {everything.missing.length > 0 && <small className="muted">без {everything.missing.join(', ')}</small>}
-              </span>
-            </p>
-          )}
+          {groups.length > 1 || !active.every(isMoney) ? groups.map(section) : <ul className="full accounts-list">{active.map(card)}</ul>}
         </section>
       )}
       {accounts.length > 0 && <GoalsSection accounts={accounts} operations={operations} base={base} rates={rates} />}
       {archived.length > 0 && (
         <details>
           <summary className="muted">Архив (не входит в общий баланс)</summary>
-          <ul className="card accounts-list">{archived.map(card)}</ul>
+          <ul className="full accounts-list">{archived.map(card)}</ul>
         </details>
       )}
       {adding && (

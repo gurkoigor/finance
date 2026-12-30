@@ -66,7 +66,6 @@ export function BackupSettings() {
 
   return (
     <section>
-      <h2>Резервная копия</h2>
       <div className="card group">
         <p className="muted">
           Копия в файл работает и без Dropbox. {last ? `Последняя копия: ${formatDate(last)}.` : 'Копии ещё не было.'}
