@@ -3,8 +3,8 @@ import { useState, type ReactNode } from 'react'
 import { ACCOUNT_GROUPS, groupOf } from '../../domain/accountGroups'
 import type { Account, Category } from '../../domain/types'
 import { GroupIcon, GROUPS } from '../accounts/groups'
-import { CategoryIcon, iconOf, REST } from '../shared/CategoryIcon'
-import { useBackClose } from '../shared/useBackClose'
+import { CategoryIcon, iconOf, REST } from './CategoryIcon'
+import { useBackClose } from './useBackClose'
 
 export interface FilterGroup {
   title: string
@@ -12,7 +12,7 @@ export interface FilterGroup {
   items: { id: string; name: string; icon: ReactNode }[]
 }
 
-/** linked — в этом отчёте имущество считается вместе со всем, что к нему относится. */
+/** linked — здесь имущество считается вместе со всем, что к нему относится. */
 export const accountFilter = (accounts: Account[], linked = false): FilterGroup[] =>
   ACCOUNT_GROUPS.map((group) => ({
     title: GROUPS[group].title,

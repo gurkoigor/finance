@@ -1,3 +1,4 @@
+import { PlusButton } from '../shared/PlusButton'
 import { CaretRightIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import type { Category } from '../../domain/types'
@@ -15,7 +16,7 @@ export function CategorySettings({ categories }: { categories: Category[] }) {
         <section className="block" key={kind}>
           <div className="head">
             <h2>{title}</h2>
-            <button type="button" className="quiet" onClick={() => setEditing({ kind })}>Добавить</button>
+            <PlusButton label={kind === 'income' ? 'Добавить категорию доходов' : 'Добавить категорию расходов'} onClick={() => setEditing({ kind })} />
           </div>
           <ul className="full rows">
             {categories.filter((c) => c.kind === kind).map((c) => (

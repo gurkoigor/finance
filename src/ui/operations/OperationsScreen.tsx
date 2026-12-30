@@ -8,11 +8,12 @@ import { shortMoney } from '../shared/shortMoney'
 import { EmptyState } from '../shared/EmptyState'
 import { ArrowsLeftRightIcon } from '@phosphor-icons/react'
 import { REST } from '../shared/CategoryIcon'
+import { accountFilter, MultiFilter } from '../shared/MultiFilter'
 
 const KINDS: [OperationFilter['kind'], string][] = [
   ['all', 'Все'], ['expense', 'Расходы'], ['income', 'Доходы'], ['transfer', 'Переводы'],
 ]
-const ALL: OperationFilter = { kind: 'all', accountId: '', month: '' }
+const ALL: OperationFilter = { kind: 'all', accounts: null, month: '' }
 
 export function OperationsScreen({ operations, planned = [], onAddAccount, onAdd, ...data }: FormData & {
   operations: Operation[]
@@ -56,10 +57,8 @@ export function OperationsScreen({ operations, planned = [], onAddAccount, onAdd
           ))}
         </div>
         <div className="filters">
-          <select aria-label="Счёт" value={filter.accountId} onChange={(e) => setFilter({ ...filter, accountId: e.target.value })}>
-            <option value="">Все счета</option>
-            {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </select>
+          <MultiFilter title="Счета" all="Все счета" groups={accountFilter(accounts, true)} value={filter.accounts}
+            onChange={(ids) => setFilter({ ...filter, accounts: ids })} />
           <select aria-label="Месяц" value={filter.month} onChange={(e) => setFilter({ ...filter, month: e.target.value })}>
             <option value="">Всё время</option>
             {months.map((m) => <option key={m} value={m}>{formatMonth(m)}</option>)}

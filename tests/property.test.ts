@@ -52,7 +52,7 @@ it('в отчётах квартира собирает связанное с л
   expect(chosen.map((o) => o.id)).toEqual(['pay', 'pay-fee', 'repair', 'notary', 'rent'])
   expect(flowTotals(chosen)).toEqual({ income: 12_000, expense: 5_000 })
   expect(categoryOperations(all, { kind: 'expense', period: '2026', categoryId: '', accounts: ['flat'] }).total).toBe(5_000)
-  const listed = (kind: 'all' | 'expense' | 'transfer') => filterOperations(all, { kind, accountId: 'flat', month: '' }).map((o) => o.id)
+  const listed = (kind: 'all' | 'expense' | 'transfer') => filterOperations(all, { kind, accounts: ['flat'], month: '' }).map((o) => o.id)
   expect([listed('all').length, listed('expense'), listed('transfer')]).toEqual([5, ['pay-fee', 'notary'], ['pay', 'repair']])
   // Банк и квартира вместе: общая операция считается один раз.
   expect(flowTotals(selectOperations(all, { accounts: ['flat', 'bank'], categories: null }))).toEqual(flowTotals(all))

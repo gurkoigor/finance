@@ -35,7 +35,7 @@ export function AccountDetail({ account, operations, planned = [], ...data }: Fo
     ? { put: put.amount, ...profitOf(worth, put.amount, property ? 0 : account.tax) } : null
   const list = useMemo(
     () => (property ? propertyOperations(account.id, operations)
-      : filterOperations(operations, { kind: 'all', accountId: account.id, month: '' })).sort(newestFirst),
+      : filterOperations(operations, { kind: 'all', accounts: [account.id], month: '' })).sort(newestFirst),
     [operations, account.id, property])
 
   return (

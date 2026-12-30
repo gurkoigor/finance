@@ -8,7 +8,7 @@ import { CategoryIcon, iconOf, REST } from '../shared/CategoryIcon'
 import { addMonths, periodName, QUARTERS, thisMonth, today } from '../shared/dates'
 import { MonthChart } from './MonthChart'
 import { MonthSwitch } from './MonthSwitch'
-import { accountFilter, categoryFilter, MultiFilter, restFilter } from './MultiFilter'
+import { accountFilter, categoryFilter, MultiFilter, restFilter } from '../shared/MultiFilter'
 import { shortMoney } from '../shared/shortMoney'
 
 /** Столько долей получают свой цвет; остальные сливаются в серую. */

@@ -6,7 +6,7 @@ import type { Account, Category, Month, Operation, RateTable } from '../../domai
 import { formatMonth, thisMonth } from '../shared/dates'
 import { InfoButton } from '../shared/InfoButton'
 import { MonthChart } from './MonthChart'
-import { accountFilter, categoryFilter, MultiFilter, restFilter } from './MultiFilter'
+import { accountFilter, categoryFilter, MultiFilter, restFilter } from '../shared/MultiFilter'
 import { shortMoney } from '../shared/shortMoney'
 import { useMonthRates } from '../shared/useMonthRates'
 

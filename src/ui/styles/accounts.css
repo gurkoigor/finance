@@ -18,18 +18,20 @@
  * Шапка выглядит одинаково и свёрнутой, и раскрытой, поэтому видно, чей это список.
  */
 .account-group { overflow: hidden; border-radius: var(--block); background: var(--surface); box-shadow: 0 3px 14px light-dark(rgb(24 35 55 / 0.045), rgb(0 0 0 / 0.15)); }
-main button.group-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 16px; border: 0; border-radius: 0; background: none; font-size: 1rem; font-weight: 600; text-align: left; }
+main button.group-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 16px; border: 0; border-radius: 0; background: none; font-size: 1rem; font-weight: 700; text-align: left; }
 .group-head .what { flex: 1; min-width: 0; }
+.group-head .amounts { font-weight: 700; }
 .group-head .caret { width: 16px; height: 16px; margin-left: -6px; color: var(--muted); transition: transform 0.2s; }
 .group-head[aria-expanded='false'] .caret { transform: rotate(-90deg); }
 .nested { margin: 0; padding: 0 0 4px; animation: appear 0.2s ease-out; }
 .nested > li { position: relative; }
 .nested > li::before { content: ""; position: absolute; top: 0; left: 66px; right: 0; border-top: 0.5px solid var(--line); }
-main .nested > li > button.account { justify-content: flex-start; width: 100%; min-height: 48px; padding: 6px 16px 6px 66px; border-radius: 0; font-size: 0.9375rem; }
+main .nested > li > button.account { justify-content: flex-start; width: 100%; gap: 8px; min-height: 48px; padding: 6px 16px 6px 66px; border-radius: 0; font-size: 1rem; }
+.nested .what { font-weight: 500; }
 main .nested > li > button:active:not(:disabled) { opacity: 1; background: var(--field); }
 main .nested > li > button:focus-visible { outline-offset: -2px; }
-.nested .amounts { font-weight: 500; }
-.nested .caret { width: 16px; height: 16px; margin-left: -6px; color: var(--muted); }
+.nested .amounts { font-size: 0.9375rem; font-weight: 500; }
+.nested .caret { width: 16px; height: 16px; margin-left: -2px; color: var(--muted); }
 @media (max-width: 359px) { main button.group-head { font-size: 0.875rem; } }
 /* Выбор вида счёта. */
 .picker.group-picker { max-width: none; justify-content: flex-end; background: rgb(0 0 0 / 0.55); animation: appear 0.2s ease-out; }

@@ -71,9 +71,15 @@ describe('периоды', () => {
 
 describe('фильтр операций', () => {
   it('по виду, счёту и месяцу вместе', () => {
-    const found = filterOperations(operations, { kind: 'all', accountId: 'b', month: '2026-12' })
+    const found = filterOperations(operations, { kind: 'all', accounts: ['b'], month: '2026-12' })
     expect(found.map((o) => o.kind)).toEqual(['income', 'transfer'])
     expect(flowTotals(found)).toEqual({ income: 50, expense: 0 })
-    expect(filterOperations(operations, { kind: 'expense', accountId: '', month: '' })).toHaveLength(1)
+    expect(filterOperations(operations, { kind: 'expense', accounts: null, month: '' })).toHaveLength(1)
+  })
+  it('по нескольким счетам: перевод между ними не повторяется', () => {
+    const by = (accounts: string[] | null) => filterOperations(operations, { kind: 'all', accounts, month: '' })
+    const ids = [...new Set(operations.flatMap((o) => o.legs.map((l) => l.accountId)))]
+    expect(by(ids)).toEqual(by(null))
+    expect(by(['a', 'b'])).toEqual(operations.filter((o) => by(['a']).includes(o) || by(['b']).includes(o)))
   })
 })

@@ -7,6 +7,7 @@ import type { Account, Operation, RateTable } from '../../domain/types'
 import { AccountForm } from './AccountForm'
 import { BalanceCard } from '../home/BalanceCard'
 import { EmptyState } from '../shared/EmptyState'
+import { PlusButton } from '../shared/PlusButton'
 import { GoalsSection } from './Goals'
 import { GroupIcon, GROUPS } from './groups'
 
@@ -108,7 +109,7 @@ export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Pr
                 </span>
               )}
             </h2>
-            <button className="quiet" onClick={() => setAdding(true)}>Добавить</button>
+            <PlusButton label="Добавить счёт" onClick={() => setAdding(true)} />
           </div>
           {/* Одну группу подписывать незачем. */}
           {groups.length > 1 || !active.every(isMoney) ? groups.map(section) : <ul className="full accounts-list">{active.map((a) => card(a))}</ul>}

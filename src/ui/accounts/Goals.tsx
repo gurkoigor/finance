@@ -11,6 +11,7 @@ import type { Account, Goal, GoalSource, Operation, RateTable } from '../../doma
 import { COMMON_CURRENCIES } from '../shared/currencies'
 import { formatMonth, thisMonth } from '../shared/dates'
 import { aboutMoney, wholeMoney } from '../shared/shortMoney'
+import { PlusButton } from '../shared/PlusButton'
 import { useBackClose } from '../shared/useBackClose'
 import { HUES } from './groups'
 
@@ -285,7 +286,7 @@ export function GoalsSection({ accounts, operations, base, rates }: Data) {
       <section className="goals-section">
         <div className="head section-head">
           <h2>Цели</h2>
-          <button type="button" className="quiet" onClick={() => setEditing('new')}>Добавить</button>
+          <PlusButton label="Добавить цель" onClick={() => setEditing('new')} />
         </div>
         {goals.length > 0
             ? <GoalList goals={goals} accounts={accounts} operations={operations} base={base} rates={rates}

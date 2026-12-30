@@ -182,14 +182,14 @@ export function splitPlanned(all: Operation[], today: IsoDate) {
 
 export interface OperationFilter {
   kind: Operation['kind'] | 'all'
-  /** Пустая строка — все; у имущества — вместе с тем, что к нему относится. */
-  accountId: string
+  /** null — все; у имущества — вместе с тем, что к нему относится. */
+  accounts: string[] | null
   month: Month | ''
 }
 
-export const filterOperations = (operations: Operation[], { kind, accountId, month }: OperationFilter) =>
+export const filterOperations = (operations: Operation[], { kind, accounts, month }: OperationFilter) =>
   operations.filter((o) => (kind === 'all' || o.kind === kind)
-    && (!accountId || o.property === accountId || o.legs.some((l) => l.accountId === accountId))
+    && (!accounts || accounts.includes(o.property ?? '') || o.legs.some((l) => accounts.includes(l.accountId)))
     && (!month || o.date.startsWith(month)))
 
 /** Итоги отобранных операций; переводы не считаются. */

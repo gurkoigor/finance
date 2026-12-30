@@ -70,3 +70,10 @@ h2.day > span + span { color: var(--muted); font-weight: 500; }
 .rows .what small { color: var(--muted); font-size: 0.8125rem; font-weight: 400; }
 .full .value.figure { color: var(--text); font-size: 1rem; font-weight: 600; white-space: nowrap; }
 .full .value.figure.error { color: var(--danger); }
+/* «+» у заголовка списка: на вид 30px, как значок потенциала у цели, область нажатия — 44px. */
+main .head button.plus-button { position: relative; flex: none; display: grid; place-items: center; width: 30px; min-width: 0; height: 30px; min-height: 0; margin: -3px 0; padding: 0; border: 0; border-radius: 50%; background: var(--surface); color: var(--accent); }
+main .head button.plus-button::after { content: ""; position: absolute; inset: -7px; height: auto; transform: none; }
+.plus-button .glyph { width: 16px; height: 16px; }
+/* В операциях рядом стоят кнопка счетов и список месяцев: поля и толщина одинаковы. */
+main .operation-controls .filters button.filter { padding-inline: 16px 12px; }
+main .operation-controls .filters select { font-weight: 500; }
