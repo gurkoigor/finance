@@ -8,6 +8,8 @@ import { linkFees } from '../domain/ledger'
 import { AddButton } from './shared/AddButton'
 import { useFreshDay } from './useFreshDay'
 import { useSync } from './useSync'
+import { isGuest } from '../sync/sync'
+import { Viewer } from './shared/viewer'
 import { AccountDetail } from './accounts/AccountDetail'
 import { AccountsScreen } from './accounts/AccountsScreen'
 import { REPORTS, ReportsScreen, type Report } from './reports/Reports'
@@ -107,12 +109,13 @@ export function App() {
   }, [gone])
 
   const attention = useSync(data)
+  const viewer = useLiveQuery(() => isGuest(db))
   const sumsHidden = useSumsHidden()
   const [adding, setAdding] = useState(false)
 
   const split = useMemo(() => data && splitPlanned(linkFees(data.operations, data.accounts), day), [data, day])
   const lastAccountId = useMemo(() => data && lastUsedAccount(data.operations, data.accounts), [data])
-  if (!data || !split) return null
+  if (!data || !split || viewer === undefined) return null
   const { operations, planned } = split
   const { accounts, categories, plans, months, base, latest: rates } = data
   const title = report ? REPORTS[report]
@@ -120,11 +123,11 @@ export function App() {
     : slice ? categories.find((c) => c.id === slice.categoryId)?.name ?? REST
     : account?.name
   // «+» только там, где операции записывают; в остальных разделах меню во всю ширину.
-  const canAdd = tab === 'Главная' || tab === 'Операции'
+  const canAdd = !viewer && (tab === 'Главная' || tab === 'Операции')
   // Без счёта операцию записать некуда: сначала ведём к счетам.
   const add = () => (accounts.some((a) => !a.archived) ? setAdding(true) : setTab('Счета'))
   return (
-    <>
+    <Viewer value={viewer}>
       {title !== undefined ? (
         <header className="topbar on">
           <button type="button" aria-label="Назад" onClick={back}><ArrowLeftIcon className="glyph" weight="bold" /></button>
@@ -183,6 +186,6 @@ export function App() {
         </nav>
         {canAdd && <AddButton onClick={add} />}
       </div>
-    </>
+    </Viewer>
   )
 }

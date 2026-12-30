@@ -1,5 +1,6 @@
 import { ArrowRightIcon, WalletIcon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
+import { useViewer } from './viewer'
 
 export function EmptyState({
   title,
@@ -14,14 +15,17 @@ export function EmptyState({
   onAction: () => void
   icon?: ReactNode
 }) {
+  const viewer = useViewer()
   return (
     <section className="card empty-state">
       <span className="empty-art" aria-hidden="true">{icon ?? <WalletIcon weight="duotone" />}</span>
       <h2>{title}</h2>
       <p className="muted">{text}</p>
-      <button className="primary with-icon" onClick={onAction}>
-        {action}<ArrowRightIcon className="glyph" weight="bold" />
-      </button>
+      {!viewer && (
+        <button className="primary with-icon" onClick={onAction}>
+          {action}<ArrowRightIcon className="glyph" weight="bold" />
+        </button>
+      )}
     </section>
   )
 }

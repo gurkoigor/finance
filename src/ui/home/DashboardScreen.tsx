@@ -5,6 +5,7 @@ import type { CategorySlice } from '../../domain/history'
 import type { CategoryPlan, MonthPlan, Operation } from '../../domain/types'
 import { BalanceCard } from './BalanceCard'
 import { CategoryBars } from './CategoryBars'
+import { useViewer } from '../shared/viewer'
 import { EmptyState } from '../shared/EmptyState'
 import { thisMonth } from '../shared/dates'
 import { MonthCard } from './MonthCard'
@@ -24,6 +25,7 @@ interface Props extends FormData {
 export function DashboardScreen({ operations, plans, months, onAddAccount, onOpenAccounts, onOpenBudgets, onOpenCategory, ...data }: Props) {
   const [editing, setEditing] = useState<Operation | null>(null)
   const { accounts, categories, base, rates } = data
+  const viewer = useViewer()
 
   const active = accounts.filter((a) => !a.archived)
   if (!active.length)
@@ -58,7 +60,7 @@ export function DashboardScreen({ operations, plans, months, onAddAccount, onOpe
       <section className="recent">
         <h2 className="title">Последние операции</h2>
         {recent.length === 0 ? (
-          <p className="muted">Нажмите «+», чтобы добавить первую операцию.</p>
+          <p className="muted">{viewer ? 'Операций пока нет.' : 'Нажмите «+», чтобы добавить первую операцию.'}</p>
         ) : (
           <OperationList operations={recent} accounts={accounts} categories={categories} withDate full onOpen={setEditing} />
         )}

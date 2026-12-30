@@ -11,6 +11,7 @@ import { shortMoney } from '../shared/shortMoney'
 import { fixTitle } from '../operations/OperationList'
 import { useLeave } from '../shared/useLeave'
 import { useSheet } from '../shared/useSheet'
+import { useViewer } from '../shared/viewer'
 
 /** Сколько имущество или инвестиции стоят сейчас. Остаток исправляют в самом счёте, см. AccountForm. */
 export function WorthForm({ account, operations, base, rates, onDone }: {
@@ -84,6 +85,7 @@ export function WorthForm({ account, operations, base, rates, onDone }: {
 export function FixDetail({ operation, account, onDone }: { operation: Operation; account?: Account; onDone: () => void }) {
   const sheet = useSheet(onDone, fixTitle(operation, account))
   const [leg] = operation.legs
+  const viewer = useViewer()
   return (
     <form {...sheet} className="entry" onSubmit={(e) => e.preventDefault()}>
       <header>
@@ -94,10 +96,12 @@ export function FixDetail({ operation, account, onDone }: { operation: Operation
         <p className="total">{leg.amount > 0 && '+'}{shortMoney(leg.amount, leg.currency)}</p>
         <p className="muted">{[account?.name, formatDate(operation.date), operation.note].filter(Boolean).join(' · ')}</p>
         <p className="muted">Не считается доходом или расходом.</p>
-        <button type="button" className="danger"
-          onClick={() => confirm('Удалить запись? Сумма на счёте изменится.') && void deleteOperation(db, operation.id).then(onDone)}>
-          Удалить
-        </button>
+        {!viewer && (
+          <button type="button" className="danger"
+            onClick={() => confirm('Удалить запись? Сумма на счёте изменится.') && void deleteOperation(db, operation.id).then(onDone)}>
+            Удалить
+          </button>
+        )}
       </div>
     </form>
   )

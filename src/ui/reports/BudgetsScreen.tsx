@@ -1,6 +1,7 @@
 import { InfinityIcon } from '@phosphor-icons/react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
+import { useViewer } from '../shared/viewer'
 import { copyPlan, previousPlanMonth } from '../../db/actions'
 import { db } from '../../db/db'
 import { activeRows, categoryRows, monthForecast, monthIncome, plannedSum } from '../../domain/budget'
@@ -31,6 +32,7 @@ export function BudgetsScreen({ plans, months, operations, categories, base, onO
   const [month, setMonth] = useState(() => savedMonth() ?? currentMonth)
   useEffect(() => history.replaceState({ ...history.state, budgetMonth: month }, ''), [month])
   const [editing, setEditing] = useState(false)
+  const viewer = useViewer()
   const plan = months.find((m) => m.month === month)
   const rows = categoryRows(month, operations, categories, plans)
   const incomePlanned = plannedSum(month, categories, plans, 'income')
@@ -71,7 +73,7 @@ export function BudgetsScreen({ plans, months, operations, categories, base, onO
       <section className={`card widget summary ${tone}`}>
         <div className="head">
           <p className="muted">{!limit ? 'Потрачено, план не задан' : left < 0 ? 'Сверх плана' : 'Осталось потратить'}</p>
-          <button className="quiet" onClick={() => setEditing(true)}>{empty ? 'Задать план' : 'Изменить'}</button>
+          {!viewer && <button className="quiet" onClick={() => setEditing(true)}>{empty ? 'Задать план' : 'Изменить'}</button>}
         </div>
         <p className="chart-value">{money(limit ? Math.abs(left) : spent)}</p>
         {limit > 0 && (
@@ -100,7 +102,7 @@ export function BudgetsScreen({ plans, months, operations, categories, base, onO
         </dl>
       </section>
 
-      {empty && previous && (
+      {empty && previous && !viewer && (
         <button className="primary" onClick={() => void copyPlan(db, previous, month)}>
           Скопировать план: {formatMonth(previous)}
         </button>

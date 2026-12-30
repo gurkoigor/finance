@@ -22,6 +22,8 @@ import { Keypad } from './Keypad'
 import { Pick } from './Pick'
 import { SplitRows, type OpenStep } from './SplitRows'
 import { SplitStep } from './SplitStep'
+import { OperationView } from './OperationView'
+import { useViewer } from '../shared/viewer'
 import { exchangeRate, plainMoney, shortMoney, signOf } from '../shared/shortMoney'
 import { useDateRates } from '../shared/useDateRates'
 import { useLeave } from '../shared/useLeave'
@@ -63,12 +65,17 @@ const markKey = (goalId: string, accountId: string) => `${goalId}|${accountId}`
 
 /** Форма операции; «Повторить» открывает её заново с теми же полями и сегодняшней датой. */
 export function OperationForm(props: Props) {
+  const viewer = useViewer()
   const [copying, setCopying] = useState(false)
   // Комиссия открывается вместе со своим переводом.
   const parent = props.operation?.feeOf
   const operation = (parent && [...props.operations, ...(props.planned ?? [])].find((o) => o.id === parent)) || props.operation
   if (operation?.kind === 'fix')
     return <FixDetail operation={operation} account={props.accounts.find((a) => a.id === operation.legs[0].accountId)} onDone={props.onDone} />
+  if (viewer) return operation ? (
+    <OperationView {...props} operation={operation}
+      fee={[...props.operations, ...(props.planned ?? [])].find((o) => o.feeOf === operation.id)} />
+  ) : null
   return <OperationFields key={String(copying)} {...props} operation={operation} copying={copying} onRepeat={() => setCopying(true)} />
 }
 

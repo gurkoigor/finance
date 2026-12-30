@@ -24,3 +24,9 @@ button:has(> .spin) { display: flex; align-items: center; justify-content: cente
 .sync-note:empty { display: none; }
 .sync-note.done { color: light-dark(#1b7a34, #30d158); font-weight: 500; }
 .spin.glyph, .sync-note .glyph { flex: none; width: 20px; height: 20px; }
+/* Подключение второго телефона. */
+.invite-code { display: block; width: min(100%, 300px); margin: 0 auto; border-radius: 14px; }
+.picker.scan { gap: 12px; }
+.scan video { flex: 1; min-height: 0; width: 100%; object-fit: cover; background: #000; }
+.scan > p { margin: 0; padding: 0 16px; }
+.scan label.file { justify-content: center; align-items: center; margin: 0 var(--edge) calc(env(safe-area-inset-bottom) + 12px); background: var(--surface); }

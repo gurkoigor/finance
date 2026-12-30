@@ -1,8 +1,9 @@
-import { exportBackup, importBackup } from '../db/backup'
+import { exportBackup, replaceData } from '../db/backup'
 import type { FinanceDb } from '../db/db'
-import { parseBackup, type BackupData } from '../domain/backup'
+import { parseBackup, type Backup, type BackupData } from '../domain/backup'
+import { baseCurrencyOf, mergeData, sameData } from '../domain/merge'
 import { decrypt, deriveKey, encrypt, ITERATIONS, newSalt, parseEnvelope } from './crypto'
-import type { Drive } from './drive'
+import { FileChanged, type Drive } from './drive'
 
 /** Что это устройство знает о файле на Диске. В резервную копию не попадает. */
 export interface SyncState {
@@ -13,9 +14,11 @@ export interface SyncState {
   rev?: string
   hash?: string
   syncedAt?: string
+  /** Данные на тот момент: с ними сравниваются обе стороны, чтобы понять, кто что изменил. */
+  base?: BackupData
 }
 
-export type SyncResult = 'same' | 'uploaded' | 'downloaded' | 'conflict'
+export type SyncResult = 'same' | 'uploaded' | 'downloaded' | 'merged' | 'conflict'
 
 export const syncState = async (db: FinanceDb) =>
   (await db.sync.get('state'))?.value as SyncState | undefined
@@ -36,7 +39,11 @@ async function fingerprint(json: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-const untouched = async (db: FinanceDb) =>
+/** Подключён по коду: база здесь только для просмотра, обратно ничего не отправляется. */
+export const isGuest = async (db: FinanceDb) => !!(await db.sync.get('guest'))
+
+/** Человек здесь ещё ничего не вводил. */
+export const untouched = async (db: FinanceDb) =>
   !(await db.accounts.count()) && !(await db.operations.count()) &&
   !(await db.months.count()) && !(await db.categoryPlans.count()) && !(await db.goals.count())
 
@@ -51,40 +58,62 @@ export async function connect(db: FinanceDb, drive: Drive, password: string, ite
   await db.sync.put({ key: 'state', value: { key, salt, iterations: rounds } satisfies SyncState })
 }
 
+/** Сколько раз подряд начинать заново, если во время синхронизации что-то ввели здесь или на другом телефоне. */
+const ATTEMPTS = 5
+
 /**
- * Сравнивает обе стороны с прошлым разом. Изменилась одна — переносит её на другую;
- * изменились обе — ничего не трогает и ждёт выбора человека.
+ * Сравнивает обе стороны с прошлым разом. Изменилась одна — переносит её на другую, изменились обе — складывает
+ * записи по одной, см. mergeData. Спрашивает человека, только когда общей прошлой версии нет: на двух
+ * устройствах вели разный учёт, и сложить их значит задвоить счета.
  */
 export async function syncNow(db: FinanceDb, drive: Drive, choice?: 'local' | 'remote'): Promise<SyncResult> {
-  const state = await syncState(db)
-  if (!state) throw new Error('Синхронизация не подключена')
-  const remote = await drive.find()
-  const local = await exportBackup(db)
-  const hash = await fingerprint(local)
-  const remoteChanged = !!remote && remote.rev !== state.rev
-  const localChanged = hash !== state.hash
+  let received: SyncResult | undefined
+  for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+    const state = await syncState(db)
+    if (!state) throw new Error('Синхронизация не подключена')
+    const guest = await isGuest(db)
+    if (guest) choice = 'remote'
+    const remote = await drive.find()
+    if (!remote && guest) throw new Error('Общей базы пока нет. Попросите владельца включить синхронизацию.')
+    const local = await exportBackup(db)
+    const own = (JSON.parse(local) as Backup).data
+    const hash = await fingerprint(local)
+    const localChanged = hash !== state.hash
+    const save = (next: Partial<SyncState>) =>
+      db.sync.put({ key: 'state', value: { ...state, ...next, syncedAt: new Date().toISOString() } })
 
-  const done = async (rev: string, own: string) => {
-    await db.sync.put({ key: 'state', value: { ...state, rev, hash: own, syncedAt: new Date().toISOString() } })
-  }
-  const upload = async (): Promise<SyncResult> => {
-    const written = await drive.write(remote, await encrypt(local, state.key, state.salt, state.iterations))
-    await done(written.rev, hash)
-    return 'uploaded'
-  }
-  const download = async (): Promise<SyncResult> => {
-    const backup = parseBackup(await decrypt(parseEnvelope(await drive.read()), state.key))
-    // Пока файл скачивался, здесь могли что-то ввести: тогда это уже выбор, а не замена.
-    if (choice !== 'remote' && (await fingerprint(await exportBackup(db))) !== hash) return 'conflict'
-    await importBackup(db, backup)
-    await done(remote!.rev, await fingerprint(await exportBackup(db)))
-    return 'downloaded'
-  }
+    if (!remote || choice === 'local' || (!guest && remote.rev === state.rev && localChanged)) {
+      try {
+        const { rev } = await drive.write(remote, await encrypt(local, state.key, state.salt, state.iterations))
+        await save({ rev, hash, base: own })
+      } catch (e) {
+        // Другой телефон записал раньше: забираем его изменения и пробуем снова.
+        if (e instanceof FileChanged) continue
+        throw e
+      }
+      return received ? 'merged' : 'uploaded'
+    }
+    if (remote.rev === state.rev && !(guest && localChanged)) {
+      if (!state.base) await save({ base: own })
+      return received ?? 'same'
+    }
 
-  if (!remote) return upload()
-  if (choice === 'local') return upload()
-  if (choice === 'remote') return download()
-  if (!remoteChanged) return localChanged ? upload() : 'same'
-  if (state.hash ? !localChanged : await untouched(db)) return download()
-  return 'conflict'
+    const theirs = parseBackup(await decrypt(parseEnvelope(await drive.read()), state.key))
+    // Своих правок нет или они не нужны — исходной версией служит то, что сейчас здесь.
+    const plain = choice === 'remote' || sameData(own, theirs.data)
+      || (state.hash === undefined ? await untouched(db) : !localChanged)
+    const base = plain ? own : state.base
+    if (!base) return 'conflict'
+    // Суммы в операциях записаны в основной валюте: разные складывать нельзя.
+    if (base !== own && baseCurrencyOf(own) !== baseCurrencyOf(theirs.data)) return 'conflict'
+    const merged = parseBackup(JSON.stringify({ ...theirs, data: mergeData(base, own, theirs.data) }))
+    // Пока файл скачивался, здесь могли что-то ввести: тогда складываем ещё раз, уже с этим.
+    if (!(await replaceData(db, own, merged))) continue
+    choice = undefined
+    const mine = !guest && !sameData(merged.data, theirs.data)
+    // Пустой отпечаток — здесь есть то, чего нет в файле: следующий круг это отправит.
+    await save({ rev: remote.rev, hash: mine ? '' : await fingerprint(await exportBackup(db)), base: theirs.data })
+    received = mine ? 'merged' : received ?? 'downloaded'
+  }
+  throw new Error('Данные всё время меняются. Попробуйте ещё раз.')
 }

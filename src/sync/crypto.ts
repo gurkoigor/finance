@@ -43,7 +43,7 @@ export function parseEnvelope(file: string): Envelope {
     e = JSON.parse(file) as Partial<Envelope>
   } catch { /* не JSON — ниже общая ошибка */ }
   if (e?.app !== 'finance-sync' || e.version !== 1 || !e.salt || !e.iv || !e.data || !e.iterations)
-    throw new Error('Файл в Dropbox повреждён или создан другой версией приложения')
+    throw new Error('Общий файл повреждён или создан другой версией приложения')
   return e as Envelope
 }
 
@@ -53,6 +53,6 @@ export async function decrypt(envelope: Envelope, key: CryptoKey): Promise<strin
       { name: 'AES-GCM', iv: fromBase64(envelope.iv) }, key, fromBase64(envelope.data))
     return new TextDecoder().decode(data)
   } catch {
-    throw new Error('PIN не подходит к файлу в Dropbox')
+    throw new Error('PIN не подходит')
   }
 }

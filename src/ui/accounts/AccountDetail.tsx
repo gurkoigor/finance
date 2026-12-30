@@ -6,6 +6,7 @@ import { groupOf } from '../../domain/accountGroups'
 import { AccountForm } from './AccountForm'
 import { WorthForm } from './WorthForm'
 import { formatDate } from '../shared/dates'
+import { useViewer } from '../shared/viewer'
 import { OperationForm, type FormData } from '../operations/OperationForm'
 import { newestFirst, OperationDays, PlannedOperations } from '../operations/OperationList'
 import { shortMoney } from '../shared/shortMoney'
@@ -23,6 +24,7 @@ export function AccountDetail({ account, operations, planned = [], ...data }: Fo
   const { amount: total, currency, missing, native } = accountTotal(own, base, rates)
   const currencies = [...own.keys()]
   const foreign = currencies.filter((c) => c !== base)
+  const viewer = useViewer()
   const property = groupOf(account) === 'property'
   const investing = groupOf(account) === 'invest'
   const worth = accountTotal(accountBalances([account], operations).get(account.id)!, base, rates).amount
@@ -43,7 +45,7 @@ export function AccountDetail({ account, operations, planned = [], ...data }: Fo
       <section className="hero">
         <div className="head">
           <p className="total">{shortMoney(total, currency)}</p>
-          <button type="button" className="quiet" onClick={() => setEditing('account')}>Изменить</button>
+          {!viewer && <button type="button" className="quiet" onClick={() => setEditing('account')}>Изменить</button>}
         </div>
         {missing.length > 0 && <p><strong>{native ? 'Нет курса' : `Без учёта ${missing.join(', ')}: нет курса`}</strong></p>}
         {foreign.length > 0 && !native && rates?.date && <p>По курсу на {formatDate(rates.date)}</p>}
@@ -110,7 +112,7 @@ export function AccountDetail({ account, operations, planned = [], ...data }: Fo
         </ul>
       )}
 
-      {(property || investing) && !account.archived && (
+      {(property || investing) && !account.archived && !viewer && (
         <button type="button" className="fix-balance" onClick={() => setEditing('worth')}>Обновить стоимость</button>
       )}
 

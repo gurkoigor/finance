@@ -46,7 +46,7 @@ export function watchSyncing(tell: () => void) {
 
 const reason = (e: Error) =>
   e.name === 'TimeoutError' || (e instanceof TypeError && /fetch|load|network/i.test(e.message))
-    ? 'Dropbox не отвечает. Проверьте интернет и попробуйте ещё раз.' : e.message
+    ? 'Нет связи с общей базой. Проверьте интернет и попробуйте ещё раз.' : e.message
 
 export function runSync(choice?: 'local' | 'remote'): Promise<SyncOutcome> {
   // Две синхронизации разом затёрли бы друг другу результат.

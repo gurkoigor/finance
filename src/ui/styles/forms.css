@@ -129,3 +129,9 @@ main .entry .transfer-sum::before { left: 16px; }
 main .entry .fix-row .row { gap: 4px; }
 main .entry .fix-row .row > button { width: 40px; min-width: 0; padding: 0; background: none; color: var(--muted); font-size: 1.125rem; }
 .fix-row .row .glyph { width: 18px; height: 18px; vertical-align: middle; }
+/* Операция на телефоне для просмотра. */
+main .operation-view dl { display: block; margin: 0; padding: 0 16px; }
+main .operation-view dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; }
+main .operation-view dl > div + div { border-top: 0.5px solid var(--line); }
+main .operation-view dt { color: var(--muted); }
+main .operation-view dd { margin: 0; text-align: right; overflow-wrap: anywhere; }

@@ -57,7 +57,7 @@ main button.fix-balance { background: var(--surface); color: var(--accent); }
 /* Цель: крупно только накопленное; полоска сложена из счетов, их цвет — как у значка счёта. */
 main .full.goals > li { display: block; }
 main .full.goals > li + li::before { left: 16px; }
-main .goals > li > button.goal-open { display: grid; gap: 0; width: 100%; padding: 14px 16px; border: 0; border-radius: 0; background: none; font-weight: 400; text-align: left; }
+main .goals > li > .goal-open { display: grid; gap: 0; width: 100%; padding: 14px 16px; border: 0; border-radius: 0; background: none; font-weight: 400; text-align: left; }
 .goal-top, .goal-sum, .goal-plan { display: flex; align-items: baseline; justify-content: space-between; gap: 2px 12px; min-width: 0; }
 .goal-top strong { min-width: 0; overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
 .goal-sum { flex-wrap: wrap; justify-content: flex-start; gap: 0 6px; margin-top: 2px; font-size: 0.9375rem; }

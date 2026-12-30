@@ -1,6 +1,6 @@
 import { ChartLineUpIcon, CheckCircleIcon, XIcon } from '@phosphor-icons/react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState, type FormEvent } from 'react'
+import { useState, type ElementType, type FormEvent } from 'react'
 import { deleteGoal, newId, saveGoal, setGoalAhead } from '../../db/actions'
 import { db } from '../../db/db'
 import { groupOf } from '../../domain/accountGroups'
@@ -11,6 +11,7 @@ import type { Account, Goal, GoalSource, Operation, RateTable } from '../../doma
 import { COMMON_CURRENCIES } from '../shared/currencies'
 import { formatMonth, thisMonth } from '../shared/dates'
 import { aboutMoney, wholeMoney } from '../shared/shortMoney'
+import { useViewer } from '../shared/viewer'
 import { PlusButton } from '../shared/PlusButton'
 import { useLeave } from '../shared/useLeave'
 import { useSheet } from '../shared/useSheet'
@@ -33,6 +34,8 @@ function GoalList({ goals, accounts, operations, base, rates, potential, onOpen 
   const balances = paidBalances(accounts, operations)
   const month = thisMonth()
 
+  const viewer = useViewer()
+  const Card: ElementType = viewer ? 'div' : 'button'
   return (
     <ul className="full goals">
       {[...goals].sort(byDeadline).map((goal) => {
@@ -65,7 +68,7 @@ function GoalList({ goals, accounts, operations, base, rates, potential, onOpen 
         const hueOf = (id: string) => (accountOf(id) ? HUES[groupOf(accountOf(id)!)] : 'green')
         return (
           <li key={goal.id} className={`goal-card${invests ? (goal.ahead ? ' invests ahead' : ' invests') : ''}`}>
-            <button type="button" className="goal-open" onClick={() => onOpen(goal)}>
+            <Card {...(viewer ? {} : { type: 'button', onClick: () => onOpen(goal) })} className="goal-open">
               <span className="goal-top">
                 <strong>{goal.name}</strong>
                 {/* Отметка — только за настоящие деньги, не за предполагаемые. */}
@@ -106,15 +109,15 @@ function GoalList({ goals, accounts, operations, base, rates, potential, onOpen 
                   {when && <span className={p.overdue ? 'error' : 'muted'}>{when}</span>}
                 </span>
               )}
-            </button>
+            </Card>
             {/* «Часть счёта» без суммы: деньги на счёте есть, а в цели ноль. */}
-            {fact.shares.filter((s) => s.part && s.amount === 0).map((s) => (
+            {!viewer && fact.shares.filter((s) => s.part && s.amount === 0).map((s) => (
               <button type="button" className="quiet take-all" key={s.accountId} onClick={() => void saveGoal(db, withAll(goal, s.accountId))}>
                 Засчитать весь счёт «{nameOf(s.accountId)}»
               </button>
             ))}
-            {invests && (
-              <button type="button" className="goal-mode" aria-pressed={!!goal.ahead} aria-label={`Потенциал цели «${goal.name}»`}
+            {invests && (!viewer || goal.ahead) && (
+              <button type="button" className="goal-mode" disabled={viewer} aria-pressed={!!goal.ahead} aria-label={`Потенциал цели «${goal.name}»`}
                 onClick={() => void setGoalAhead(db, goal.id, !goal.ahead)}>
                 <ChartLineUpIcon className="glyph" weight="bold" aria-hidden="true" />
                 {goal.ahead && 'Потенциал'}

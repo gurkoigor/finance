@@ -68,7 +68,7 @@ export function BackupSettings() {
     <section>
       <div className="card group">
         <p className="muted">
-          Копия в файл работает и без Dropbox. {last ? `Последняя копия: ${formatDate(last)}.` : 'Копии ещё не было.'}
+          Копия в файл работает и без синхронизации. {last ? `Последняя копия: ${formatDate(last)}.` : 'Копии ещё не было.'}
         </p>
         <button type="button" className="primary with-icon" onClick={() => void save()}>
           <DownloadSimpleIcon className="glyph" weight="bold" />Сохранить копию в файл

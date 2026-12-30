@@ -18,6 +18,13 @@ export class LoginNeeded extends Error {
   }
 }
 
+/** Файл успели изменить с другого устройства. */
+export class FileChanged extends Error {
+  constructor() {
+    super('Данные только что изменили на другом телефоне. Попробуйте ещё раз.')
+  }
+}
+
 export function dropbox(token: string, fetchFn: typeof fetch = (...args) => fetch(...args)): Drive {
   const call = async (url: string, headers: Record<string, string>, body?: string) => {
     const res = await fetchFn(url, {
@@ -58,7 +65,10 @@ export function dropbox(token: string, fetchFn: typeof fetch = (...args) => fetc
         'Content-Type': 'application/octet-stream',
         'Dropbox-API-Arg': JSON.stringify({ path: SYNC_PATH, mode, autorename: false, mute: true }),
       }, content)
-      if (!res.ok) throw (await failed(res)).error
+      if (!res.ok) {
+        const { summary, error } = await failed(res)
+        throw res.status === 409 && summary.startsWith('path/conflict') ? new FileChanged() : error
+      }
       return { rev: ((await res.json()) as RemoteFile).rev }
     },
   }
