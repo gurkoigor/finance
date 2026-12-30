@@ -16,11 +16,12 @@ interface Props extends FormData {
   plans: CategoryPlan[]
   months: MonthPlan[]
   onAddAccount: () => void
+  onOpenAccounts: () => void
   onOpenBudgets: () => void
   onOpenBreakdown: () => void
 }
 
-export function DashboardScreen({ operations, plans, months, onAddAccount, onOpenBudgets, onOpenBreakdown, ...data }: Props) {
+export function DashboardScreen({ operations, plans, months, onAddAccount, onOpenAccounts, onOpenBudgets, onOpenBreakdown, ...data }: Props) {
   const [editing, setEditing] = useState<Operation | null>(null)
   const { accounts, categories, base, rates } = data
 
@@ -45,7 +46,7 @@ export function DashboardScreen({ operations, plans, months, onAddAccount, onOpe
 
   return (
     <>
-      <BalanceCard accounts={accounts} operations={operations} base={base} rates={rates} featured />
+      <BalanceCard accounts={accounts} operations={operations} base={base} rates={rates} featured onOpen={onOpenAccounts} />
       {/* Одна карточка: сколько осталось всего и из чего это складывается. */}
       <section className="card widget month">
         <MonthCard planned={forecast.limit} spent={expense} base={base} onOpen={onOpenBudgets} />

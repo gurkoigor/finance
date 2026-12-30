@@ -62,8 +62,8 @@ export function App() {
     setRoute({ tab: next })
   }
   // Отчёт и счёт открываются новой записью в истории: системная кнопка «Назад» возвращает, откуда пришли.
-  const open = (next: Tab, sub: string) => {
-    history.pushState({ inside: true }, '', `#${SLUGS[next]}/${sub}`)
+  const open = (next: Tab, sub = '') => {
+    history.pushState({ inside: true }, '', `#${SLUGS[next]}${sub && `/${sub}`}`)
     scrollTo(0, 0)
     setRoute(fromHash())
   }
@@ -141,7 +141,7 @@ export function App() {
           {tab === 'Главная' && (
             <DashboardScreen accounts={accounts} operations={operations} categories={categories}
               plans={plans} months={months} base={base} rates={rates} onAddAccount={() => setTab('Счета')}
-              onOpenBudgets={() => openReport('budget')} onOpenBreakdown={() => openReport('breakdown')} />
+              onOpenAccounts={() => open('Счета')} onOpenBudgets={() => openReport('budget')} onOpenBreakdown={() => openReport('breakdown')} />
           )}
           {tab === 'Счета' && (account ? (
             <AccountDetail account={account} accounts={accounts} operations={operations} planned={planned} categories={categories}

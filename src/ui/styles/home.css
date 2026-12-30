@@ -81,6 +81,10 @@ main .hero.featured .total { margin-top: 6px; color: #fff; font-size: clamp(2.15
 main .hero:has(> .hide-sums) { position: relative; }
 main .hero > .hide-sums { position: absolute; z-index: 1; top: -8px; right: -6px; width: 44px; height: 44px; min-height: 0; padding: 0; display: grid; place-items: center; border: 0; background: none; color: var(--muted); }
 main .hero.featured > .hide-sums { top: 6px; right: 6px; color: #fff; }
+main .hero.featured .title .caret { width: 14px; height: 14px; margin-left: -2px; opacity: 0.78; }
+main .hero.featured > .open-accounts { position: absolute; inset: 0; min-height: 0; padding: 0; border: 0; border-radius: inherit; background: none; }
+main .hero.featured > .open-accounts:active { background: rgb(255 255 255 / 0.08); }
+main .hero.featured > .open-accounts:focus-visible { outline-color: #fff; outline-offset: -4px; }
 .month-card .figure strong { font-size: clamp(1.5rem, 7vw, 2rem); }
 .widget { box-shadow: 0 3px 14px light-dark(rgb(24 35 55 / 0.045), rgb(0 0 0 / 0.15)); }
 .recent { padding: 16px; }
