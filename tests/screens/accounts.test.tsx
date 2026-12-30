@@ -43,10 +43,10 @@ describe('новый счёт', () => {
 })
 
 describe('список счетов', () => {
-  it('инвестиции видны рядом со словом «Счета», но не в общем балансе', async () => {
+  it('инвестиции входят в «Всего» под счетами, но не в общем балансе', async () => {
     await open('accounts', { accounts: [card(), account('broker', 'Брокер', { USD: 500000 }, 'invest')] })
     await balance('1 000 $')
-    await sees('.accounts-section h2', '6 000 $')
+    await sees('.all-sum', 'Всего6 000 $')
   })
 
   it('зелёная точка стоит только у счетов из общего баланса', async () => {

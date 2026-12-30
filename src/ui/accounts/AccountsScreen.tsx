@@ -100,20 +100,21 @@ export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Pr
       {active.length > 0 && (
         <section className="goals-section accounts-section">
           <div className="head">
-            <h2>
-              Счета
-              {/* Когда все счета входят в общий баланс, эта сумма уже стоит в карточке. */}
-              {!allCounted && (
-                <span className="all-sum">
-                  всего {shortMoney(all.total, base)}{all.missing.length > 0 && ` без ${all.missing.join(', ')}`}
-                  {/* Вложенное и текущая стоимость — как в строке счёта; вторая сумма стоит и в «Капитале». */}
-                  {!all.missing.length && !allNow.missing.length && allNow.total !== all.total && <small>сейчас {shortMoney(allNow.total, base)}</small>}
-                </span>
-              )}
-            </h2>
+            <h2>Счета</h2>
             <PlusButton label="Добавить счёт" onClick={() => setAdding(true)} />
           </div>
           {grouped ? groups.map(section) : <ul className="full accounts-list">{active.map((a) => card(a))}</ul>}
+          {/* Когда все счета входят в общий баланс, эта сумма уже стоит в карточке. */}
+          {!allCounted && (
+            <p className="all-sum">
+              <span className="what">Всего</span>
+              <span className="amounts">
+                {shortMoney(all.total, base)}
+                {all.missing.length > 0 && <small className="muted">без {all.missing.join(', ')}</small>}
+                {!all.missing.length && !allNow.missing.length && allNow.total !== all.total && <small className="muted">сейчас {shortMoney(allNow.total, base)}</small>}
+              </span>
+            </p>
+          )}
         </section>
       )}
       {accounts.length > 0 && <GoalsSection accounts={accounts} operations={operations} base={base} rates={rates} />}

@@ -18,9 +18,9 @@ interface Props {
   base: string
   selected: number
   onSelect: (index: number) => void
-  /** Подписи, если столбики — не месяцы. */
-  /** Крупный график со шкалой и линией роста по первому ряду. */
+  /** Крупный график со шкалой. */
   tall?: boolean
+  /** Подписи, если столбики — не месяцы. */
   names?: { tick: (period: string) => string; full: (period: string) => string }
 }
 
@@ -34,14 +34,12 @@ const shortScale = (amount: number, currency: string) =>
 /** Столбики по месяцам от нулевой линии; нажатие на месяц показывает его цифры. */
 export function MonthChart({ months, series, base, selected, onSelect, names, tall }: Props) {
   const all = series.flatMap((s) => s.values).filter((v): v is number => v !== null)
-  // Над самым высоким столбиком остаётся место для точки.
-  const top = Math.max(0, ...all) * (tall ? 1.04 : 1)
+  const top = Math.max(0, ...all) 
   const bottom = Math.min(0, ...all)
   const span = top - bottom || 1
   const zero = (-bottom / span) * 100
   const heightOf = (value: number) => ((value - bottom) / span) * 100
   const marks = tall ? scaleMarks(bottom, top) : []
-  const line = tall ? series[0].values : []
   // Длинный период прокручивается и открывается на последних месяцах.
   const scroller = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -71,12 +69,6 @@ export function MonthChart({ months, series, base, selected, onSelect, names, ta
                 </span>
               )
             })}
-            {typeof line[i] === 'number' && typeof line[i + 1] === 'number' && (
-              <svg className="rise" viewBox="0 0 100 100" preserveAspectRatio="none">
-                <line x1="0" y1={100 - heightOf(line[i])} x2="100" y2={100 - heightOf(line[i + 1]!)} />
-              </svg>
-            )}
-            {typeof line[i] === 'number' && <b className="peak" style={{ bottom: `${heightOf(line[i])}%` }} />}
           </span>
           <span className="tick" aria-hidden="true">{names ? names.tick(month) : months.length > 12 && month.endsWith('-01') ? month.slice(0, 4) : shortMonth(month)}</span>
         </button>

@@ -51,10 +51,9 @@ main .entry button.group-row { display: flex; align-items: center; gap: 12px; wi
 .group-row .caret { width: 16px; height: 16px; color: var(--muted); }
 main button.fix-balance { background: var(--surface); color: var(--accent); }
 .currencies li > span > small { display: block; }
-/* Сумма всех счетов рядом с заголовком: спокойнее общего баланса в карточке. */
-main .accounts-layout .head h2:has(> .all-sum) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
-.all-sum { color: var(--muted); font-size: 0.9375rem; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
-.all-sum small { font-weight: 400; }
+/* Итог под группами: суммы стоят в той же колонке, что у групп и счетов. */
+.all-sum { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; margin: 0; padding: 8px 38px 8px 16px; border-radius: var(--block); background: var(--surface); box-shadow: 0 3px 14px light-dark(rgb(24 35 55 / 0.045), rgb(0 0 0 / 0.15)); font-weight: 700; }
+.all-sum .amounts { font-weight: 700; }
 /* Цель: крупно только накопленное; полоска сложена из счетов, их цвет — как у значка счёта. */
 main .full.goals > li { display: block; }
 main .full.goals > li + li::before { left: 16px; }
