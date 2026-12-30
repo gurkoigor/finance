@@ -47,7 +47,7 @@ export function DashboardScreen({ operations, plans, months, onAddAccount, onOpe
 
   return (
     <>
-      <BalanceCard accounts={accounts} operations={operations} base={base} rates={rates} featured onOpen={onOpenAccounts} />
+      <BalanceCard accounts={accounts} operations={operations} base={base} rates={rates} onOpen={onOpenAccounts} />
       {/* Одна карточка: сколько осталось всего и из чего это складывается. */}
       <section className="card widget month">
         <MonthCard planned={forecast.limit} spent={expense} base={base} onOpen={onOpenBudgets} />

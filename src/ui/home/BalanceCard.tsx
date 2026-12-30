@@ -11,13 +11,12 @@ interface Props {
   operations: Operation[]
   base: string
   rates?: RateTable
-  featured?: boolean
   /** На главной нажатие на карточку открывает счета, из которых баланс складывается. */
   onOpen?: () => void
 }
 
 /** Общий баланс по счетам вне архива: обычно банки и наличные, см. inBalance. */
-export function BalanceCard({ accounts, operations, base, rates, featured = false, onOpen }: Props) {
+export function BalanceCard({ accounts, operations, base, rates, onOpen }: Props) {
   const active = accounts.filter((a) => !a.archived && inBalance(a))
   const balances = mainBalances(active, operations)
   const { total, missing } = totalBalance(balances, base, rates)
@@ -25,7 +24,7 @@ export function BalanceCard({ accounts, operations, base, rates, featured = fals
   const foreign = active.flatMap((a) => a.currencies).filter((c) => c !== base)
 
   return (
-    <section className={`hero${featured ? ' featured' : ''}`}>
+    <section className="hero featured">
       <button type="button" className="hide-sums" aria-pressed={hidden} aria-label="Скрыть суммы" onClick={() => hideSums(!hidden)}>
         {hidden ? <EyeSlashIcon className="glyph" weight="bold" /> : <EyeIcon className="glyph" weight="bold" />}
       </button>
