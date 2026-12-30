@@ -34,13 +34,14 @@ export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Pr
   const worth = accountBalances(accounts, operations)
   const active = accounts.filter((a) => !a.archived)
   const archived = accounts.filter((a) => a.archived)
-  const card = (a: Account) => {
+  /** nested — внутри группы: значок уже стоит в её шапке. */
+  const card = (a: Account, nested = false) => {
     const { amount, currency, missing, native } = accountTotal(balances.get(a.id)!, base, rates)
     const now = accountTotal(worth.get(a.id)!, base, rates).amount
     return (
       <li key={a.id}>
         <button className="account operation" onClick={() => onOpen(a.id)}>
-          <span className="tile" aria-hidden="true"><GroupIcon group={groupOf(a)} /></span>
+          {!nested && <span className="tile" aria-hidden="true"><GroupIcon group={groupOf(a)} /></span>}
           <span className="what">
             {a.name}
             {!a.archived && inBalance(a) !== isMoney(a) && (
@@ -74,14 +75,15 @@ export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Pr
     return (
       <div className="account-group" key={group}>
         <button type="button" className="group-head" aria-expanded={open} onClick={() => toggle(group)}>
-          <CaretDownIcon className="glyph" weight="bold" aria-hidden="true" />
-          <span>{title}</span>
+          <span className="tile" aria-hidden="true"><GroupIcon group={groupOf(list[0])} /></span>
+          <span className="what">{title}</span>
           <span className="amounts">
             {shortMoney(total, base)}
             {missing.length > 0 && <small className="muted">без {missing.join(', ')}</small>}
           </span>
+          <CaretDownIcon className="glyph caret" weight="bold" aria-hidden="true" />
         </button>
-        {open && <ul className="full accounts-list">{list.map(card)}</ul>}
+        {open && <ul className="accounts-list nested">{list.map((a) => card(a, true))}</ul>}
       </div>
     )
   }
@@ -109,14 +111,14 @@ export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Pr
             <button className="quiet" onClick={() => setAdding(true)}>Добавить</button>
           </div>
           {/* Одну группу подписывать незачем. */}
-          {groups.length > 1 || !active.every(isMoney) ? groups.map(section) : <ul className="full accounts-list">{active.map(card)}</ul>}
+          {groups.length > 1 || !active.every(isMoney) ? groups.map(section) : <ul className="full accounts-list">{active.map((a) => card(a))}</ul>}
         </section>
       )}
       {accounts.length > 0 && <GoalsSection accounts={accounts} operations={operations} base={base} rates={rates} />}
       {archived.length > 0 && (
         <details>
           <summary className="muted">Архив (не входит в общий баланс)</summary>
-          <ul className="full accounts-list">{archived.map(card)}</ul>
+          <ul className="full accounts-list">{archived.map((a) => card(a))}</ul>
         </details>
       )}
       {adding && (
