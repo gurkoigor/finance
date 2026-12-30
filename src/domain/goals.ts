@@ -105,11 +105,16 @@ export function goalMark(goal: Goal, leg: Leg, amount: number): GoalMark {
 /**
  * Делит деньги счетов между целями. Сначала части счетов, затем цели, которым отдан весь счёт, по очереди:
  * следующей достаётся то, что осталось после предыдущих. Цель сначала берёт со счетов, которые ни с кем не делит.
+ * growth — рост вложенного, см. potentialBalances: часть счёта растёт вместе со всем счётом.
  */
-function shareOut(goals: Goal[], balances: Balances, rates: RateTable | undefined, operations: Operation[]) {
+function shareOut(goals: Goal[], balances: Balances, rates: RateTable | undefined, operations: Operation[], growth?: Map<string, number>) {
+  const partOf = (g: Goal, accountId: string) => {
+    const sum = partSaved(g, operations, rates, accountId)
+    return sum === null ? null : Math.round(sum * (growth?.get(accountId) ?? 1))
+  }
   const result = new Map(goals.map((g) => [g.id, sourcesOf(g).map((s): GoalShare => ({
     accountId: s.accountId, part: !!s.part, short: false,
-    amount: s.part ? partSaved(g, operations, rates, s.accountId) : balances.has(s.accountId) ? 0 : s.saved,
+    amount: s.part ? partOf(g, s.accountId) : balances.has(s.accountId) ? 0 : s.saved,
   }))]))
   const all = goals.flatMap((goal) => result.get(goal.id)!.map((share) => ({ goal, share })))
   const taken = new Map<string, { amount: number | null; currency: Currency }[]>()
@@ -159,9 +164,9 @@ function shareOut(goals: Goal[], balances: Balances, rates: RateTable | undefine
 /** Прогресс цели и сколько в ней с каждого счёта. */
 export function goalProgress(
   goal: Goal, balances: Balances, rates: RateTable | undefined, current: Month,
-  goals: Goal[] = [goal], operations: Operation[] = [],
+  goals: Goal[] = [goal], operations: Operation[] = [], growth?: Map<string, number>,
 ): GoalProgress {
-  const shares = shareOut(goals, balances, rates, operations).get(goal.id) ?? []
+  const shares = shareOut(goals, balances, rates, operations, growth).get(goal.id) ?? []
   const saved = shares.length
     ? shares.reduce<number | null>((sum, s) => (sum === null || s.amount === null ? null : sum + s.amount), 0) : goal.saved
   const left = Math.max(0, goal.target - (saved ?? 0))

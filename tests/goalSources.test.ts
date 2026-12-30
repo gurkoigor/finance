@@ -7,7 +7,7 @@ import { importSaldo, type SaldoFile } from '../src/db/saldo'
 import { parseBackup } from '../src/domain/backup'
 import { goalProgress, partSaved, sourcesOf } from '../src/domain/goals'
 import { lastUsedAccount } from '../src/domain/history'
-import { accountBalances, monthTotals, paidBalances, shortage } from '../src/domain/ledger'
+import { accountBalances, monthTotals, paidBalances, potentialBalances, shortage } from '../src/domain/ledger'
 import type { Account, Goal, Operation } from '../src/domain/types'
 
 const flat: Goal = {
@@ -120,4 +120,20 @@ it('новая оценка квартиры и инвестиций не дви
   const of = (balances: ReturnType<typeof accountBalances>) => ['house', 'bank'].map((id) => balances.get(id)!.get('USD'))
   expect(of(accountBalances([property, invest], operations))).toEqual([57_000, 47_000])
   expect(of(paidBalances([property, invest], operations))).toEqual([50_000, 40_000])
+})
+
+it('потенциал: цель по текущей стоимости инвестиций за вычетом налога, часть счёта растёт вместе с ним', () => {
+  const invest = { ...accounts[1], group: 'invest' as const, tax: 20 }
+  const worth = (amount: number): Operation => ({ ...spend(0), id: 'w', kind: 'fix', legs: [{ accountId: 'bank', currency: 'USD', amount }], parts: [] })
+  const whole: Goal = { id: 'w', name: 'Весь', target: 100_000, currency: 'USD', order: 1, accountId: 'bank', saved: 0 }
+  const part: Goal = { ...whole, id: 'p', name: 'Часть', order: 0, part: true, saved: 10_000 }
+  const saved = (change: number) => {
+    const { balances, growth } = potentialBalances([accounts[0], invest], [worth(change)], 'USD')
+    return [growth.has('house'), ...[part, whole].map((g) => goalProgress(g, balances, undefined, '2026-12', [part, whole], [], growth).saved)]
+  }
+  // Вложено 500 $, прибыль 100 $, налог 20 $: 580 $, из них пятая часть — цели с частью счёта.
+  expect(saved(10_000)).toEqual([false, 11_600, 46_400])
+  // С убытка налога нет.
+  expect(saved(-10_000)).toEqual([false, 8_000, 32_000])
+  expect(potentialBalances([accounts[0], invest], [], 'USD').growth.size).toBe(0)
 })

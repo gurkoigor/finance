@@ -159,6 +159,30 @@ export function profitOf(value: number, invested: number, tax = 0) {
   return { profit, afterTax: value - Math.round((Math.max(0, profit) * tax) / 100) }
 }
 
+/**
+ * Что было бы на счетах, если вывести инвестиции сейчас: по последней стоимости и за вычетом налога с прибыли.
+ * growth — во сколько раз при этом меняется вложенное; в нём только инвестиции, у которых стоимость другая.
+ */
+export function potentialBalances(accounts: Account[], operations: Operation[], base: Currency, rates?: RateTable) {
+  const balances = paidBalances(accounts, operations)
+  const worth = accountBalances(accounts, operations)
+  const growth = new Map<string, number>()
+  for (const a of accounts) {
+    if (a.archived || groupOf(a) !== 'invest') continue
+    const now = worth.get(a.id)!
+    const paid = balances.get(a.id)!
+    if ([...now].every(([c, amount]) => amount === (paid.get(c) ?? 0))) continue
+    const value = totalBalance(new Map([[a.id, now]]), base, rates)
+    const put = totalBalance(new Map([[a.id, paid]]), base, rates)
+    const known = !value.missing.length && !put.missing.length
+    const after = known ? profitOf(value.total, put.total, a.tax).afterTax : value.total
+    // Налог считается в основной валюте, как на странице счёта.
+    balances.set(a.id, new Map([...now, [base, (now.get(base) ?? 0) + after - value.total]]))
+    growth.set(a.id, known && put.total > 0 ? Math.max(0, after / put.total) : 1)
+  }
+  return { balances, growth }
+}
+
 /** Общий баланс в основной валюте. Валюты без курса перечисляются в missing. */
 export function totalBalance(balances: Balances, baseCurrency: Currency, table?: RateTable) {
   let total = 0

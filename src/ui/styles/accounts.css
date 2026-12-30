@@ -22,6 +22,9 @@ main .goals button.budget-row { padding: 12px 0; }
 .accounts-layout .accounts-list { margin: 0; }
 .goals-section { display: grid; gap: 8px; min-width: 0; }
 .goals-section .head { padding: 0 4px; }
+.goals-section .head .segmented { margin-inline: auto; grid-template-columns: auto auto; }
+main .goals-section .head .segmented button { min-height: 32px; padding: 0 10px; font-size: 0.8125rem; }
+@media (max-width: 359px) { main .goals-section .head .segmented button { padding: 0 5px; } }
 .goals-section .card > p { padding: 12px 0; }
 .accounts-layout > .empty-state { grid-column: 1 / -1; }
 /* Группы счетов: заголовок с суммой сворачивает список. */

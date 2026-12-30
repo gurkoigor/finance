@@ -5,7 +5,7 @@ import { deleteGoal, newId, saveGoal } from '../../db/actions'
 import { db } from '../../db/db'
 import { groupOf } from '../../domain/accountGroups'
 import { byDeadline, goalProgress, markedFor, partSaved, queueOf, sourcesOf, withSources } from '../../domain/goals'
-import { paidBalances } from '../../domain/ledger'
+import { paidBalances, potentialBalances } from '../../domain/ledger'
 import { amountToInput, parseAmount } from '../../domain/money'
 import type { Account, Goal, GoalSource, Operation, RateTable } from '../../domain/types'
 import { COMMON_CURRENCIES } from '../shared/currencies'
@@ -21,17 +21,19 @@ interface Data {
 }
 
 /** Карточки целей: сколько накоплено из скольки и сколько откладывать в месяц. */
-function GoalList({ goals, accounts, operations, base, rates, onOpen }: Data & {
+function GoalList({ goals, accounts, operations, base, rates, potential, onOpen }: Data & {
   goals: Goal[]
+  /** Считать инвестиции по текущей стоимости; без него — сколько вложено. */
+  potential?: ReturnType<typeof potentialBalances>
   onOpen: (goal: Goal) => void
 }) {
-  const balances = paidBalances(accounts, operations)
+  const balances = potential?.balances ?? paidBalances(accounts, operations)
   const month = thisMonth()
 
   return (
     <ul className="goals">
       {[...goals].sort(byDeadline).map((goal) => {
-        const p = goalProgress(goal, balances, rates, month, goals, operations)
+        const p = goalProgress(goal, balances, rates, month, goals, operations, potential?.growth)
         const money = (amount: number) => shortMoney(amount, goal.currency)
         // Цель в другой валюте: рядом — примерно в основной.
         const about = (amount: number | null) => aboutMoney(amount, goal.currency, base, rates)
@@ -233,18 +235,29 @@ function GoalForm({ goal, goals, accounts, operations, base, rates, onDone }: Da
 export function GoalsSection({ accounts, operations, base, rates }: Data) {
   const goals = useLiveQuery(() => db.goals.orderBy('order').toArray())
   const [editing, setEditing] = useState<Goal | 'new' | null>(null)
+  const [ahead, setAhead] = useState(false)
   if (!goals) return null
+  const potential = potentialBalances(accounts, operations, base, rates)
+  // Пока стоимость инвестиций в целях не отличается от вложенного, переключать нечего.
+  const differs = goals.some((g) => sourcesOf(g).some((s) => potential.growth.has(s.accountId)))
 
   return (
     <>
       <section className="goals-section">
         <div className="head section-head">
           <h2>Цели</h2>
+          {differs && (
+            <div className="segmented two" role="group" aria-label="Как считать инвестиции">
+              <button type="button" aria-pressed={!ahead} onClick={() => setAhead(false)}>Факт</button>
+              <button type="button" aria-pressed={ahead} onClick={() => setAhead(true)}>Потенциал</button>
+            </div>
+          )}
           <button type="button" className="quiet" onClick={() => setEditing('new')}>Добавить</button>
         </div>
         <div className="card">
           {goals.length > 0
-            ? <GoalList goals={goals} accounts={accounts} operations={operations} base={base} rates={rates} onOpen={setEditing} />
+            ? <GoalList goals={goals} accounts={accounts} operations={operations} base={base} rates={rates}
+                potential={differs && ahead ? potential : undefined} onOpen={setEditing} />
             : <p className="muted">Укажите сумму и срок — приложение подскажет, сколько откладывать в месяц.</p>}
         </div>
       </section>
