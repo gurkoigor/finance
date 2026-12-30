@@ -2,9 +2,10 @@ import { categoryRows, monthForecast, plannedSum } from '../../domain/budget'
 import { ClockCounterClockwiseIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { monthTotals } from '../../domain/ledger'
+import type { CategorySlice } from '../../domain/history'
 import type { CategoryPlan, MonthPlan, Operation } from '../../domain/types'
 import { BalanceCard } from './BalanceCard'
-import { CategoryRings } from './CategoryRings'
+import { CategoryBars } from './CategoryBars'
 import { EmptyState } from '../shared/EmptyState'
 import { thisMonth } from '../shared/dates'
 import { MonthCard } from './MonthCard'
@@ -18,10 +19,10 @@ interface Props extends FormData {
   onAddAccount: () => void
   onOpenAccounts: () => void
   onOpenBudgets: () => void
-  onOpenBreakdown: () => void
+  onOpenCategory: (slice: CategorySlice) => void
 }
 
-export function DashboardScreen({ operations, plans, months, onAddAccount, onOpenAccounts, onOpenBudgets, onOpenBreakdown, ...data }: Props) {
+export function DashboardScreen({ operations, plans, months, onAddAccount, onOpenAccounts, onOpenBudgets, onOpenCategory, ...data }: Props) {
   const [editing, setEditing] = useState<Operation | null>(null)
   const { accounts, categories, base, rates } = data
 
@@ -51,7 +52,8 @@ export function DashboardScreen({ operations, plans, months, onAddAccount, onOpe
       <section className="card widget month">
         <MonthCard planned={forecast.limit} spent={expense} base={base} onOpen={onOpenBudgets} />
         {(forecast.limit > 0 || forecast.rest.spent > 0) && (
-          <CategoryRings rows={rows} rest={forecast.rest} categories={categories} base={base} onOpen={onOpenBreakdown} />
+          <CategoryBars rows={rows} rest={forecast.rest} categories={categories} base={base}
+            onOpen={(categoryId, also) => onOpenCategory({ kind: 'expense', period: month, categoryId, also })} />
         )}
       </section>
       <section className="card widget recent">

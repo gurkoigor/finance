@@ -17,24 +17,22 @@ main button.sync-banner { width: 100%; border: 0; background: color-mix(in srgb,
 .hero .total { font-size: 2.75rem; letter-spacing: -0.03em; }
 /* ---- Главный экран ---- */
 .widget { padding: 18px 16px; }
-.month { gap: 18px; }
-.rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 16px 6px; margin: 0; padding: 0; }
-.card .rings li { display: block; min-height: 0; padding: 0; border: 0; }
-main .rings button { display: grid; justify-items: center; gap: 2px; width: 100%; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; font-weight: 400; --tone: var(--positive); }
-main .rings button.bad { --tone: var(--danger); }
-.ring { position: relative; display: grid; place-items: center; width: 70px; height: 70px; margin-bottom: 4px; }
-.ring > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-width: 6; }
-.ring circle { stroke: var(--track); transform: rotate(-90deg); transform-origin: center; }
-.ring circle + circle { stroke: var(--tone); stroke-linecap: round; }
-.ring .glyph { width: 28px; height: 28px; color: var(--tone); }
-.rings .caption { font-size: 0.8125rem; color: var(--muted); }
-.ring text { fill: var(--text); font-weight: 700; text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
-.rings button.bad .ring text { fill: var(--danger); }
-.rings small { font-size: 0.75rem; }
+.month { gap: 12px; padding-bottom: 10px; }
+/* Категории на главной: название, полоса, остаток; колонки общие на все строки. */
+.category-bars { display: grid; grid-template-columns: fit-content(46%) minmax(48px, 1fr) auto; column-gap: 12px; margin: 0; padding: 0; }
+.card .category-bars li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; min-height: 0; padding: 0; border: 0; }
+main .category-bars button { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; width: 100%; min-width: 0; min-height: 40px; padding: 0; border: 0; border-radius: 8px; background: none; font-size: 0.9375rem; font-weight: 400; text-align: left; --tone: var(--positive); }
+main .category-bars button.close { --tone: light-dark(#d98200, #ff9f0a); }
+main .category-bars button.over { --tone: var(--danger); }
+.category-bars .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.category-bars .track { height: 5px; }
+.category-bars strong { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.category-bars .over strong { color: var(--danger); }
+.category-bars .glyph { justify-self: end; width: 18px; height: 18px; color: var(--tone); }
+main .category-bars button.fold { display: flex; justify-content: space-between; color: var(--muted); }
+.category-bars .fold .glyph { color: var(--muted); transition: transform 0.2s; }
+.category-bars .fold[aria-expanded='true'] .glyph { transform: rotate(180deg); }
 main section.hero { gap: 2px; }
-/* Линии и кольца — не текст: в светлой теме оранжевый ярче, чтобы не выглядеть коричневым. */
-main .rings button.warn { --tone: light-dark(#d98200, #ff9f0a); }
-.rings .caption { -webkit-line-clamp: 1; word-break: break-all; }
 /* Компактная сводка месяца на главной: вся карточка — кнопка. */
 main button.month-card { display: grid; gap: 8px; width: 100%; min-height: 0; padding: 0; background: none; border: 0; border-radius: 8px; text-align: left; font-weight: 400; }
 .month-card .row-head { display: flex; justify-content: space-between; align-items: center; }

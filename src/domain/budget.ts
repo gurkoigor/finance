@@ -37,6 +37,13 @@ export function categoryRows(
 
 export const overspent = (row: CategoryRow): number => Math.max(0, row.spent - row.planned)
 
+/** Как идут траты по плану: нет плана, сверх, почти всё, ровно по плану (до целых, unit — единица валюты) или спокойно. */
+export function planState({ spent, planned }: { spent: number; planned: number }, unit = 1): 'none' | 'over' | 'close' | 'done' | 'calm' {
+  if (!planned) return 'none'
+  if (Math.round((planned - spent) / unit) === 0) return 'done'
+  return spent > planned ? 'over' : spent >= planned * 0.8 ? 'close' : 'calm'
+}
+
 /** Для главной: только категории с планом или тратами; сначала перерасход, потом по величине трат. */
 export const activeRows = (rows: CategoryRow[]): CategoryRow[] =>
   rows

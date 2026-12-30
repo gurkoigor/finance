@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import { copyPlan, previousPlanMonth, saveMonthBudget, setCategoryPlan, setMonthAmount } from '../src/db/actions'
 import { FinanceDb } from '../src/db/db'
-import { activeRows, categoryRows, monthForecast } from '../src/domain/budget'
+import { activeRows, categoryRows, monthForecast, planState } from '../src/domain/budget'
 import type { Category, Operation } from '../src/domain/types'
 
 const categories: Category[] = [
@@ -42,6 +42,19 @@ describe('бюджет месяца', () => {
   it('без общих сумм берутся суммы по категориям', () => {
     expect(monthForecast({ ...base, plan: undefined, incomePlanned: 600 }))
       .toMatchObject({ totalIncome: 600, limit: 500, unallocated: 0, rest: { planned: 0, spent: 50 } })
+  })
+})
+
+describe('состояние категории на главной', () => {
+  it('различает сверх плана, почти всё, ровно по плану и спокойный ход', () => {
+    const state = (spent: number, planned: number) => planState({ spent, planned }, 100)
+    expect(state(500, 0)).toBe('none')
+    expect(state(79_00, 100_00)).toBe('calm')
+    expect(state(80_00, 100_00)).toBe('close')
+    expect(state(100_00, 100_00)).toBe('done')
+    expect(state(100_30, 100_00)).toBe('done')
+    expect(state(101_00, 100_00)).toBe('over')
+    expect(state(-20_00, 100_00)).toBe('calm')
   })
 })
 
