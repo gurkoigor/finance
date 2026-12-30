@@ -3,8 +3,9 @@ import { useState } from 'react'
 import { deleteCategory, newId, saveCategory } from '../../db/actions'
 import { db } from '../../db/db'
 import type { Category } from '../../domain/types'
-import { CategoryIcon, ICONS, iconOf } from './CategoryIcon'
-import { useBackClose } from './useBackClose'
+import { CategoryIcon, ICON_NAMES, ICONS, iconOf } from './CategoryIcon'
+import { useLeave } from './useLeave'
+import { useSheet } from './useSheet'
 
 interface Props {
   /** Без категории — создание новой. */
@@ -17,10 +18,11 @@ interface Props {
 
 /** Создание и правка категории. Может жить внутри формы, поэтому все кнопки — type="button". */
 export function CategoryEditor({ category, kind, categories, initialName, onDone }: Props) {
-  useBackClose(() => onDone())
   const [name, setName] = useState(category?.name ?? initialName ?? '')
   const [icon, setIcon] = useState(category ? iconOf(category) : 'box')
   const [error, setError] = useState('')
+  const close = useLeave([name, icon], () => onDone())
+  const sheet = useSheet(close, category ? 'Категория' : 'Новая категория')
 
   const run = async (action: () => Promise<string | undefined>) => {
     try {
@@ -38,10 +40,10 @@ export function CategoryEditor({ category, kind, categories, initialName, onDone
   })
 
   return (
-    <div className="picker" role="dialog" aria-label="Категория"
+    <div {...sheet} className="picker"
       onKeyDown={(e) => e.key === 'Enter' && e.target instanceof HTMLInputElement && e.preventDefault()}>
       <header>
-        <button type="button" aria-label="Назад" onClick={() => onDone()}><ArrowLeftIcon className="glyph" weight="bold" /></button>
+        <button type="button" aria-label="Назад" onClick={close}><ArrowLeftIcon className="glyph" weight="bold" /></button>
         <strong>{category ? 'Категория' : 'Новая категория'}</strong>
       </header>
       <div className="picker-body">
@@ -51,7 +53,7 @@ export function CategoryEditor({ category, kind, categories, initialName, onDone
         </div>
         <div className="grid">
           {Object.keys(ICONS).filter((k) => k !== 'none').map((k) => (
-            <button type="button" key={k} aria-label={`Значок ${k}`} aria-pressed={k === icon} onClick={() => setIcon(k)}>
+            <button type="button" key={k} aria-label={`Значок: ${ICON_NAMES[k]}`} aria-pressed={k === icon} onClick={() => setIcon(k)}>
               <span className="circle"><CategoryIcon name={k} /></span>
             </button>
           ))}

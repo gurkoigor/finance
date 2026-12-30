@@ -12,7 +12,8 @@ import { COMMON_CURRENCIES } from '../shared/currencies'
 import { formatMonth, thisMonth } from '../shared/dates'
 import { aboutMoney, wholeMoney } from '../shared/shortMoney'
 import { PlusButton } from '../shared/PlusButton'
-import { useBackClose } from '../shared/useBackClose'
+import { useLeave } from '../shared/useLeave'
+import { useSheet } from '../shared/useSheet'
 import { HUES } from './groups'
 
 interface Data {
@@ -36,7 +37,7 @@ function GoalList({ goals, accounts, operations, base, rates, potential, onOpen 
     <ul className="full goals">
       {[...goals].sort(byDeadline).map((goal) => {
         const fact = goalProgress(goal, balances, rates, month, goals, operations)
-        const ahead = goalProgress(goal, potential.balances, rates, month, goals, operations, potential.growth)
+        const ahead = goalProgress(goal, potential.balances, rates, month, goals, operations, potential)
         // Выбирать есть из чего, только когда среди счетов цели есть инвестиционный.
         const invests = fact.shares.some((s) => accounts.some((a) => a.id === s.accountId && !a.archived && groupOf(a) === 'invest'))
         const p = invests && goal.ahead ? ahead : fact
@@ -67,7 +68,8 @@ function GoalList({ goals, accounts, operations, base, rates, potential, onOpen 
             <button type="button" className="goal-open" onClick={() => onOpen(goal)}>
               <span className="goal-top">
                 <strong>{goal.name}</strong>
-                {p.done && <CheckCircleIcon className="glyph plus" weight="fill" role="img" aria-label="Цель достигнута" />}
+                {/* Отметка — только за настоящие деньги, не за предполагаемые. */}
+                {fact.done && p.done && <CheckCircleIcon className="glyph plus" weight="fill" role="img" aria-label="Цель достигнута" />}
               </span>
               <span className="goal-sum">
                 <strong>{p.saved === null ? 'нет курса' : money(p.saved)}</strong>
@@ -132,7 +134,6 @@ function GoalForm({ goal, goals, accounts, operations, base, rates, onDone }: Da
   goals: Goal[]
   onDone: () => void
 }) {
-  useBackClose(onDone)
   const [name, setName] = useState(goal?.name ?? '')
   const [currency, setCurrency] = useState(goal?.currency ?? base)
   const [target, setTarget] = useState(goal ? amountToInput(goal.target, goal.currency) : '')
@@ -147,6 +148,8 @@ function GoalForm({ goal, goals, accounts, operations, base, rates, onDone }: Da
   const [adding, setAdding] = useState(false)
   const goalSum = target.trim() ? parseAmount(target, currency) : null
   const [error, setError] = useState('')
+  const close = useLeave([name, currency, target, saved, sources, deadline], onDone)
+  const sheet = useSheet(close, goal ? 'Цель' : 'Новая цель')
   const wholes = new Set(sources.filter((s) => !s.part).map((s) => s.accountId))
   const neighbours = goals.filter((g) => g.id !== goal?.id && sourcesOf(g).some((s) => !s.part && wholes.has(s.accountId)))
   const change = (index: number, next: Partial<SourceRow>) => {
@@ -200,9 +203,9 @@ function GoalForm({ goal, goals, accounts, operations, base, rates, onDone }: Da
   }
 
   return (
-    <form className="entry" onSubmit={(e) => void submit(e)}>
+    <form {...sheet} className="entry" onSubmit={(e) => void submit(e)}>
       <header>
-        <button type="button" className="close" aria-label="Закрыть" onClick={onDone}><XIcon className="glyph" /></button>
+        <button type="button" className="close" aria-label="Закрыть" onClick={close}><XIcon className="glyph" /></button>
         <strong>{goal ? 'Цель' : 'Новая цель'}</strong>
       </header>
       <div className="entry-body goal-fields">

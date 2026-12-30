@@ -93,7 +93,7 @@ export function BudgetsScreen({ plans, months, operations, categories, base, onO
             {totalIncome > 0 && <dd className="of muted">из {money(totalIncome)}</dd>}
           </div>
           <div>
-            <dt>Прибыль</dt>
+            <dt>Итог</dt>
             <dd className={profit < 0 ? 'error' : 'plus'}>{profit > 0 && '+'}{money(profit)}</dd>
             {totalIncome > 0 && <dd className="of muted">план {money(totalIncome - limit)}</dd>}
           </div>

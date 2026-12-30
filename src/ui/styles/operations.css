@@ -59,4 +59,3 @@ main button.operation { border-radius: 13px; }
 :where(main, .screen, .operations-layout) > section:not(.card) > h2.day { z-index: 1; top: env(safe-area-inset-top); }
 /* На странице счёта сверху шапка с названием: даты прилипают под неё. */
 main.inner .operations-layout > section > h2.day { top: calc(env(safe-area-inset-top) + var(--bar)); }
-.planned .full > li > button { opacity: 0.7; }

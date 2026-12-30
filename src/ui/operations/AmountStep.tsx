@@ -6,7 +6,7 @@ import { convertWith } from '../../domain/rates'
 import type { RateTable } from '../../domain/types'
 import { AmountField } from './AmountField'
 import { Keypad } from './Keypad'
-import { useBackClose } from '../shared/useBackClose'
+import { useSheet } from '../shared/useSheet'
 import { useDateRates } from '../shared/useDateRates'
 
 interface Props {
@@ -25,7 +25,7 @@ interface Props {
 
 /** Сумма одной части на весь экран — так же, как сумма всей операции. */
 export function AmountStep({ title, currencies, total, date, onAccept, onClose, ...initial }: Props) {
-  useBackClose(onClose)
+  const sheet = useSheet(onClose, `Сумма: ${title}`)
   const [text, setText] = useState(initial.text)
   const [currency, setCurrency] = useState(initial.currency)
   // Старая сумма выделена: первая цифра заменяет её, стирать не нужно.
@@ -61,7 +61,7 @@ export function AmountStep({ title, currencies, total, date, onAccept, onClose, 
 
   return (
     // Фокус здесь не должен открывать клавиатуру общей суммы под этим экраном.
-    <div className="picker entry typing amount-step" role="dialog" aria-label={`Сумма: ${title}`} onFocus={(e) => e.stopPropagation()}>
+    <div {...sheet} className="picker entry typing amount-step" onFocus={(e) => e.stopPropagation()}>
       <header>
         <button type="button" aria-label="Назад" onClick={onClose}><ArrowLeftIcon className="glyph" weight="bold" /></button>
         <strong>{title}</strong>

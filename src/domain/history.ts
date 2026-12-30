@@ -2,7 +2,7 @@ import { groupOf, isMoney } from './accountGroups'
 import { inPeriod } from './period'
 import { accountBalances, isEstimate, totalBalance, totalsByMonth } from './ledger'
 import { convertWith } from './rates'
-import type { Account, Currency, IsoDate, Month, Operation, RateTable } from './types'
+import type { Account, Currency, IsoDate, Leg, Month, Operation, RateTable } from './types'
 
 /** count месяцев подряд, последний — last. */
 export function lastMonths(last: Month, count: number): Month[] {
@@ -169,6 +169,15 @@ export function lastUsedAccount(operations: Operation[], accounts: Account[]): s
   for (const o of operations)
     if (o.kind === 'expense' && !o.feeOf && active.has(o.legs[0].accountId) && (!last || o.createdAt > last.createdAt)) last = o
   return last?.legs[0].accountId
+}
+
+/** Откуда и куда был последний перевод, если этими счетами и валютами ещё пользуются. */
+export function lastRoute(operations: Operation[], accounts: Account[]): Leg[] | undefined {
+  const usable = (leg: Leg) => accounts.some((a) => a.id === leg.accountId && !a.archived && a.currencies.includes(leg.currency))
+  let last: Operation | undefined
+  for (const o of operations)
+    if (o.kind === 'transfer' && o.legs.every(usable) && (!last || o.createdAt > last.createdAt)) last = o
+  return last?.legs
 }
 
 /**

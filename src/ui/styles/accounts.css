@@ -49,11 +49,12 @@ main .group-tiles button[aria-pressed='true'] { background: var(--fill); color: 
 main .entry button.group-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border: 0; border-radius: var(--radius); background: var(--surface); text-align: left; font-weight: 600; }
 .group-row > span:nth-child(2) { flex: 1; }
 .group-row .caret { width: 16px; height: 16px; color: var(--muted); }
-main button.fix-balance { color: var(--accent); }
+main button.fix-balance { background: var(--surface); color: var(--accent); }
 .currencies li > span > small { display: block; }
 /* Сумма всех счетов рядом с заголовком: спокойнее общего баланса в карточке. */
 main .accounts-layout .head h2:has(> .all-sum) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
-.all-sum { color: var(--muted); font-size: 1.0625rem; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
+.all-sum { color: var(--muted); font-size: 0.9375rem; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
+.all-sum small { font-weight: 400; }
 /* Цель: крупно только накопленное; полоска сложена из счетов, их цвет — как у значка счёта. */
 main .full.goals > li { display: block; }
 main .full.goals > li + li::before { left: 16px; }

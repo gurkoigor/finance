@@ -9,7 +9,8 @@ import type { Account, AccountGroup, Operation, RateTable } from '../../domain/t
 import { COMMON_CURRENCIES } from '../shared/currencies'
 import { shortMoney } from '../shared/shortMoney'
 import { dayTitle } from '../shared/dates'
-import { useBackClose } from '../shared/useBackClose'
+import { useLeave } from '../shared/useLeave'
+import { useSheet } from '../shared/useSheet'
 import { GroupIcon, GroupPicker, GROUPS } from './groups'
 
 const toInput = (amount: number, currency: string) => (amount ? amountToInput(amount, currency) : '')
@@ -38,7 +39,6 @@ export function AccountForm(props: Props) {
 }
 
 function AccountFields({ account, operations = [], planned = [], rates, order, defaultCurrency, onDone, initialGroup }: Props & { initialGroup: AccountGroup }) {
-  useBackClose(onDone)
   const [name, setName] = useState(account?.name ?? '')
   const [group, setGroup] = useState(initialGroup)
   const [picking, setPicking] = useState(false)
@@ -74,6 +74,8 @@ function AccountFields({ account, operations = [], planned = [], rates, order, d
   const [spent, setSpent] = useState(true)
   const [custom, setCustom] = useState('')
   const [error, setError] = useState('')
+  const close = useLeave([name, group, rows, owe, credit, tax, counted, custom], onDone)
+  const sheet = useSheet(close, account ? 'Счёт' : 'Новый счёт')
 
   const update = (currency: string, opening: string) =>
     setRows(rows.map((r) => (r.currency === currency ? { ...r, opening } : r)))
@@ -149,9 +151,9 @@ function AccountFields({ account, operations = [], planned = [], rates, order, d
   }
 
   return (
-    <form className="entry" onSubmit={submit}>
+    <form {...sheet} className="entry" onSubmit={submit}>
       <header>
-        <button type="button" className="close" aria-label="Закрыть" onClick={onDone}><XIcon className="glyph" /></button>
+        <button type="button" className="close" aria-label="Закрыть" onClick={close}><XIcon className="glyph" /></button>
         <strong>{account ? 'Счёт' : 'Новый счёт'}</strong>
       </header>
       <div className="entry-body goal-fields">

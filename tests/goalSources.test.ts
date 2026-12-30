@@ -128,12 +128,28 @@ it('потенциал: цель по текущей стоимости инве
   const whole: Goal = { id: 'w', name: 'Весь', target: 100_000, currency: 'USD', order: 1, accountId: 'bank', saved: 0 }
   const part: Goal = { ...whole, id: 'p', name: 'Часть', order: 0, part: true, saved: 10_000 }
   const saved = (change: number) => {
-    const { balances, growth } = potentialBalances([accounts[0], invest], [worth(change)], 'USD')
-    return [growth.has('house'), ...[part, whole].map((g) => goalProgress(g, balances, undefined, '2026-12', [part, whole], [], growth).saved)]
+    const potential = potentialBalances([accounts[0], invest], [worth(change)], 'USD')
+    return [potential.growth.has('house'), ...[part, whole].map((g) => goalProgress(g, potential.balances, undefined, '2026-12', [part, whole], [], potential).saved)]
   }
   // Вложено 500 $, прибыль 100 $, налог 20 $: 580 $, из них пятая часть — цели с частью счёта.
   expect(saved(10_000)).toEqual([false, 11_600, 46_400])
   // С убытка налога нет.
   expect(saved(-10_000)).toEqual([false, 8_000, 32_000])
   expect(potentialBalances([accounts[0], invest], [], 'USD').growth.size).toBe(0)
+})
+
+it('потенциал меняет только доли с инвестиций: наличные остаются в той же цели', () => {
+  const cash = { ...accounts[0], opening: { USD: 28_000 }, group: 'cash' as const }
+  const invest = { ...accounts[1], group: 'invest' as const, opening: { USD: 50_000 } }
+  const worth: Operation = { ...spend(0), id: 'w', kind: 'fix', legs: [{ accountId: 'bank', currency: 'USD', amount: 40_000 }], parts: [] }
+  const first: Goal = { id: '1', name: 'Первая', target: 80_000, currency: 'USD', order: 0, saved: 0, deadline: '2027-01', accountId: 'bank', more: [{ accountId: 'house', saved: 0 }] }
+  const second: Goal = { ...first, id: '2', name: 'Вторая', deadline: '2028-01' }
+  const goals = [first, second]
+  const potential = potentialBalances([cash, invest], [worth], 'USD')
+  const shares = (goal: Goal, ahead: boolean) => (ahead
+    ? goalProgress(goal, potential.balances, undefined, '2026-12', goals, [], potential)
+    : goalProgress(goal, potential.paid, undefined, '2026-12', goals)).shares.map((s) => s.amount)
+  expect([shares(first, false), shares(second, false)]).toEqual([[50_000, 28_000], [0, 0]])
+  // Инвестиции выросли до 900 $: первой хватает 520 $ сверх наличных, остальное достаётся второй.
+  expect([shares(first, true), shares(second, true)]).toEqual([[52_000, 28_000], [38_000, 0]])
 })

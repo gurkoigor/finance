@@ -5,6 +5,7 @@ import { deleteOperation, newId, saveWithFee } from '../../db/actions'
 import { db } from '../../db/db'
 import { groupOf } from '../../domain/accountGroups'
 import { GroupIcon } from '../accounts/groups'
+import { lastRoute } from '../../domain/history'
 import { accountBalances, withheldFee, isRefund, shortage, totalBalance } from '../../domain/ledger'
 import { evaluateAmount } from '../../domain/calc'
 import { buildOperation, type Draft } from '../../domain/entry'
@@ -23,7 +24,8 @@ import { SplitRows, type OpenStep } from './SplitRows'
 import { SplitStep } from './SplitStep'
 import { exchangeRate, plainMoney, shortMoney, signOf } from '../shared/shortMoney'
 import { useDateRates } from '../shared/useDateRates'
-import { useBackClose } from '../shared/useBackClose'
+import { useLeave } from '../shared/useLeave'
+import { useSheet } from '../shared/useSheet'
 import { CategoryIcon, iconOf, REST } from '../shared/CategoryIcon'
 
 const KINDS = { expense: 'Расход', income: 'Доход', transfer: 'Перевод' } as const
@@ -74,7 +76,6 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
   /** Что правим; у новой операции и у копии этого нет. */
   const existing = copying ? undefined : operation
   const { accounts, categories, base } = data
-  useBackClose(onDone)
   const isTransfer = operation?.kind === 'transfer'
   const first = operation?.legs[0]
   const second = operation?.legs[1]
@@ -87,10 +88,11 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
   const refund = kind === 'expense' && returned
   const [date, setDate] = useState(existing?.date ?? today())
   const [note, setNote] = useState(operation?.note ?? '')
-  const [source, setSource] = useState(first ? pocket(first.accountId, first.currency) : options[0].value)
-  const [target, setTarget] = useState(
-    second ? pocket(second.accountId, second.currency) : (options[1] ?? options[0]).value,
-  )
+  // Новый перевод чаще всего повторяет путь прошлого.
+  const [route] = useState(() => (operation ? undefined : lastRoute(data.operations, accounts)))
+  const [start, end] = operation ? [first, second] : route ?? []
+  const [source, setSource] = useState(start ? pocket(start.accountId, start.currency) : options[0].value)
+  const [target, setTarget] = useState(end ? pocket(end.accountId, end.currency) : (options[1] ?? options[0]).value)
   // Для расхода и дохода счёт и валюта суммы выбираются отдельно.
   const usable = accounts.filter((a) => !a.archived || a.id === first?.accountId)
   const [accountId, setAccountId] = useState(first?.accountId ?? data.lastAccountId ?? usable[0].id)
@@ -139,6 +141,10 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
   const properties = accounts.filter((a) => a.id === property || (groupOf(a) === 'property' && !a.archived))
   const [step, setStep] = useState<OpenStep | null>(null)
   const [error, setError] = useState('')
+  const typedIn = [amountText, otherText, note, rows, goalTexts, feeText]
+  // В новой операции выбор счёта или даты терять не жалко, а в записанной важна любая правка.
+  const close = useLeave(existing ? [...typedIn, kind, returned, date, source, target, accountId, spentIn, debit, way, feeCategory, property] : typedIn, onDone)
+  const sheet = useSheet(close, existing ? 'Операция' : 'Новая операция')
 
   const account = usable.find((a) => a.id === accountId) ?? usable[0]
   const picked = spentIn || account.currencies[0]
@@ -461,7 +467,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
   )
 
   return (
-    <form className={`entry${keypad ? ' typing' : ''}`} onSubmit={(e) => void submit(e)}
+    <form {...sheet} className={`entry${keypad ? ' typing' : ''}`} onSubmit={(e) => void submit(e)}
       onChange={(e) => {
         // После выбора из списка телефон оставляет на нём рамку.
         if (e.target instanceof HTMLSelectElement && matchMedia('(pointer: coarse)').matches) e.target.blur()
@@ -472,7 +478,7 @@ function OperationFields({ operation, copying, onDone, onRepeat, ...data }: Prop
         if (target.matches('input, select:not(.currency)')) setKeypad(target.classList.contains('amount-input'))
       }}>
       <header>
-        <button type="button" className="close" aria-label="Закрыть" onClick={onDone}><XIcon className="glyph" /></button>
+        <button type="button" className="close" aria-label="Закрыть" onClick={close}><XIcon className="glyph" /></button>
         <div className="segmented" role="group" aria-label="Тип операции">
           {(Object.keys(KINDS) as Kind[]).map((k) => (
             <button key={k} type="button" aria-pressed={k === kind} onClick={() => { setKind(k); setOtherText(null) }}>

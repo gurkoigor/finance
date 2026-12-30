@@ -164,7 +164,8 @@ export function profitOf(value: number, invested: number, tax = 0) {
  * growth — во сколько раз при этом меняется вложенное; в нём только инвестиции, у которых стоимость другая.
  */
 export function potentialBalances(accounts: Account[], operations: Operation[], base: Currency, rates?: RateTable) {
-  const balances = paidBalances(accounts, operations)
+  const paidSums = paidBalances(accounts, operations)
+  const balances = new Map(paidSums)
   const worth = accountBalances(accounts, operations)
   const growth = new Map<string, number>()
   for (const a of accounts) {
@@ -180,7 +181,7 @@ export function potentialBalances(accounts: Account[], operations: Operation[], 
     balances.set(a.id, new Map([...now, [base, (now.get(base) ?? 0) + after - value.total]]))
     growth.set(a.id, known && put.total > 0 ? Math.max(0, after / put.total) : 1)
   }
-  return { balances, growth }
+  return { balances, growth, paid: paidSums }
 }
 
 /** Общий баланс в основной валюте. Валюты без курса перечисляются в missing. */

@@ -4,7 +4,7 @@ import { ACCOUNT_GROUPS, groupOf } from '../../domain/accountGroups'
 import type { Account, Category } from '../../domain/types'
 import { GroupIcon, GROUPS } from '../accounts/groups'
 import { CategoryIcon, iconOf, REST } from './CategoryIcon'
-import { useBackClose } from './useBackClose'
+import { useSheet } from './useSheet'
 
 export interface FilterGroup {
   title: string
@@ -68,7 +68,7 @@ function FilterSheet({ title, groups, checked, onApply, onClose }: {
   onApply: (ids: string[]) => void
   onClose: () => void
 }) {
-  useBackClose(onClose)
+  const sheet = useSheet(onClose, title)
   const [ids, setIds] = useState(() => new Set(checked))
   const toggle = (own: string[], on: boolean) => {
     const next = new Set(ids)
@@ -79,7 +79,7 @@ function FilterSheet({ title, groups, checked, onApply, onClose }: {
   const chosen = every.filter((id) => ids.has(id))
 
   return (
-    <div className="picker filter-sheet" role="dialog" aria-label={title}>
+    <div {...sheet} className="picker filter-sheet">
       <header>
         <button type="button" aria-label="Назад" onClick={onClose}><ArrowLeftIcon className="glyph" weight="bold" /></button>
         <strong>{title}</strong>

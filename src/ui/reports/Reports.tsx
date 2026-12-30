@@ -44,7 +44,7 @@ function figures({ operations, categories, plans, months, accounts, base, rates 
     breakdown: { note: 'Потрачено за месяц', value: money(spent) },
     dynamics: { note: 'Доходы минус расходы', value: `${income > spent ? '+' : ''}${money(income - spent)}` },
     budget: limit ? { note: over ? 'Сверх плана' : 'Осталось на месяц', value: money(Math.abs(limit - spent)), alert: over } : { note: 'План не задан' },
-    capital: { note: 'На всех счетах сейчас', value: capital.missing.length ? undefined : money(capital.total) },
+    capital: { note: 'По текущей стоимости', value: capital.missing.length ? undefined : money(capital.total) },
   }
 }
 

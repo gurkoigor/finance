@@ -97,7 +97,7 @@ main .segmented button { background: transparent; }
 /* Чёткость: поверхности различаются цветом, а не серыми рамками. */
 body { -webkit-font-smoothing: antialiased; }
 :where(input, select), main input, main select { border-color: transparent; }
-::placeholder { color: var(--muted); opacity: 0.7; }
+::placeholder { color: var(--muted); opacity: 1; }
 h1, h2 { font-weight: 700; }
 .title { display: flex; align-items: center; gap: 8px; }
 .title .glyph { width: 20px; height: 20px; }

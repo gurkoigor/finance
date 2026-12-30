@@ -41,11 +41,7 @@ export function SplitRows({ rows, split, categories, kind, total, currency, load
         const note = !isSplit ? 'Категория' : r.auto ? 'Остаток' : converted && amount !== null ? `≈ ${formatAmount(amount, currency)}` : ''
         return (
           <div className="part" key={i}>
-            <button type="button" className="pick" onClick={() => {
-              // Иначе ввод с клавиатуры уходит в поле под открытым экраном выбора.
-              if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-              onOpen({ index: i, step: 'category' })
-            }}>
+            <button type="button" className="pick" onClick={() => onOpen({ index: i, step: 'category' })}>
               <span className="tile"><CategoryIcon name={iconOf(categoryOf(r))} /></span>
               <span>
                 {!isSplit && <small className="muted">{note}</small>}

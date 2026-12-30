@@ -19,6 +19,14 @@ export const ICONS: Record<string, Icon> = {
   repair: WrenchIcon, music: MusicNotesIcon,
 }
 
+/** Как значок назовёт экранный диктор. */
+export const ICON_NAMES: Record<string, string> = {
+  cart: 'корзина', home: 'дом', car: 'машина', health: 'аптечка', tax: 'весы', box: 'коробка', wallet: 'кошелёк',
+  coins: 'монеты', book: 'книга', plane: 'самолёт', doc: 'документ', shirt: 'футболка', food: 'вилка и нож', chip: 'микросхема',
+  gift: 'подарок', pet: 'лапа', heart: 'сердце', ticket: 'билет', person: 'человек', percent: 'процент', sport: 'гантель',
+  family: 'люди', phone: 'телефон', work: 'портфель', repair: 'гаечный ключ', music: 'ноты',
+}
+
 /** Значки стандартных категорий, у которых значок не выбран. */
 const BY_NAME: Record<string, string> = {
   Продукты: 'cart', Жильё: 'home', Транспорт: 'car', Здоровье: 'health', Налоги: 'tax',

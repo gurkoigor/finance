@@ -9,7 +9,8 @@ import { CategoryIcon, iconOf } from '../shared/CategoryIcon'
 import { CategoryPicker } from '../shared/CategoryPicker'
 import { InfoButton } from '../shared/InfoButton'
 import { formatMonth, thisMonth } from '../shared/dates'
-import { useBackClose } from '../shared/useBackClose'
+import { useLeave } from '../shared/useLeave'
+import { useSheet } from '../shared/useSheet'
 
 interface Props {
   month: Month
@@ -56,7 +57,6 @@ export function BudgetForm({ month, plans, months, operations, categories, base,
   ))
   const money = (amount: number) => formatAmount(amount, base)
   const profit = forecast.totalIncome - forecast.limit
-  const changed = Object.keys(drafts).length > 0
 
   const input = (key: string, label: string, stored: number, placeholder = '0') => (
     <input aria-label={`${label}, ${base}`} inputMode="decimal" placeholder={placeholder}
@@ -64,10 +64,8 @@ export function BudgetForm({ month, plans, months, operations, categories, base,
       onChange={(e) => setDrafts({ ...drafts, [key]: e.target.value })} />
   )
 
-  const close = () => {
-    if (!changed || confirm('Выйти без сохранения? Изменения пропадут.')) onDone()
-  }
-  useBackClose(close)
+  const close = useLeave([drafts], onDone)
+  const sheet = useSheet(close, `Бюджет: ${formatMonth(month)}`)
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -116,7 +114,7 @@ export function BudgetForm({ month, plans, months, operations, categories, base,
 
   return (
     <>
-      <form className="entry" onSubmit={(e) => void submit(e)}>
+      <form {...sheet} className="entry" onSubmit={(e) => void submit(e)}>
         <header>
           <button type="button" className="close" aria-label="Закрыть" onClick={close}><XIcon className="glyph" /></button>
           <strong>Бюджет: {formatMonth(month)}</strong>
@@ -133,8 +131,8 @@ export function BudgetForm({ month, plans, months, operations, categories, base,
               {input('limit', 'Все расходы', plan?.expenseLimit ?? 0, text(forecast.planned) || '0')}
             </div>
             <div className="line total-line">
-              <span>Прогнозируемая прибыль</span>
-              <InfoButton title="Прогнозируемая прибыль">
+              <span>Итог по плану</span>
+              <InfoButton title="Итог по плану">
                 <p>Все доходы минус все расходы по плану.</p>
               </InfoButton>
               <strong className={profit < 0 ? 'error' : 'plus'}>{money(profit)}</strong>

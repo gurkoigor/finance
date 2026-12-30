@@ -99,6 +99,19 @@ describe('карточка цели', () => {
   })
 })
 
+describe('«Потенциал»', () => {
+  it('не ставит отметку «достигнута» и не отнимает наличные', async () => {
+    const both = { accountId: 'broker', more: [{ accountId: 'cash', saved: 0 }], target: 310000 }
+    await open('accounts', { ...invested(), goals: [
+      goal('a', 'Квартира', { ...both, ahead: true }), goal('b', 'Машина', { accountId: 'cash', order: 1 })] })
+    // 2 900 $ у брокера после налога и те же 1 000 $ наличными.
+    await seesCard(0, '3 900 $из 3 100 $')
+    await seesCard(0, 'Кошелёк1 000 $')
+    await seesCard(1, 'весь в цели «Квартира»')
+    expect(document.querySelector('[aria-label="Цель достигнута"]')).toBeNull()
+  })
+})
+
 describe('правка цели', () => {
   it('часть счёта: в цели только вписанная сумма', async () => {
     await open('accounts', { accounts: [cash()], goals: [goal('a', 'Отпуск', { accountId: 'cash' })] })

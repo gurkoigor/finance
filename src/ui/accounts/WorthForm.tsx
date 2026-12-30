@@ -9,7 +9,8 @@ import type { Account, Operation, RateTable } from '../../domain/types'
 import { formatDate } from '../shared/dates'
 import { shortMoney } from '../shared/shortMoney'
 import { fixTitle } from '../operations/OperationList'
-import { useBackClose } from '../shared/useBackClose'
+import { useLeave } from '../shared/useLeave'
+import { useSheet } from '../shared/useSheet'
 
 /** Сколько имущество или инвестиции стоят сейчас. Остаток исправляют в самом счёте, см. AccountForm. */
 export function WorthForm({ account, operations, base, rates, onDone }: {
@@ -19,11 +20,12 @@ export function WorthForm({ account, operations, base, rates, onDone }: {
   rates?: RateTable
   onDone: () => void
 }) {
-  useBackClose(onDone)
   const own = accountBalances([account], operations).get(account.id)!
   const [texts, setTexts] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
   const textOf = (c: string) => texts[c] ?? amountToInput(own.get(c) ?? 0, c)
+  const close = useLeave(account.currencies.map(textOf), onDone)
+  const sheet = useSheet(close, `Стоимость: ${account.name}`)
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -42,9 +44,9 @@ export function WorthForm({ account, operations, base, rates, onDone }: {
   }
 
   return (
-    <form className="entry" onSubmit={(e) => void submit(e)}>
+    <form {...sheet} className="entry" onSubmit={(e) => void submit(e)}>
       <header>
-        <button type="button" className="close" aria-label="Закрыть" onClick={onDone}><XIcon className="glyph" /></button>
+        <button type="button" className="close" aria-label="Закрыть" onClick={close}><XIcon className="glyph" /></button>
         <strong>{account.name}</strong>
       </header>
       <div className="entry-body goal-fields">
@@ -80,10 +82,10 @@ export function WorthForm({ account, operations, base, rates, onDone }: {
 
 /** Записанное исправление можно посмотреть и удалить. */
 export function FixDetail({ operation, account, onDone }: { operation: Operation; account?: Account; onDone: () => void }) {
-  useBackClose(onDone)
+  const sheet = useSheet(onDone, fixTitle(operation, account))
   const [leg] = operation.legs
   return (
-    <form className="entry" onSubmit={(e) => e.preventDefault()}>
+    <form {...sheet} className="entry" onSubmit={(e) => e.preventDefault()}>
       <header>
         <button type="button" className="close" aria-label="Закрыть" onClick={onDone}><XIcon className="glyph" /></button>
         <strong>{fixTitle(operation, account)}</strong>

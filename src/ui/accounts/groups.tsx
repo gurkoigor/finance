@@ -1,7 +1,7 @@
 import { ChartLineUpIcon, CreditCardIcon, HandCoinsIcon, HouseLineIcon, MoneyWavyIcon, ScalesIcon, type Icon } from '@phosphor-icons/react'
 import { ACCOUNT_GROUPS } from '../../domain/accountGroups'
 import type { AccountGroup } from '../../domain/types'
-import { useBackClose } from '../shared/useBackClose'
+import { useSheet } from '../shared/useSheet'
 
 /** Как вид счёта называется на экране и что спрашивает форма. */
 export const GROUPS: Record<AccountGroup, { title: string; icon: Icon; example: string; amount: string }> = {
@@ -22,9 +22,9 @@ export function GroupIcon({ group }: { group: AccountGroup }) {
 
 /** Выбор вида счёта плитками, выезжает снизу. */
 export function GroupPicker({ value, onPick, onClose }: { value?: AccountGroup; onPick: (group: AccountGroup) => void; onClose: () => void }) {
-  useBackClose(onClose)
+  const sheet = useSheet(onClose, 'Вид счёта')
   return (
-    <div className="picker group-picker" role="dialog" aria-label="Вид счёта" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div {...sheet} className="picker group-picker" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="group-sheet">
         <strong>{value ? 'Вид счёта' : 'Что добавить?'}</strong>
         <div className="group-tiles">

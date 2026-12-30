@@ -67,8 +67,9 @@ export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Pr
   ].filter((g) => g.list.length > 0)
   /** Одну группу подписывать незачем, если все её счета входят в общий баланс. */
   const grouped = groups.length > 1 || !(allCounted && active.every(isMoney))
-  const sumOf = (list: Account[]) => totalBalance(new Map(list.map((a) => [a.id, balances.get(a.id)!])), base, rates)
+  const sumOf = (list: Account[], from = balances) => totalBalance(new Map(list.map((a) => [a.id, from.get(a.id)!])), base, rates)
   const all = sumOf(active)
+  const allNow = sumOf(active, worth)
   const section = ({ group, title, list }: (typeof groups)[number]) => {
     const { total, missing } = sumOf(list)
     const open = !closed.includes(group)
@@ -104,7 +105,9 @@ export function AccountsScreen({ accounts, operations, base, rates, onOpen }: Pr
               {/* Когда все счета входят в общий баланс, эта сумма уже стоит в карточке. */}
               {!allCounted && (
                 <span className="all-sum">
-                  <span className="sr">всего </span>{shortMoney(all.total, base)}{all.missing.length > 0 && ` без ${all.missing.join(', ')}`}
+                  всего {shortMoney(all.total, base)}{all.missing.length > 0 && ` без ${all.missing.join(', ')}`}
+                  {/* Вложенное и текущая стоимость — как в строке счёта; вторая сумма стоит и в «Капитале». */}
+                  {!all.missing.length && !allNow.missing.length && allNow.total !== all.total && <small>сейчас {shortMoney(allNow.total, base)}</small>}
                 </span>
               )}
             </h2>

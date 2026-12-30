@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Category } from '../../domain/types'
 import { CategoryEditor } from './CategoryEditor'
 import { CategoryIcon, iconOf, REST } from './CategoryIcon'
-import { useBackClose } from './useBackClose'
+import { useSheet } from './useSheet'
 
 interface Props {
   categories: Category[]
@@ -18,7 +18,7 @@ interface Props {
 
 /** Полный экран выбора категории. Живёт внутри формы операции, поэтому все кнопки — type="button". */
 export function CategoryPicker({ categories, kind, value, onPick, onClose, withNone = true, title = 'Выберите категорию' }: Props) {
-  useBackClose(onClose)
+  const sheet = useSheet(onClose, 'Выбор категории')
   const [query, setQuery] = useState('')
   const [creating, setCreating] = useState(false)
   const needle = query.trim().toLowerCase()
@@ -41,7 +41,7 @@ export function CategoryPicker({ categories, kind, value, onPick, onClose, withN
 
   return (
     // Enter в поле поиска не должен сохранять операцию.
-    <div className="picker" role="dialog" aria-label="Выбор категории"
+    <div {...sheet} className="picker"
       onKeyDown={(e) => e.key === 'Enter' && e.target instanceof HTMLInputElement && e.preventDefault()}>
       <header>
         <button type="button" aria-label="Назад" onClick={onClose}><ArrowLeftIcon className="glyph" weight="bold" /></button>
